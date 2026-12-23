@@ -45,6 +45,12 @@ func _init() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("whirl", click)
+	# Menüs: Godot belegt von sich aus nur das Steuerkreuz
+	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var b := InputEventJoypadButton.new()
+		b.button_index = pair[1]
+		if not InputMap.action_has_event(pair[0], b):
+			InputMap.action_add_event(pair[0], b)
 
 
 func _ready() -> void:

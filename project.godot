@@ -12,6 +12,8 @@ Controls="*res://scripts/core/controls.gd"
 Juice="*res://scripts/core/juice.gd"
 Waves="*res://scripts/core/waves.gd"
 Sfx="*res://scripts/core/sfx.gd"
+Music="*res://scripts/core/music.gd"
+Game="*res://scripts/core/game.gd"
 
 [display]
 

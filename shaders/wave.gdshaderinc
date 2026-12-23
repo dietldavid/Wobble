@@ -4,7 +4,7 @@ const int WAVE_MAX = 16;
 const float WAVE_RIPPLE = 1.9;
 
 uniform vec4 wave_a[16]; // x, z, Radius, Stärke
-uniform vec4 wave_b[16]; // Höhe des Ursprungs, Breite, 1 = vom Spieler, frei
+uniform vec4 wave_b[16]; // Höhe des Ursprungs, Breite, Art (0 Gegner, 1 Spieler, 2 stachelig), frei
 uniform int wave_count = 0;
 uniform float wave_time = 0.0;
 uniform vec3 wave_hot = vec3(0.0); // x, z, Helligkeit: hier ist ein Wellensprung möglich
@@ -27,13 +27,13 @@ float wave_lift(vec2 p, float base_y) {
 	return h;
 }
 
-// Schmale Linie genau auf dem Kamm: x = eigene Wellen, y = Wellen der Gegner.
-vec2 wave_crest(vec2 p, float base_y) {
-	vec2 c = vec2(0.0);
+// Schmale Linie genau auf dem Kamm: x = eigene Wellen, y = Gegner, z = stachelig.
+vec3 wave_crest(vec2 p, float base_y) {
+	vec3 c = vec3(0.0);
 	for (int i = 0; i < wave_count; i++) {
 		float k = (distance(p, wave_a[i].xy) - wave_a[i].z) / (wave_b[i].y * 0.3);
 		float v = exp(-k * k) * smoothstep(0.15, 0.7, wave_a[i].w) * wave_reach(wave_b[i].x, base_y);
-		c += wave_b[i].z > 0.5 ? vec2(v, 0.0) : vec2(0.0, v);
+		c += v * (wave_b[i].z > 1.5 ? vec3(0.0, 0.0, 1.0) : (wave_b[i].z > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
 	}
-	return min(c, vec2(1.0));
+	return min(c, vec3(1.0));
 }

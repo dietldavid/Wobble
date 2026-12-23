@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	var under := Walkable.below(at) if _player.over_ground else null
 	var on_waves := under != null and under.carries_waves and absf(under.height(at) - ground) < 0.5
 	# Auf Gelee folgt der Ring der Wellenform, sonst liegt er flach auf.
-	global_position = Vector3(at.x, under.global_position.y if on_waves else ground, at.z)
+	global_position = Vector3(at.x, (under as JellyIsland).wave_base() if on_waves else ground, at.z)
 	_mat.set_shader_parameter("base_y", global_position.y)
 	_mat.set_shader_parameter("follow", 1.0 if on_waves else 0.0)
 	_mat.set_shader_parameter("strength", _strength)

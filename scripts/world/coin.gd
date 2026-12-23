@@ -7,33 +7,56 @@ const SCALE := [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24] # Dur-Tonl
 
 static var _streak := 0
 static var _last := -10.0
+static var _count := 0
 
 var on: Walkable
 var _pull := 0.0
+var _turn := 0
 var _model: MeshInstance3D
 
 
 func _init(surface: Walkable = null) -> void:
 	on = surface
+	_count += 1
+	_turn = _count % 4
 
 
 func _ready() -> void:
-	_model = Kit.part(self, Kit.cyl(0.36, 0.36, 0.11), Kit.mat(Color(1.0, 0.6, 0.05), 0.22, 0.5, 0.7))
-	_model.rotation.x = PI / 2
-	var shine := Kit.mat(Color(1.0, 0.82, 0.25), 0.2, 0.5, 0.4)
-	shine.emission_enabled = true
-	shine.emission = Color(0.75, 0.42, 0.02)
-	Kit.part(_model, Kit.cyl(0.24, 0.24, 0.15), shine)
-	rotation.y = (global_position.x + global_position.z) * 0.35
+	var disc := Kit.cached("coin", func() -> Mesh:
+		# Geprägter Taler: Rand, Mulde, Stern in der Mitte
+		return Kit.surface(48, 24, func(u: float, v: float) -> Vector3:
+			var a := -u * TAU
+			var s := v * PI
+			var r := pow(sin(s), 0.55)
+			var side := signf(cos(s))
+			var face := 0.075 if r > 0.8 else (0.04 + 0.05 * smoothstep(0.06, -0.04, r - 0.34 - 0.13 * cos(a * 5.0 - PI / 2 * 5.0)))
+			return Vector3(cos(a) * r * 0.4, sin(a) * r * 0.4, side * face * smoothstep(0.0, 0.35, absf(cos(s))))))
+	_model = Kit.part(self, disc, _gold())
+	rotation.y = (position.x + position.z) * 0.35
+
+
+static func _gold() -> Material:
+	if not Kit._models.has("gold"):
+		var m := Kit.mat(Color(1.0, 0.62, 0.06), 0.24, 0.6, 0.55)
+		m.emission_enabled = true
+		m.emission = Color(0.5, 0.22, 0.0)
+		Kit._models["gold"] = m
+	return Kit._models["gold"]
 
 
 func _physics_process(delta: float) -> void:
-	rotation.y += 3.0 * delta
 	var player := Player.current
-	if player == null or player.dead:
+	if player == null:
 		return
 	var target := player.global_position + Vector3.UP * 0.8
 	var dist := global_position.distance_to(target)
+	if dist > 22.0 and _pull <= 0.0: # weit weg reicht jeder vierte Schritt
+		if (Engine.get_physics_frames() + _turn) % 4 != 0 or dist > 80.0:
+			return
+		delta *= 4.0
+	rotation.y += 3.0 * delta
+	if player.dead:
+		return
 	var range_now := Tuning.WHIRL_MAGNET if player.whirl_left > 0.0 else 2.2
 	if dist < range_now or _pull > 0.0:
 		_pull += 48.0 * delta

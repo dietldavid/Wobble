@@ -18,6 +18,7 @@ class Wave:
 	var speed := Tuning.WAVE_SPEED
 	var width := Tuning.WAVE_WIDTH
 	var by_player := false
+	var harm := false ## stachelig: tut weh und trägt nicht
 
 	func radius_at(t: float) -> float:
 		return t * speed
@@ -40,6 +41,11 @@ var active: Array[Wave] = []
 ## Stelle, an der gerade ein Wellensprung möglich ist (x, z, Helligkeit) - lässt den Kamm leuchten.
 var hot := Vector3.ZERO
 
+## Gemeinsames Lackmaterial aller Figuren und Dekorationen.
+var candy := ShaderMaterial.new()
+## Klecks' Füße; Gras und Schokolade reagieren darauf.
+var feet := Vector3(0, -999, 0)
+
 var _materials: Array[ShaderMaterial] = []
 var _next_id := 1
 
@@ -47,6 +53,8 @@ var _next_id := 1
 func _ready() -> void:
 	process_physics_priority = -100
 	process_priority = 100
+	candy.shader = preload("res://shaders/candy.gdshader")
+	register(candy)
 
 
 func _physics_process(delta: float) -> void:
@@ -72,13 +80,14 @@ func upload(back := 0.0) -> void:
 		var w := active[i]
 		var t := maxf(w.age - back, 0.0)
 		a[i] = Vector4(w.origin.x, w.origin.z, w.radius_at(t), w.strength_at(t))
-		b[i] = Vector4(w.origin.y, w.width, 1.0 if w.by_player else 0.0, 0.0)
+		b[i] = Vector4(w.origin.y, w.width, 2.0 if w.harm else (1.0 if w.by_player else 0.0), 0.0)
 	for m in _materials:
 		m.set_shader_parameter("wave_a", a)
 		m.set_shader_parameter("wave_b", b)
 		m.set_shader_parameter("wave_count", active.size())
 		m.set_shader_parameter("wave_time", time - back)
 		m.set_shader_parameter("wave_hot", hot)
+		m.set_shader_parameter("feet", feet)
 
 
 func register(material: ShaderMaterial) -> void:
@@ -92,6 +101,7 @@ func unregister(material: ShaderMaterial) -> void:
 func clear() -> void:
 	active.clear()
 	hot = Vector3.ZERO
+	feet = Vector3(0, -999, 0)
 
 
 func add(origin: Vector3, amp: float, by_player: bool, speed := Tuning.WAVE_SPEED, width := Tuning.WAVE_WIDTH) -> Wave:
@@ -140,7 +150,7 @@ func crest_near(pos: Vector3, base_y: float, max_dist: float, toward := Vector3.
 	for w in active:
 		var r := w.radius_at(w.age)
 		var amp := w.strength_at(w.age) * reach(w.origin.y, base_y)
-		if r < Tuning.RIDE_MIN_RADIUS or amp < Tuning.RIDE_MIN_AMP:
+		if w.harm or r < Tuning.RIDE_MIN_RADIUS or amp < Tuning.RIDE_MIN_AMP:
 			continue
 		var d := Vector3(pos.x - w.origin.x, 0, pos.z - w.origin.z)
 		var dist := d.length()

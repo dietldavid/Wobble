@@ -34,6 +34,7 @@ var _flip_angle := 0.0
 var _last_foot := 0.0
 var _lean := Vector2.ZERO
 var _blink := 2.0
+var _dance := 0.0
 
 
 func _init(player: Player) -> void:
@@ -90,7 +91,7 @@ func _physics_process(delta: float) -> void:
 	var s := clampf(_squash.x, -0.35, 0.42)
 	if not _p.grounded:
 		s = clampf(s - absf(_p.velocity.y) * 0.008, -0.35, 0.42)
-	elif _p.surfing:
+	elif _p.surfing or _p.sliding:
 		s += 0.1
 	_tilt.scale = Vector3(1.0 + s * 0.55, 1.0 - s, 1.0 + s * 0.55)
 
@@ -102,10 +103,10 @@ func _physics_process(delta: float) -> void:
 		_lean.y = lerpf(_lean.y, clampf(-turn, -1, 1) * 0.35 * pace, 1.0 - exp(-10.0 * delta))
 	else:
 		_lean.y = lerpf(_lean.y, 0.0, 1.0 - exp(-10.0 * delta))
-	_turn.rotation.y = lerp_angle(_turn.rotation.y, _yaw + (0.95 if _p.surfing else 0.0), 1.0 - exp(-16.0 * delta))
+	_turn.rotation.y = lerp_angle(_turn.rotation.y, _yaw + (0.95 if _p.surfing or _p.sliding else 0.0), 1.0 - exp(-16.0 * delta))
 
 	_phase += speed * delta * 2.3
-	var swing := sin(_phase) * minf(pace, 1.0) if _p.grounded and not _p.surfing else 0.0
+	var swing := sin(_phase) * minf(pace, 1.0) if _p.grounded and not _p.surfing and not _p.sliding else 0.0
 	var now := Time.get_ticks_msec() * 0.001
 
 	# Zielhaltung: Arme (x = vor/zurück, z = abspreizen), Neigung, Füße
@@ -131,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		arm_l = Vector2(0, 1.5)
 		arm_r = arm_l
 		mood = Mood.FOCUS
-	elif _p.surfing:
+	elif _p.surfing or _p.sliding:
 		var sway := sin(now * 7.0) * 0.18
 		arm_l = Vector2(0, 1.35 + sway)
 		arm_r = Vector2(0, 1.35 - sway)
@@ -172,6 +173,15 @@ func _physics_process(delta: float) -> void:
 			head.z = sin(now * 5.5) * 0.12
 			mood = Mood.HAPPY
 
+	if _dance > 0.0:
+		_dance -= delta
+		var beat := sin(now * 9.0)
+		arm_l = Vector2(0, 2.2 + beat * 0.5)
+		arm_r = Vector2(0, 2.2 - beat * 0.5)
+		head.z = beat * 0.2
+		_lean.y = beat * 0.14
+		if absf(beat) > 0.97 and absf(_squash.x) < 0.05:
+			_squash.y += 2.5
 	_cheer = maxf(_cheer - delta, 0.0)
 	_star = maxf(_star - delta, 0.0)
 	_ouch = maxf(_ouch - delta, 0.0)
@@ -190,10 +200,10 @@ func _physics_process(delta: float) -> void:
 	_head.rotation = _head.rotation.lerp(head, 1.0 - exp(-9.0 * delta))
 	for i in 2:
 		var side := 1.0 if i == 0 else -1.0
-		var lift := maxf(0.0, cos(_phase) * side) * 0.17 * minf(pace, 1.0) if _p.grounded and not _p.surfing else 0.0
+		var lift := maxf(0.0, cos(_phase) * side) * 0.17 * minf(pace, 1.0) if _p.grounded and not _p.surfing and not _p.sliding else 0.0
 		var at := Vector3(side * (0.18 if not _p.surfing else 0.27), 0.12 + lift - foot_drop - HIP, 0.03 + foot_z * side)
 		_feet[i].position = _feet[i].position.lerp(at, 1.0 - exp(-30.0 * delta))
-	_flip.position.y = HIP + absf(sin(_phase)) * 0.05 * minf(pace, 1.0) * float(_p.grounded and not _p.surfing)
+	_flip.position.y = HIP + absf(sin(_phase)) * 0.05 * minf(pace, 1.0) * float(_p.grounded and not _p.surfing and not _p.sliding)
 
 	# Salto beim Ausholen, Pirouette beim Wellensprung und Wirbeln
 	if _p.stomp == Player.Stomp.WINDUP:
@@ -232,17 +242,17 @@ func _update_dent(delta: float) -> void:
 func _update_effects(speed: float) -> void:
 	for j in _jets:
 		j.emitting = _p.hovering
-	_spray.emitting = _p.surfing or _p.chasing
+	_spray.emitting = _p.surfing or _p.chasing or _p.sliding
 	_swoosh.visible = _p.whirl_left > 0.0
 	if _swoosh.visible:
 		var k := _p.whirl_left / Tuning.WHIRL_TIME
 		_swoosh.scale = Vector3(1, 0.5, 1) * lerpf(Tuning.WHIRL_RADIUS, 0.8, k * k)
 		_swoosh_mat.albedo_color.a = k * 0.75
-	if _p.grounded and speed > 2.0 and not _p.surfing:
+	if _p.grounded and speed > 2.0 and not _p.surfing and not _p.sliding:
 		var foot := signf(sin(_phase))
 		if foot != _last_foot:
 			_last_foot = foot
-			Sfx.play("step", randf_range(0.9, 1.15), -24.0)
+			Sfx.play(_p.surface.step_sound if _p.surface and _p.surface.step_sound else "step", randf_range(0.9, 1.15), -22.0)
 
 
 func _update_eyes(delta: float, mood: Mood, look: Vector2) -> void:
@@ -264,49 +274,31 @@ func _node(parent: Node3D, pos: Vector3) -> Node3D:
 
 
 func _build() -> void:
-	var cream := Kit.mat(Color(0.97, 0.94, 0.88), 0.2, 1.0)
-	var mint := Kit.mat(Color(0.05, 0.68, 0.6), 0.25, 1.0)
-	var berry := Kit.mat(Color(0.88, 0.08, 0.3), 0.25, 1.0)
-	var steel := Kit.mat(Color(0.8, 0.82, 0.86), 0.2, 0.0, 1.0)
+	var lack := {"rough": 0.2, "coat": 1.0}
+	var white := Color.WHITE
+	var steel := Kit.mat(Color(0.8, 0.82, 0.86), 0.18, 0.0, 1.0)
 	var body := _node(_flip, Vector3.DOWN * HIP)
-	Kit.part(body, Kit.sphere(0.36), cream, Vector3(0, 0.55, 0), Vector3(1, 1.05, 0.95))
-	Kit.part(body, Kit.sphere(0.36), mint, Vector3(0, 0.5, 0.045), Vector3(0.88, 0.85, 0.92))
-	Kit.part(body, Kit.sphere(0.07), berry, Vector3(0, 0.62, 0.36))
-	# Kopf
+	Kit.model(body, "klecks_body", white, Vector3.ZERO, lack)
 	_head = _node(body, Vector3(0, 0.85, 0))
-	Kit.part(_head, Kit.sphere(0.46), cream, Vector3(0, 0.3, 0), Vector3(1.08, 0.88, 0.98))
+	Kit.model(_head, "klecks_head", white, Vector3.ZERO, lack)
 	_visor = ShaderMaterial.new()
 	_visor.shader = preload("res://shaders/visor.gdshader")
-	var visor := Kit.part(_head, Kit.sphere(0.42), _visor, Vector3(0, 0.29, 0.1), Vector3(0.98, 0.76, 0.95))
-	visor.rotation.y = PI # Kugel-UV u = 0.5 nach vorne (+Z)
-	for x: float in [-1.0, 1.0]:
-		var ear := Kit.part(_head, Kit.cyl(0.13, 0.13, 0.1), berry, Vector3(x * 0.5, 0.3, 0))
-		ear.rotation.z = PI / 2
-	Kit.part(_head, Kit.cyl(0.27, 0.25, 0.2), berry, Vector3(0, 0.72, -0.03))
-	for i in 5:
-		var a := TAU * i / 5.0
-		Kit.part(_head, Kit.sphere(0.19), cream, Vector3(cos(a) * 0.17, 0.91, sin(a) * 0.17 - 0.03))
-	Kit.part(_head, Kit.sphere(0.2), cream, Vector3(0, 1.0, -0.03))
+	var visor := Kit.part(_head, Kit.sphere(1.0), _visor, Vector3(0, 0.28, 0.165), Vector3(0.375, 0.275, 0.3))
+	visor.rotation.y = PI # im Shader zeigt -Z nach vorne
 	# Klecks schaut nach +Z: links ist +X, die rechte Hand (-X) hält den Schneebesen
 	for x: float in [1.0, -1.0]:
-		var arm := _node(body, Vector3(x * 0.38, 0.75, 0))
-		Kit.part(arm, Kit.capsule(0.075, 0.34), cream, Vector3(x * 0.05, -0.13, 0))
-		Kit.part(arm, Kit.sphere(0.12), mint, Vector3(x * 0.07, -0.32, 0))
+		var arm := _node(body, Vector3(x * 0.33, 0.7, 0))
+		Kit.model(arm, "klecks_arm", white, Vector3.ZERO, lack).scale.x = x
 		if x < 0:
-			Kit.part(arm, Kit.cyl(0.03, 0.03, 0.3), steel, Vector3(x * 0.07, -0.32, 0.2)).rotation.x = PI / 2
-			for r in 3:
-				var ring := TorusMesh.new()
-				ring.inner_radius = 0.115
-				ring.outer_radius = 0.14
-				var wire := Kit.part(arm, ring, steel, Vector3(x * 0.07, -0.32, 0.5), Vector3(0.9, 1, 1.4))
-				wire.rotation.z = PI * r / 3.0
+			_whisk(arm, Vector3(-0.075, -0.33, 0.02), steel)
 		_arms.append(arm)
 		var foot := _node(_flip, Vector3(x * 0.18, 0.12 - HIP, 0.03))
-		Kit.part(foot, Kit.sphere(0.17), berry, Vector3.ZERO, Vector3(1, 0.75, 1.35))
+		Kit.model(foot, "klecks_foot", white, Vector3.ZERO, lack)
 		_feet.append(foot)
 		var jet := Kit.particles(Color(0.6, 1.0, 0.95), 26, 7.0, 0.09)
-		(jet.mesh.surface_get_material(0) as StandardMaterial3D).emission_enabled = true
-		(jet.mesh.surface_get_material(0) as StandardMaterial3D).emission = Color(0.3, 0.9, 0.8)
+		var glow := jet.mesh.surface_get_material(0) as StandardMaterial3D
+		glow.emission_enabled = true
+		glow.emission = Color(0.3, 0.9, 0.8)
 		jet.direction = Vector3.DOWN
 		jet.spread = 9.0
 		jet.gravity = Vector3.ZERO
@@ -329,3 +321,30 @@ func _build() -> void:
 	_swoosh = Kit.part(self, torus, _swoosh_mat, Vector3(0, 0.6, 0))
 	_swoosh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_swoosh.visible = false
+
+
+## Schneebesen: Griff und vier Drahtschlaufen in einem Stück, Spitze nach vorne.
+func _whisk(hand: Node3D, at: Vector3, steel: Material) -> void:
+	var w := _node(hand, at)
+	Kit.candy(w, Kit.tube(PackedVector3Array([Vector3(0, 0, -0.16), Vector3(0, 0, 0.0), Vector3(0, 0, 0.17)]), 0.04, 12), Color(0.95, 0.6, 0.1), Vector3.ZERO, {"rough": 0.3})
+	for i in 4:
+		var loop := PackedVector3Array()
+		var dir := Vector3(cos(PI * i / 4.0), sin(PI * i / 4.0), 0)
+		for k in 25:
+			var a := TAU * k / 24.0 - PI / 2
+			var out := cos(a)
+			var along := (sin(a) + 1.0) * 0.5
+			loop.append(dir * out * 0.15 * (0.55 + 0.6 * along) + Vector3(0, 0, 0.15 + along * 0.42))
+		Kit.part(w, Kit.tube(loop, 0.011, 6), steel)
+
+
+## Freudentanz am Levelende.
+func dance(seconds: float) -> void:
+	_cheer = seconds
+	_dance = seconds
+
+
+func face(yaw: float) -> void:
+	_yaw = yaw
+	if _idle <= 0.0:
+		_turn.rotation.y = yaw

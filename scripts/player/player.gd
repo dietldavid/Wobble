@@ -34,6 +34,8 @@ var ground_y := 0.0 ## Boden unter Klecks (nur gültig, wenn over_ground)
 var ground_normal := Vector3.UP
 var over_ground := false
 var can_wave_jump := false
+var frozen := false ## keine Eingaben, z. B. in kurzen Szenen
+var sliding := false
 
 var visual: PlayerVisual
 
@@ -53,6 +55,7 @@ var _dead_time := 0.0
 var _safe := Vector3.ZERO
 var _safe_wait := 0.0
 var _was_surfing := false
+var _stomped := false ## die letzte Landung war ein Stampfer
 
 
 func _ready() -> void:
@@ -81,12 +84,15 @@ func _physics_process(delta: float) -> void:
 			_come_back()
 		return
 
-	var input := Input.get_vector("left", "right", "forward", "back")
+	if surface:
+		global_position += surface.carry()
+	var input := Vector2.ZERO if frozen else Input.get_vector("left", "right", "forward", "back")
 	wish = Vector3(input.x, 0, input.y).rotated(Vector3.UP, camera_yaw)
-	_buffer = Tuning.JUMP_BUFFER if Input.is_action_just_pressed("jump") else _buffer - delta
+	_buffer = Tuning.JUMP_BUFFER if _pressed("jump") else _buffer - delta
 	_coyote = Tuning.COYOTE_TIME if grounded else _coyote - delta
 	_air_time = 0.0 if grounded else _air_time + delta
 	invincible = maxf(invincible - delta, 0.0)
+	Waves.feet = global_position
 
 	_sense_waves(delta)
 	_move_flat(delta)
@@ -95,7 +101,7 @@ func _physics_process(delta: float) -> void:
 
 	if stomp == Stomp.NONE and _buffer > 0.0 and _coyote > 0.0:
 		_jump()
-	elif Input.is_action_just_pressed("stomp") and stomp == Stomp.NONE:
+	elif _pressed("stomp") and stomp == Stomp.NONE:
 		_start_stomp()
 
 	var before := global_position.y
@@ -115,7 +121,8 @@ func _sense_waves(delta: float) -> void:
 	surfing = false
 	chasing = false
 	if grounded and surface and surface.carries_waves:
-		crest = Waves.crest_near(global_position, surface.global_position.y, Tuning.CHASE_RANGE, wish)
+		crest = Waves.crest_near(global_position, (surface as JellyIsland).wave_base(), Tuning.CHASE_RANGE, wish)
+		_feel_spikes(surface as JellyIsland)
 	if crest:
 		var along := wish.normalized().dot(crest.dir) if wish.length() > 0.15 else 0.0
 		var on_crest := absf(crest.offset) < Tuning.RIDE_WINDOW
@@ -140,7 +147,8 @@ func _sense_waves(delta: float) -> void:
 
 func _move_flat(delta: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
-	var target := wish * (Tuning.RUN_SPEED if grounded else _air_speed)
+	var slow := surface.speed_factor if surface else 1.0
+	var target := wish * (Tuning.RUN_SPEED * slow if grounded else _air_speed)
 	var accel := Tuning.GROUND_ACCEL if grounded else Tuning.AIR_ACCEL
 	if stomp == Stomp.FALL:
 		target *= Tuning.STOMP_STEER
@@ -152,8 +160,12 @@ func _move_flat(delta: float) -> void:
 		var carry := crest.wave.speed + clampf(-crest.offset * Tuning.RIDE_PULL, -3.0, 4.0)
 		target = sideways + crest.dir * carry
 	elif chasing:
-		target = wish.normalized() * lerpf(Tuning.RUN_SPEED, Tuning.CHASE_SPEED, clampf(wish.length(), 0, 1))
-	flat = flat.move_toward(target, accel * delta)
+		target = wish.normalized() * lerpf(Tuning.RUN_SPEED, Tuning.CHASE_SPEED, clampf(wish.length(), 0, 1)) * lerpf(1.0, slow, 0.35)
+	sliding = surface is Slide
+	if sliding:
+		flat = (surface as Slide).steer(global_position, flat, wish, delta)
+	else:
+		flat = flat.move_toward(target, accel * delta)
 	if grounded and surface and surface.carries_waves and not surfing:
 		var n := surface.normal(global_position)
 		flat += Vector3(n.x, 0, n.z).limit_length(0.8) * 12.0 * delta # Wellen schubsen
@@ -175,7 +187,7 @@ func _move_vertical(delta: float) -> void:
 			if grounded:
 				velocity.y = 0.0 if surface else -1.0
 				return
-			var held := Input.is_action_pressed("jump")
+			var held := Input.is_action_pressed("jump") and not frozen
 			var g := Tuning.GRAVITY
 			if velocity.y > 0.0 and _can_cut and not held:
 				g *= Tuning.CUT_GRAVITY
@@ -212,7 +224,7 @@ func _jump() -> void:
 		Juice.rumble(0.7, 0.5, 0.25)
 		wave_jumped.emit(_ride_height)
 	else:
-		velocity.y = sqrt(2.0 * Tuning.GRAVITY * Tuning.JUMP_HEIGHT)
+		velocity.y = sqrt(2.0 * Tuning.GRAVITY * Tuning.JUMP_HEIGHT * (surface.jump_factor if surface else 1.0))
 		_can_cut = true
 		Kit.burst(get_parent(), global_position, Color(1, 0.8, 0.85), 6, 3.0, 0.07)
 		Sfx.play("jump")
@@ -234,7 +246,7 @@ func _start_stomp() -> void:
 
 func _whirl(delta: float) -> void:
 	_whirl_wait -= delta
-	if Input.is_action_just_pressed("whirl") and _whirl_wait <= 0.0 and stomp == Stomp.NONE:
+	if _pressed("whirl") and _whirl_wait <= 0.0 and stomp == Stomp.NONE:
 		whirl_left = Tuning.WHIRL_TIME
 		_whirl_wait = Tuning.WHIRL_TIME + Tuning.WHIRL_COOLDOWN
 		if not grounded and _whirl_lift: # kleiner Rettungshüpfer, einmal pro Sprung
@@ -246,9 +258,9 @@ func _whirl(delta: float) -> void:
 	if whirl_left <= 0.0:
 		return
 	whirl_left -= delta
-	for e: Gummidrop in get_tree().get_nodes_in_group("enemy"):
+	for e: Node3D in get_tree().get_nodes_in_group("hittable"):
 		var d := e.global_position - global_position
-		if Vector2(d.x, d.z).length() < Tuning.WHIRL_RADIUS and absf(d.y) < 1.6:
+		if Vector2(d.x, d.z).length() < Tuning.WHIRL_RADIUS and absf(d.y) < 1.8:
 			e.whirled(global_position)
 
 
@@ -321,14 +333,21 @@ func _resolve_ground(before: float, fall_speed: float) -> void:
 		global_position.y = best_h
 	if not was_grounded:
 		_land(fall_speed)
+	if surface and surface.bounce > 0.0:
+		var power := surface.bounce * (1.25 if _stomped else 1.0)
+		bounce(power)
+		visual.jumped(false)
+		_air_speed = Tuning.WAVE_JUMP_SPEED
+		return
 	velocity.y = 0.0
 	_hover = Tuning.HOVER_TIME
 	_whirl_lift = true
-	_air_speed = Tuning.RUN_SPEED
+	_air_speed = Tuning.SLIDE_SPEED if surface is Slide else Tuning.RUN_SPEED
 
 
 func _land(fall_speed: float) -> void:
 	var hit := clampf(fall_speed / 26.0, 0.0, 1.0)
+	_stomped = stomp == Stomp.FALL
 	if stomp == Stomp.FALL:
 		_stomp_landed()
 	else:
@@ -353,7 +372,7 @@ func _stomp_landed() -> void:
 	Juice.freeze(0.035 + power * 0.015)
 	Juice.add_shake(0.15 + power * 0.14)
 	Juice.rumble(0.4, 0.9, 0.2)
-	get_tree().call_group("enemy", "stomped_at", global_position)
+	get_tree().call_group("hittable", "stomped_at", global_position)
 
 
 func _sense_ground(delta: float) -> void:
@@ -373,7 +392,8 @@ func _sense_ground(delta: float) -> void:
 			if p.w < 0.5 or p.y < global_position.y - 1.2:
 				steady = false
 	teetering = grounded and not steady and wish.length() < 0.1 and Vector2(velocity.x, velocity.z).length() < 1.0
-	_safe_wait = _safe_wait + delta if steady else 0.0
+	var solid_spot := surface == null or (surface.safe and not surface is Slide)
+	_safe_wait = _safe_wait + delta if steady and solid_spot else 0.0
 	if _safe_wait > 0.25:
 		_safe = global_position
 
@@ -444,3 +464,23 @@ func _lose_heart() -> void:
 			dead = true
 			_dead_time = Tuning.FALL_PAUSE
 	hearts_changed.emit(hearts)
+
+
+func heal() -> void:
+	hearts = mini(hearts + 1, Tuning.HEARTS)
+	hearts_changed.emit(hearts)
+
+
+func _pressed(action: String) -> bool:
+	return not frozen and Input.is_action_just_pressed(action)
+
+
+## Stachelige Wellen der Baronesse muss man überspringen.
+func _feel_spikes(on: JellyIsland) -> void:
+	for w in Waves.active:
+		if not w.harm or w.age < 0.25:
+			continue
+		var d := Vector2(global_position.x - w.origin.x, global_position.z - w.origin.z).length() - w.radius_at(w.age)
+		if absf(d) < 0.75 and w.strength_at(w.age) * Waves.reach(w.origin.y, on.wave_base()) > 0.2:
+			hurt(global_position - Vector3(global_position.x - w.origin.x, 0, global_position.z - w.origin.z).normalized())
+			return

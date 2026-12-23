@@ -1,0 +1,168 @@
+class_name WorldLook
+extends Node3D
+## Himmel, Licht, Nebel und Meer eines Levels. Die Farben stehen als Palette in PALETTES.
+
+const PALETTES := {
+	"wiese": {
+		"top": Color(0.12, 0.45, 0.98), "horizon": Color(1.0, 0.83, 0.8), "cloud": Color(1, 0.96, 0.97), "shade": Color(1.0, 0.68, 0.8),
+		"sun": Color(1.0, 0.93, 0.8), "sun_angle": Vector3(-50, -35, 0), "energy": 1.35, "ambient": 0.75,
+		"sea": [Color(0.16, 0.05, 0.02), Color(0.42, 0.18, 0.08), Color(0.95, 0.75, 0.52)],
+		"jelly": [[Color(1.0, 0.16, 0.36), Color(0.48, 0.0, 0.14)], [Color(0.35, 0.85, 0.12), Color(0.03, 0.34, 0.06)], [Color(1.0, 0.52, 0.05), Color(0.6, 0.12, 0.0)]],
+		"grass": [Color(0.45, 0.9, 0.25), Color(0.75, 0.95, 0.3), Color(0.2, 0.75, 0.35)],
+	},
+	"pudding": {
+		"top": Color(0.3, 0.28, 0.9), "horizon": Color(1.0, 0.8, 0.62), "cloud": Color(1, 0.95, 0.88), "shade": Color(0.95, 0.6, 0.72),
+		"sun": Color(1.0, 0.88, 0.7), "sun_angle": Vector3(-42, 40, 0), "energy": 1.35, "ambient": 0.8,
+		"sea": [Color(0.86, 0.58, 0.16), Color(0.98, 0.8, 0.36), Color(1.0, 0.95, 0.78)],
+		"jelly": [[Color(0.2, 0.42, 1.0), Color(0.04, 0.05, 0.48)], [Color(0.86, 0.15, 0.62), Color(0.35, 0.0, 0.3)], [Color(0.1, 0.8, 0.72), Color(0.0, 0.28, 0.34)]],
+		"grass": [Color(1.0, 0.55, 0.75), Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 0.95)],
+	},
+	"sirup": {
+		"top": Color(0.2, 0.16, 0.62), "horizon": Color(1.0, 0.62, 0.42), "cloud": Color(1.0, 0.86, 0.72), "shade": Color(0.86, 0.36, 0.55),
+		"sun": Color(1.0, 0.78, 0.55), "sun_angle": Vector3(-34, -50, 0), "energy": 1.5, "ambient": 0.85,
+		"sea": [Color(0.5, 0.03, 0.1), Color(0.86, 0.16, 0.16), Color(1.0, 0.7, 0.45)],
+		"jelly": [[Color(1.0, 0.48, 0.03), Color(0.6, 0.1, 0.0)], [Color(0.55, 0.2, 0.98), Color(0.16, 0.0, 0.42)], [Color(0.98, 0.8, 0.08), Color(0.65, 0.28, 0.0)]],
+		"grass": [Color(1.0, 0.82, 0.3), Color(1.0, 0.5, 0.35), Color(0.95, 0.95, 0.6)],
+	},
+	"backstube": {
+		"top": Color(0.2, 0.5, 0.95), "horizon": Color(1.0, 0.85, 0.72), "cloud": Color(1, 0.97, 0.94), "shade": Color(1.0, 0.75, 0.72),
+		"sun": Color(1.0, 0.9, 0.74), "sun_angle": Vector3(-46, 30, 0), "energy": 1.35, "ambient": 0.8,
+		"sea": [Color(0.75, 0.45, 0.4), Color(0.95, 0.7, 0.62), Color(1.0, 0.95, 0.9)],
+		"jelly": [[Color(1.0, 0.62, 0.3), Color(0.62, 0.2, 0.05)]],
+		"grass": [Color(0.55, 0.9, 0.4), Color(0.95, 0.95, 0.45), Color(1.0, 0.6, 0.75)],
+	},
+	"boss": {
+		"top": Color(0.14, 0.06, 0.4), "horizon": Color(0.98, 0.5, 0.66), "cloud": Color(1.0, 0.8, 0.9), "shade": Color(0.55, 0.22, 0.62),
+		"sun": Color(1.0, 0.82, 0.85), "sun_angle": Vector3(-48, 25, 0), "energy": 1.35, "ambient": 0.9,
+		"sea": [Color(0.24, 0.03, 0.2), Color(0.5, 0.1, 0.38), Color(1.0, 0.72, 0.85)],
+		"jelly": [[Color(0.1, 0.72, 0.78), Color(0.0, 0.2, 0.36)]],
+		"grass": [Color(1.0, 0.75, 0.88), Color(0.8, 0.6, 1.0)],
+	},
+}
+const STREUSEL: Array[Color] = [Color(1, 0.25, 0.45), Color(1, 0.8, 0.15), Color(0.2, 0.75, 1), Color(1, 1, 1), Color(0.55, 0.9, 0.3)]
+
+static var quality := 2 ## 0 niedrig, 1 mittel, 2 hoch
+
+var palette: Dictionary
+var env: Environment
+var sun: DirectionalLight3D
+var _attributes := CameraAttributesPractical.new()
+
+
+func _init(palette_name: String) -> void:
+	palette = PALETTES[palette_name]
+
+
+func _ready() -> void:
+	add_to_group("world_look")
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = preload("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("top", palette.top)
+	sky_mat.set_shader_parameter("horizon", palette.horizon)
+	sky_mat.set_shader_parameter("cloud", palette.cloud)
+	sky_mat.set_shader_parameter("cloud_shade", palette.shade)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = palette.ambient
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.92
+	env.tonemap_white = 5.0
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.0
+	env.ssao_light_affect = 0.15
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 1.15
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = palette.horizon
+	env.fog_depth_begin = 45.0
+	env.fog_depth_end = 330.0
+	env.fog_depth_curve = 0.9
+	env.fog_density = 0.85
+	env.fog_sky_affect = 0.0
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	var we := WorldEnvironment.new()
+	we.environment = env
+	we.camera_attributes = _attributes
+	add_child(we)
+
+	sun = DirectionalLight3D.new()
+	sun.rotation_degrees = palette.sun_angle
+	sun.light_color = palette.sun
+	sun.light_energy = palette.energy
+	sun.light_angular_distance = 1.2
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.4
+	sun.directional_shadow_max_distance = 75.0
+	sun.directional_shadow_split_1 = 0.12
+	add_child(sun)
+
+	var sea := PlaneMesh.new()
+	sea.size = Vector2(1400, 1400)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/chocolate.gdshader")
+	m.set_shader_parameter("deep", palette.sea[0])
+	m.set_shader_parameter("light", palette.sea[1])
+	m.set_shader_parameter("cream", palette.sea[2])
+	m.set_shader_parameter("horizon", palette.horizon)
+	Waves.register(m)
+	var mi := Kit.part(self, sea, m, Vector3(0, Tuning.SEA_Y, 0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.tree_exiting.connect(func() -> void: Waves.unregister(m))
+	apply_quality()
+
+
+## Stellt Schatten, Umgebungsverdeckung, Kantenglättung und Tiefenschärfe nach Grafikstufe ein.
+func apply_quality() -> void:
+	env.ssao_enabled = quality >= 1
+	env.glow_enabled = quality >= 1
+	_attributes.dof_blur_far_enabled = quality >= 2
+	_attributes.dof_blur_far_distance = 70.0
+	_attributes.dof_blur_far_transition = 90.0
+	_attributes.dof_blur_amount = 0.05
+	var view := get_viewport()
+	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+	view.scaling_3d_scale = [0.75, 1.0, 1.0][quality]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][quality], true)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	for g: MultiMeshInstance3D in get_tree().get_nodes_in_group("grass"):
+		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.35, 0.7, 1.0][quality])
+
+
+## Kulisse: Sahneberge, Riesenlutscher und Zuckerstangen im Kreis um eine Strecke.
+func add_backdrop(center: Vector3, inner: float, outer: float, count: int, seed_value := 7, along := Vector3.ONE) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var tones: Array[Color] = [Color(1, 0.2, 0.38), Color(0.12, 0.55, 1), Color(1, 0.6, 0.08), Color(0.5, 0.22, 1), Color(0.1, 0.75, 0.5)]
+	for i in count:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / count
+		var d := rng.randf_range(inner, outer)
+		var pos := center + Vector3(cos(a) * d, 0, sin(a) * d) * along
+		pos.y = Tuning.SEA_Y - 0.5
+		var tone := tones[i % tones.size()]
+		var node: MeshInstance3D
+		match i % 3:
+			0:
+				var r := rng.randf_range(4.5, 8.0)
+				var h := rng.randf_range(14, 26)
+				Kit.candy(self, Kit.cyl(0.45, 0.45, h), Color(0.98, 0.95, 0.9), pos + Vector3.UP * h / 2)
+				node = Kit.candy(self, Kit.lolly(1.0, tone, Color(1, 0.96, 0.92)), Color.WHITE, pos + Vector3.UP * (h + r * 0.6))
+				node.scale = Vector3.ONE * r
+				node.look_at_from_position(node.position, Vector3(center.x, node.position.y, center.z) + Vector3(rng.randf_range(-20, 20), 0, 0))
+			1:
+				node = Kit.candy(self, Kit.swirl(9.0, 15.0), Color(1, 0.95, 0.93).lerp(palette.shade, rng.randf() * 0.35), pos)
+				node.scale = Vector3.ONE * rng.randf_range(0.9, 2.1)
+			2:
+				node = Kit.candy(self, Kit.cane(16.0, 1.1, 3.4, tone, Color(1, 1, 1)), Color.WHITE, pos)
+				node.scale = Vector3.ONE * rng.randf_range(0.9, 1.7)
+				node.rotation.y = rng.randf() * TAU
+				node.rotation.z = rng.randf_range(-0.12, 0.12)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

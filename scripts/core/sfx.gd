@@ -14,22 +14,13 @@ var _quitting := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = false
-	_sounds = {
-		"jump": _tone(320, 760, 0.16, 0.0),
-		"super": _arpeggio([392.0, 523.25, 659.25, 783.99, 1046.5], 0.055, 0.45),
-		"stomp": _tone(170, 38, 0.5, 0.3),
-		"windup": _tone(260, 620, 0.2, 0.15),
-		"coin": _tone(1250, 1900, 0.13, 0.0),
-		"pop": _tone(700, 160, 0.14, 0.3),
-		"hurt": _tone(420, 110, 0.3, 0.1),
-		"land": _tone(190, 80, 0.12, 0.08),
-		"step": _tone(260, 150, 0.05, 0.1),
-		"whirl": _tone(300, 900, 0.32, 0.75),
-		"splash": _tone(240, 60, 0.45, 0.7),
-		"catch": _arpeggio([659.25, 987.77], 0.05, 0.2),
-	}
+	for bus: String in ["Musik", "Effekte"]:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	_build_sounds()
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
+		p.bus = "Effekte"
 		add_child(p)
 		_voices.append(p)
 	_loops["hover"] = _loop(_hum(140.0, 0.55))
@@ -45,6 +36,20 @@ func play(sound: String, pitch := 1.0, volume_db := -8.0) -> void:
 	p.pitch_scale = pitch * randf_range(0.97, 1.03)
 	p.volume_db = volume_db
 	p.play()
+
+
+## Ton an einem Ort: leiser, je weiter weg Klecks ist.
+func at(sound: String, pos: Vector3, pitch := 1.0, volume_db := -8.0) -> void:
+	var p := Player.current
+	var far := p.global_position.distance_to(pos) if p else 0.0
+	if far < 45.0:
+		play(sound, pitch, volume_db - maxf(far - 5.0, 0.0) * 0.55)
+
+
+## Szenenwechsel: Dauertöne beenden.
+func quiet() -> void:
+	for p: AudioStreamPlayer in _loops.values():
+		p.stop()
 
 
 ## Dauerton weich ein- und ausblenden; jeden Physikschritt aufrufen.
@@ -67,6 +72,7 @@ func _loop(stream: AudioStreamWAV) -> AudioStreamPlayer:
 	stream.loop_end = stream.data.size() / 2
 	var p := AudioStreamPlayer.new()
 	p.stream = stream
+	p.bus = "Effekte"
 	add_child(p)
 	return p
 
@@ -135,6 +141,7 @@ func quit_game(code := 0) -> void:
 	get_tree().paused = false
 	_quitting = true
 	stop_all()
+	Music.stop()
 	for i in 4:
 		await get_tree().process_frame
 	OS.delay_msec(250) # der Ton-Thread gibt die Stimmen verzögert frei
@@ -144,3 +151,105 @@ func quit_game(code := 0) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit_game()
+
+
+func _build_sounds() -> void:
+	_sounds = {
+		"jump": _tone(320, 760, 0.16, 0.0),
+		"super": _arpeggio([392.0, 523.25, 659.25, 783.99, 1046.5], 0.055, 0.45),
+		"stomp": _tone(170, 38, 0.5, 0.3),
+		"windup": _tone(260, 620, 0.2, 0.15),
+		"coin": _bell(1318.5, 0.32),
+		"pop": _tone(700, 160, 0.14, 0.3),
+		"hurt": _tone(420, 110, 0.3, 0.1),
+		"land": _tone(190, 80, 0.12, 0.08),
+		"step": _tone(260, 150, 0.05, 0.1),
+		"step_wet": _tone(180, 320, 0.07, 0.35),
+		"whirl": _tone(300, 900, 0.32, 0.75),
+		"splash": _tone(240, 60, 0.45, 0.7),
+		"catch": _arpeggio([659.25, 987.77], 0.05, 0.2),
+		"squeak": _wobbly(620, 0.16, 30.0, 0.25),
+		"boing": _wobbly(170, 0.5, 11.0, 0.45),
+		"crack": _crackle(0.16, 7),
+		"crumble": _crackle(0.5, 26),
+		"glass": _shards(),
+		"growl": _wobbly(95, 0.4, 24.0, 0.3),
+		"buzz": _wobbly(230, 0.45, 38.0, 0.18),
+		"clang": _bell(740.0, 0.35),
+		"squirt": _tone(520, 180, 0.2, 0.6),
+		"splat": _tone(210, 70, 0.18, 0.8),
+		"checkpoint": _arpeggio([523.25, 659.25, 783.99, 1046.5], 0.09, 0.5),
+		"help": _arpeggio([1174.7, 1568.0, 1174.7], 0.07, 0.16),
+		"rescue": _arpeggio([783.99, 987.77, 1174.7, 1568.0, 1975.5], 0.07, 0.5),
+		"select": _bell(880.0, 0.12),
+		"ok": _arpeggio([659.25, 880.0], 0.05, 0.2),
+		"laugh": _laugh(),
+		"boom": _tone(120, 28, 0.8, 0.55),
+		"charge": _tone(140, 700, 0.8, 0.1),
+		"storm": _tone(200, 90, 2.4, 0.95),
+	}
+
+
+func _bell(freq: float, length: float) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(RATE * length))
+	for i in samples.size():
+		var t := float(i) / RATE
+		var fade := minf(1.0, (length - t) * 60.0)
+		samples[i] = (sin(TAU * freq * t) * exp(-t * 9.0) + 0.4 * sin(TAU * freq * 2.76 * t) * exp(-t * 20.0)
+				+ 0.25 * sin(TAU * freq * 2.0 * t) * exp(-t * 13.0)) * 0.55 * minf(t * 900.0, 1.0) * fade
+	return _wav(samples)
+
+
+## Ton mit schwingender Höhe: Quietschen, Federn, Brummen.
+func _wobbly(freq: float, length: float, rate: float, depth: float) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(RATE * length))
+	var phase := 0.0
+	for i in samples.size():
+		var t := float(i) / RATE
+		var k := t / length
+		phase += TAU * freq * (1.0 + depth * sin(TAU * rate * t) * (1.0 - k) + 0.5 * k) / RATE
+		samples[i] = (sin(phase) * 0.7 + sin(phase * 2.0) * 0.22 + sin(phase * 3.0) * 0.1) * minf(k * 30.0, 1.0) * pow(1.0 - k, 1.4)
+	return _wav(samples)
+
+
+func _crackle(length: float, count: int) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(RATE * length))
+	for c in count:
+		var start := int(randf() * samples.size() * 0.8)
+		var pitch := randf_range(0.15, 0.6)
+		var soft := 0.0
+		for i in mini(500, samples.size() - start):
+			soft = lerpf(soft, randf_range(-1, 1), pitch)
+			samples[start + i] += soft * exp(-i / 90.0) * 0.8
+	return _wav(samples)
+
+
+func _shards() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(RATE * 0.5))
+	for c in 12:
+		var start := int(pow(randf(), 2.0) * samples.size() * 0.6)
+		var f := randf_range(2200, 5200)
+		for i in mini(3000, samples.size() - start):
+			samples[start + i] += sin(TAU * f * i / RATE) * exp(-i / 500.0) * 0.17
+	for i in 1200:
+		samples[i] += randf_range(-0.4, 0.4) * exp(-i / 250.0)
+	return _wav(samples)
+
+
+## Spitzes „Ho-ho-ho“ der Baronesse.
+func _laugh() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(RATE * 0.95))
+	for h in 5:
+		var start := int(h * 0.16 * RATE)
+		var phase := 0.0
+		var n := int(0.13 * RATE)
+		for i in n:
+			var k := float(i) / n
+			phase += TAU * (760.0 - h * 45.0) * (1.0 + 0.12 * sin(k * PI)) / RATE
+			samples[start + i] += (sin(phase) * 0.5 + sin(phase * 2.0) * 0.3 + sin(phase * 3.0) * 0.15) * sin(k * PI) * 0.7
+	return _wav(samples)

@@ -7,14 +7,14 @@ $root = Split-Path $PSScriptRoot
 $godot = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine*\*_console.exe" | Select-Object -Last 1
 $logs = Join-Path $root 'build\testlogs'
 New-Item -ItemType Directory -Force $logs | Out-Null
-$logic = 'bewegung', 'wellensprung', 'mensch-1', 'mensch-2', 'mensch-3', 'mensch-4', 'route', 'gegner', 'fehler', 'zufall-1', 'zufall-2', 'zufall-3', 'kamera', 'anzeige'
-$visual = 'formel', 'bilder-1', 'bilder-2'   # brauchen ein Fenster
-if (-not $Groups) { $Groups = @('lint') + $logic + $visual + @('fps') }
+$logic = 'bewegung', 'wellensprung', 'mensch-1', 'mensch-2', 'mensch-3', 'mensch-4', 'route', 'gegner', 'fehler', 'zufall-1', 'zufall-2', 'zufall-3', 'kamera', 'anzeige', 'level1', 'level2', 'level3', 'boss', 'arten', 'bausteine', 'spielstand', 'menues'
+$visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1', 'ansicht-2', 'ansicht-3', 'ansicht-4', 'ansicht-5'   # brauchen ein Fenster
+if (-not $Groups) { $Groups = @('lint') + $logic + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5') }
 
 function Start-Group($name) {
     $a = @('--path', "`"$root`"", '--log-file', "`"$logs\$name.godot.log`"")
     if ($name -eq 'lint') { $a += '--headless', '--script', 'tests/lint.gd' }
-    elseif ($name -eq 'fps') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
+    elseif ($name -eq 'fps' -or $name -like 'tempo-*') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($visual -contains $name) { $a += '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     else { $a += '--headless', '--fixed-fps', $(if ($name -eq 'anzeige') { '100' } else { '120' }), '--', '--test', "--group=$name" }
     $p = Start-Process $godot.FullName $a -PassThru -NoNewWindow -RedirectStandardOutput "$logs\$name.txt" -RedirectStandardError "$logs\$name.err.txt"
@@ -23,7 +23,7 @@ function Start-Group($name) {
 }
 
 function Wait-Groups($jobs) {
-    $until = (Get-Date).AddSeconds(75)
+    $until = (Get-Date).AddSeconds(95)
     foreach ($j in $jobs) {
         $left = [int][Math]::Max(1, ($until - (Get-Date)).TotalMilliseconds)
         if (-not $j.Process.WaitForExit($left)) {
@@ -36,9 +36,10 @@ function Wait-Groups($jobs) {
 }
 
 $failed = 0
-# FPS allein messen, sonst stoeren die anderen Prozesse die Messung.
-$parallel = @($Groups | Where-Object { $_ -ne 'fps' })
+# Bildraten einzeln messen, sonst stoeren die anderen Prozesse die Messung.
+$timed = @($Groups | Where-Object { $_ -eq "fps" -or $_ -like "tempo-*" })
+$parallel = @($Groups | Where-Object { $timed -notcontains $_ })
 if ($parallel) { Wait-Groups @($parallel | ForEach-Object { Start-Group $_ }) }
-if ($Groups -contains 'fps') { Wait-Groups @(Start-Group 'fps') }
+foreach ($t in $timed) { Wait-Groups @(Start-Group $t) }
 Write-Output $(if ($failed) { "ERGEBNIS: $failed Gruppe(n) fehlgeschlagen" } else { 'ERGEBNIS: alles ok' })
 exit $failed

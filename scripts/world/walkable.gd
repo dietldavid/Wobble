@@ -9,11 +9,19 @@ const LAYER_CAMERA := 2 ## nur für die Kamera
 
 static var all: Array[Walkable] = []
 
-var carries_waves := false
+var carries_waves := false ## Wellen sind hier sichtbar und tragen
+var speed_factor := 1.0
+var jump_factor := 1.0
+var bounce := 0.0 ## Absprungtempo beim Berühren, 0 = keins
+var safe := true ## taugt als Rückkehrpunkt nach einem Sturz
+var step_sound := "step"
+
+var _moved := Vector3.ZERO
 
 
 func _enter_tree() -> void:
 	all.append(self)
+	process_physics_priority = -20
 
 
 func _exit_tree() -> void:
@@ -30,9 +38,20 @@ func height(_pos: Vector3) -> float:
 	return global_position.y
 
 
-## Klecks ist gelandet; impact 0..1.
+## Klecks ist gelandet; impact 0..1 (1 = Stampfer).
 func touched(_pos: Vector3, _impact: float) -> void:
 	pass
+
+
+## Wie weit die Fläche Klecks seit dem letzten Schritt mitgenommen hat (nur waagrecht).
+func carry() -> Vector3:
+	return Vector3(_moved.x, 0, _moved.z)
+
+
+## Bewegliche Bausteine rufen das statt global_position = ... auf.
+func move_to(pos: Vector3) -> void:
+	_moved = pos - global_position
+	global_position = pos
 
 
 func normal(pos: Vector3) -> Vector3:
@@ -53,6 +72,10 @@ static func below(pos: Vector3, tolerance := 0.3) -> Walkable:
 			best = w
 			best_h = h
 	return best
+
+
+func flat_distance(pos: Vector3) -> float:
+	return Vector2(pos.x - global_position.x, pos.z - global_position.z).length()
 
 
 func add_body(shape: Shape3D, pos: Vector3, layer: int) -> StaticBody3D:

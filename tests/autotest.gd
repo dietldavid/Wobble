@@ -4,9 +4,11 @@ extends Node
 ## Beendet sich immer selbst: Code 0 = ok, 1 = Fehler, 3 = Zeitlimit.
 
 const HZ := 120.0
-const LIMIT := 55.0 ## Sekunden Echtzeit
+const LIMIT := 70.0 ## Sekunden Echtzeit
+const SCENES := {"level1": "level1", "level2": "level2", "level3": "level3", "boss": "boss", "menues": "title", "spielstand": "title",
+	"arten": "test", "ansicht": "title", "tempo-1": "level1", "tempo-2": "level2", "tempo-3": "level3", "tempo-4": "boss", "tempo-5": "hub"}
 
-var _level: Node3D
+var _level: Level
 var _p: Player
 var _failed := 0
 var _group := ""
@@ -27,7 +29,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	OS.add_logger(_log)
 	_started = Time.get_ticks_msec()
-	_level = get_parent()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--group="):
 			_group = arg.trim_prefix("--group=")
@@ -43,18 +44,21 @@ func _process(_delta: float) -> void:
 func _run() -> void:
 	var part := _group.get_slice("-", 1).to_int() if "-" in _group else 1
 	seed(4711 * part)
-	_p = _level.player
+	var key := _group.get_slice("-", 0)
+	await _open(SCENES.get(_group, SCENES.get(key, "test")))
 	await _wait(1.0)
 	var groups := {
-		"formel": _test_formula, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
+		"formel": _test_formula, "level1": _test_level, "level2": _test_level, "level3": _test_level, "boss": _test_boss,
+		"arten": _test_kinds, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ansicht": _views, "tempo": _level_fps, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
 		"mensch": _test_human, "route": _test_route, "gegner": _test_enemies,
 		"fehler": _test_failure, "zufall": _test_random, "anzeige": _test_display, "kamera": _test_camera, "bilder": _shots, "fps": _fps,
 	}
-	var key := _group.get_slice("-", 0)
 	if groups.has(key):
 		await (groups[key] as Callable).call()
 	else:
 		_check("Gruppe bekannt", false, _group)
+	if FileAccess.file_exists(Game.save_path):
+		DirAccess.remove_absolute(Game.save_path)
 	_check("keine Fehler oder Warnungen", _log.lines.is_empty(), "\n".join(_log.lines))
 	OS.remove_logger(_log)
 	print("GRUPPE %s: %s" % [_group, "OK" if _failed == 0 else "%d FEHLER" % _failed])
@@ -644,6 +648,8 @@ func _wait(seconds: float) -> void:
 
 ## Läuft in eine Weltrichtung, egal wie die Kamera steht.
 func _go(dir: Vector3) -> void:
+	if not is_instance_valid(_p):
+		return
 	var v := dir.rotated(Vector3.UP, -_p.camera_yaw)
 	for pair: Array in [["right", v.x], ["left", -v.x], ["back", v.z], ["forward", -v.z]]:
 		if pair[1] > 0.01:
@@ -766,3 +772,451 @@ func _close(file: String, offset: Vector3) -> void:
 	_level.camera.global_position = _p.global_position + offset
 	_level.camera.look_at(_p.global_position + Vector3.UP * 0.8)
 	await _shot(file)
+
+
+# --- Ganze Szenen ---
+
+func _open(id: String) -> void:
+	Game.goto(id)
+	while Game.busy or Game.scene == null or not Game.scene.is_node_ready():
+		await get_tree().process_frame
+	_level = Game.scene as Level
+	_p = _level.player
+	await _wait(0.6)
+
+
+## Start -> Ziel ohne Teleportieren. Danach muss das Level als geschafft gespeichert sein.
+func _test_level() -> void:
+	var from := Waves.time
+	var id := _level.id
+	var bot := Bot.new(_level)
+	add_child(bot)
+	var ok := await bot.run()
+	_check("%s von Start bis Ziel" % id, ok, "%.0f s Spielzeit, %d Taler von %d, %d neue Anläufe, %d Rückkehrer, Ende bei %s" % [
+			Waves.time - from, _p.coins, _level.total, bot.retries, bot.falls, _p.global_position.snappedf(0.1)])
+	bot.queue_free()
+	if not ok:
+		return
+	_check("Level ist gespeichert", Game.is_done(id) and FileAccess.file_exists(Game.save_path), "")
+	var back := await _until(func() -> bool: return Game.scene is Backstube, 12.0)
+	_check("danach zurück in der Backstube", back, "")
+
+
+func _test_boss() -> void:
+	var arena := _level as LevelBoss
+	var bot := Bot.new(_level)
+	add_child(bot)
+	var ok := await bot.do_jump(Vector3(0, 0, 18))
+	_check("Sprung in die Arena", ok, _p.global_position)
+	await _until(func() -> bool: return arena.boss._awake, 5.0)
+	var from := Waves.time
+	var rings := 0
+	var hurt := 0
+	var hearts := _p.hearts
+	_p.hearts_changed.connect(func(v: int) -> void:
+		if v < hearts:
+			hurt += 1
+		hearts = v)
+	while is_instance_valid(arena.boss) and arena.boss.lives > 0 and Waves.time - from < 240.0:
+		var b := arena.boss
+		if _p.dead:
+			await bot.tick()
+			continue
+		# Stachelringe überspringen
+		var jump := false
+		for w in Waves.active:
+			if w.harm:
+				var gap := _flat_dist(w.origin) - w.radius_at(w.age)
+				if gap > 0.0 and gap < 2.6:
+					jump = true
+		var away := -_toward(b.global_position)
+		if jump and _p.grounded:
+			rings += 1
+			_go(Vector3.ZERO)
+			await _tap("jump", 0.3)
+			await _until(func() -> bool: return _p.grounded or _p.dead, 2.0)
+			continue
+		if b.state == Baronesse.State.TIRED:
+			# goldene Welle nehmen, sonst selbst stampfen
+			var wave := _p.crest
+			if wave == null or wave.dir.dot(_toward(b.global_position)) < 0.3:
+				if _flat_dist(b.global_position) < 9.0:
+					_go(away)
+					await _wait(0.05)
+					continue
+				_go(Vector3.ZERO)
+				await _tap("stomp", 0.05)
+				await _until(func() -> bool: return _p.grounded or _p.dead, 2.0)
+			for i in 260:
+				_go(_toward(b.global_position))
+				if _p.can_wave_jump and _flat_dist(b.global_position) < 7.0:
+					break
+				await bot.tick()
+			Input.action_press("jump")
+			for i in 420:
+				_go(_toward(b.global_position) * clampf(_flat_dist(b.global_position), 0.0, 1.0))
+				await bot.tick()
+				if i > 60 and _p.velocity.y < 0.0 and _flat_dist(b.global_position) < 1.0:
+					Input.action_release("jump")
+				if i > 20 and (_p.grounded or _p.dead):
+					break
+			Input.action_release("jump")
+			continue
+		var d := _flat_dist(b.global_position)
+		var spot := b.global_position + away * 11.0
+		if arena.arena.edge_distance(spot) < 3.0:
+			spot = b.global_position + away.rotated(Vector3.UP, 0.9) * 11.0
+		_go(_toward(spot) * clampf(_flat_dist(spot) - 0.4, 0.0, 1.0) if absf(d - 11.0) > 0.8 else Vector3.ZERO)
+		await bot.tick()
+	_go(Vector3.ZERO)
+	var time := Waves.time - from
+	_check("Baronesse besiegt in unter 3 Minuten", is_instance_valid(arena.boss) and arena.boss.lives <= 0 and time < 180.0, "%.0f s, %d Ringe übersprungen, %d Treffer kassiert" % [time, rings, hurt])
+	await _until(func() -> bool: return not get_tree().get_nodes_in_group("goal").is_empty(), 8.0)
+	await bot.walk(Vector3.ZERO, 1.0, 10.0)
+	await _until(func() -> bool: return Game.is_done("boss"), 3.0)
+	_check("Sternkerze eingesammelt", Game.is_done("boss"), "")
+	var film := await _until(func() -> bool: return Game.scene is CreditsScene, 25.0)
+	_check("Backstube setzt das letzte Teil ein, dann Abspann", film, "")
+	var home := await _until(func() -> bool: return Game.scene is TitleScreen, 45.0)
+	_check("nach dem Abspann wieder das Titelbild", home, "")
+
+
+# --- Gegnerarten und Bausteine ---
+
+func _foe(e: Enemy, at: Vector3) -> Enemy:
+	e.position = e.island.position + at
+	_level.add_child(e)
+	return e
+
+
+func _test_kinds() -> void:
+	var on: JellyIsland = (_level as TestIsland).main_island
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.queue_free()
+	# Keksknacker: Schneebesen prallt ab, Stampfer wirft um, dann verwundbar
+	var k := _foe(Knacker.new(on), Vector3(0, 0, -4)) as Knacker
+	await _reset(Vector3(0, 0, -2.4))
+	await _tap("whirl", 0.05)
+	await _wait(0.2)
+	_check("Keksknacker: Schneebesen prallt ab", is_instance_valid(k) and not k.tossed, "")
+	_p.hearts = 3
+	_p.invincible = 0.0
+	_p.place(Vector3(0, 0.3, 8))
+	var hearts := _p.hearts
+	var charged := await _until(func() -> bool: return k.state == Knacker.State.CHARGE, 4.0)
+	var stopped := await _until(func() -> bool: return k.state != Knacker.State.CHARGE, 4.0)
+	_check("Keksknacker rennt an und bleibt auf der Insel", charged and stopped and on.edge_distance(k.global_position) > 0.0, "%d Herzen" % hearts)
+	_p.invincible = 5.0
+	_p.place(k.global_position + Vector3(3.5, 0.3, 0))
+	await _wait(0.2)
+	await _tap("stomp", 0.05)
+	var flipped := await _until(func() -> bool: return k.state == Knacker.State.FLIPPED, 2.0)
+	_check("Keksknacker: Welle wirft ihn um", flipped, "")
+	for i in 200:
+		_go(_toward(k.global_position))
+		await get_tree().physics_frame
+		if _flat_dist(k.global_position) < 1.8:
+			break
+	await _tap("whirl", 0.05)
+	_go(Vector3.ZERO)
+	await _wait(1.6)
+	_check("Keksknacker: umgeworfen ist er besiegbar", not is_instance_valid(k), "")
+	# Sahnespritzer: trifft, lässt sich zurückschlagen
+	await _reset(Vector3(0, 0, 8))
+	var s := _foe(Spritzer.new(on), Vector3(0, 0, -4)) as Spritzer
+	_p.invincible = 0.0
+	var ouch := await _until(func() -> bool: return _p.hearts < 3, 6.0)
+	_check("Sahnespritzer trifft, wer stehen bleibt", ouch, "")
+	_p.invincible = 0.0
+	_p.place(Vector3(0, 0.3, 8))
+	var done := false
+	for i in 2400:
+		for c in _level.get_children():
+			if c is CreamBlob and not (c as CreamBlob)._returned and c.global_position.distance_to(_p.global_position) < 2.6:
+				_tap("whirl", 0.03)
+		await get_tree().physics_frame
+		if not is_instance_valid(s):
+			done = true
+			break
+	_check("Sahneklecks zurückschlagen erledigt ihn", done, "")
+	# Brummbonbon: stürzt herab, Trampolin
+	await _reset(Vector3(0, 0, 4))
+	var b := _foe(Brummer.new(on), Vector3(0, 0, -2)) as Brummer
+	_p.invincible = 60.0
+	var dive := await _until(func() -> bool: return b.state == Brummer.State.DIVE, 8.0)
+	_go(Vector3.RIGHT)
+	var sits := await _until(func() -> bool: return b.state == Brummer.State.STUNNED, 3.0)
+	_go(Vector3.ZERO)
+	_check("Brummbonbon stürzt herab und ist benommen", dive and sits, "")
+	_p.place(b.global_position + Vector3.UP * 3.0)
+	await _until(func() -> bool: return _p.velocity.y > 10.0, 2.0)
+	var high := await _apex()
+	_check("Brummbonbon ist ein Trampolin", high > 4.0 and not is_instance_valid(b), "%.1f m" % high)
+	# Gummidrop per eigener Welle: Gruppe gegner
+
+
+func _test_blocks() -> void:
+	# Eigene kleine Strecke weit weg von der Testinsel
+	var far := Vector3(200, 0, 0)
+	var choco := _level.island(far, 12.0, {"kind": JellyIsland.Kind.CHOCOLATE})
+	var caramel := _level.island(far + Vector3(40, 0, 0), 12.0, {"kind": JellyIsland.Kind.CARAMEL})
+	await _reset(far)
+	_go(Vector3.FORWARD)
+	await _wait(0.7)
+	var slow := _speed()
+	_check("Schokolade bremst", slow > 3.0 and slow < Tuning.RUN_SPEED * 0.7, "%.1f m/s" % slow)
+	await _reset(far + Vector3(0, 0, 8))
+	_go(Vector3.FORWARD)
+	await _tap("stomp", 0.05)
+	var surf := await _until(func() -> bool: return _p.surfing, 3.0)
+	_check("auf Schokolade tragen Wellen", surf, "%.1f m/s" % _speed())
+	await _reset(caramel.position)
+	var base := _p.global_position.y
+	Input.action_press("jump")
+	await _wait(0.35)
+	Input.action_release("jump")
+	_check("Karamell klebt beim Springen", _p.global_position.y - base < 1.4, "%.2f m" % (_p.global_position.y - base))
+	# Brüchiger Keks
+	var c := _level.crumble(far + Vector3(0, 0, 30), 2.4)
+	await _reset(c.position)
+	var broke := await _until(func() -> bool: return not c.visible, 3.0)
+	_check("brüchiger Keks zerbricht", broke, "")
+	var again := await _until(func() -> bool: return c.visible, 5.0)
+	_check("und wächst nach", again, "")
+	await _until(func() -> bool: return not _p.dead and _p.grounded, 4.0)
+	# Fahrender Keks nimmt Klecks mit
+	var m := _level.mover(far + Vector3(0, 0, 50), far + Vector3(0, 0, 62), 2.4, 2.0, 0.5)
+	await _wait(0.1)
+	_p.place(m.global_position + Vector3.UP * 0.4)
+	await _wait(0.6)
+	var rel := _p.global_position - m.global_position
+	await _wait(4.5)
+	var slip := (_p.global_position - m.global_position - rel).length()
+	_check("fahrender Keks nimmt Klecks mit", _p.surface == m and slip < 0.1, "%.3f m gerutscht" % slip)
+	# Pudding
+	var g := _level.pudding(choco, Vector3(0, 0, 0))
+	await _reset(g.global_position + Vector3.UP * 2.0)
+	await _until(func() -> bool: return _p.velocity.y > 10.0, 2.0)
+	var top := await _apex()
+	_check("Pudding federt über 4 m", top > 4.0, "%.1f m" % top)
+	g.queue_free()
+	# Stampfkuchen: seine Wellen tragen
+	_level.thumper(choco, Vector3(0, 0, -5), 2.0, 1.4)
+	await _reset(far + Vector3(0, 0, 0))
+	_go(Vector3.BACK)
+	var ride := await _until(func() -> bool:
+		_go(Vector3.BACK * float(_p.global_position.z < 3.0 or (_p.crest != null and _p.crest.offset < 1.6)))
+		return _p.surfing, 5.0)
+	_go(Vector3.ZERO)
+	_check("Wellen des Stampfkuchens tragen", ride, "")
+	# Checkpoint und Bonbonglas
+	_level.checkpoint(caramel, Vector3(0, 0, 5))
+	_p.place(caramel.position + Vector3(0, 0.4, 2.8))
+	await _wait(0.6)
+	_check("Checkpoint merkt sich die Stelle", _p.checkpoint.distance_to(caramel.position) < 9.0, _p.checkpoint)
+	_p.place(far + Vector3(0, 0.4, 6))
+	_p.hearts = 1
+	_p.hurt(_p.global_position + Vector3.LEFT)
+	await _until(func() -> bool: return not _p.dead and _p.hearts == 3 and _p.grounded, 4.0)
+	_check("ohne Herzen zurück zum Checkpoint", _p.global_position.distance_to(_p.checkpoint) < 4.0, _p.global_position)
+	var before := _level.total
+	_level.jar(caramel, Vector3(-4, 0, 0))
+	_p.place(caramel.position + Vector3(-4, 0.4, 1.7))
+	var had := _p.coins
+	await _wait(0.4)
+	await _tap("whirl", 0.05)
+	await _wait(1.0)
+	_check("Bonbonglas gibt Taler", _p.coins > had and _level.total == before + 4, "%d Taler" % (_p.coins - had))
+
+
+func _test_save() -> void:
+	Game.new_game()
+	Game.rescue("level1", 2)
+	Game.rescue("level1", 2)
+	Game.rescue("level1", 4)
+	Game.remember_checkpoint("level2", 1, 17)
+	Game.data.options.music = 0.3
+	Game.finish_level("level1", 40, 90)
+	Game.finish_level("level1", 12, 90)
+	Game.remember_checkpoint("level2", 1, 17)
+	Game.data = {}
+	Game.load_save()
+	_check("Konditoren gespeichert, keiner doppelt", Game.konditoren("level1") == [2, 4], Game.konditoren("level1"))
+	_check("beste Talerzahl bleibt", int(Game.level_data("level1").coins) == 40, Game.level_data("level1"))
+	_check("nächstes Level ist offen, übernächstes nicht", Game.is_open("level2") and not Game.is_open("level3"), "")
+	_check("Optionen gespeichert", is_equal_approx(float(Game.data.options.music), 0.3), "")
+	await _open("level2")
+	_check("Weiterspielen beginnt am Checkpoint", _p.global_position.distance_to(_level._checkpoints[1].global_position) < 4.0 and _p.coins == 17, _p.global_position)
+	# Kaputte Datei darf das Spiel nicht aufhalten
+	var f := FileAccess.open(Game.save_path, FileAccess.WRITE)
+	f.store_string("{\"levels\": 7, \"options\": {\"music\": 0.5}, \"resume\": []}")
+	f.close()
+	Game.load_save()
+	_check("beschädigter Spielstand wird aufgefangen", Game.data.levels is Dictionary and Game.data.options.has("quality"), "")
+
+
+func _press(action: String, pad := false) -> void:
+	for down: bool in [true, false]:
+		var event: InputEvent = null
+		for e in InputMap.action_get_events(action):
+			if pad == (e is InputEventJoypadButton) and (e is InputEventKey or e is InputEventJoypadButton):
+				event = e.duplicate()
+				break
+		event.set("pressed", down)
+		Input.parse_input_event(event)
+		for i in 3:
+			await get_tree().process_frame
+
+
+func _focus() -> String:
+	var f := get_viewport().gui_get_focus_owner()
+	return (f as Button).text if f is Button else ""
+
+
+func _test_menus() -> void:
+	_check("Titelbild hat einen gewählten Punkt", _focus() == "Spielen", _focus())
+	await _press("ui_down")
+	await _press("ui_accept")
+	_check("Optionen öffnen per Tastatur", _focus().begins_with("Musik"), _focus())
+	var old := float(Game.data.options.music)
+	await _press("ui_left")
+	_check("Musik leiser mit Pfeil links", float(Game.data.options.music) < old, Game.data.options.music)
+	for i in 5:
+		await _press("ui_down", true)
+	_check("Steuerkreuz wandert durch die Liste", _focus().begins_with("Kamera umkehren"), _focus())
+	await _press("ui_accept", true)
+	_check("Controller-A schaltet um", Game.data.options.invert_y == true, "")
+	_check("Hinweise zeigen Controller-Tasten", Hud.keys("{jump}") == "[A]", Hud.keys("{jump}"))
+	await _press("ui_cancel", true)
+	_check("zurück zum Titelbild", _focus() == "Spielen", _focus())
+	await _press("ui_accept")
+	_check("Hinweise zeigen Tastatur", Hud.keys("{jump}") == "[Leertaste]", "")
+	var film := await _until(func() -> bool: return Game.scene is IntroScene, 5.0)
+	_check("Spielen startet die Vorgeschichte", film, "")
+	var hub := await _until(func() -> bool: return Game.scene is Backstube and not Game.busy, 25.0)
+	_check("danach die Backstube", hub, "")
+	_level = Game.scene as Level
+	_p = _level.player
+	await _wait(0.8)
+	var door: Backstube.Door = (_level as Backstube).doors[0]
+	_check("nur das erste Tor ist offen", door.open and not (_level as Backstube).doors[1].open, "")
+	# Pause in der Backstube
+	await _press("pause")
+	_check("Pause hält an", get_tree().paused and _focus() == "Weiter", _focus())
+	await _press("pause")
+	_check("und geht wieder weiter", not get_tree().paused, "")
+	# Durch das Tor laufen, um die Torte herum
+	var bot := Bot.new(_level)
+	add_child(bot)
+	await bot.walk(Vector3(-7.5, 0, 3), 1.2, 8.0)
+	await bot.walk(door.position * 0.75, 1.0, 8.0)
+	_go(_toward(door.position))
+	var inside := await _until(func() -> bool: return Game.scene is Level1, 6.0)
+	_go(Vector3.ZERO)
+	_check("durchs Tor in Level 1", inside, "")
+	await _until(func() -> bool: return not Game.busy, 5.0)
+	await _wait(0.5)
+	await _press("pause", true)
+	for i in 3:
+		await _press("ui_down", true)
+	_check("Pausemenü im Level", _focus() == "Zur Backstube", _focus())
+	await _press("ui_accept", true)
+	var out := await _until(func() -> bool: return Game.scene is Backstube and not Game.busy, 5.0)
+	_check("zurück in die Backstube", out and not get_tree().paused, "")
+
+
+# --- Bilder und Tempo der Level ---
+
+## Bilder aus der echten Spielkamera an jedem Wegpunkt. ansicht-1..3 = Level, 4 = Boss, 5 = Rest.
+func _views() -> void:
+	DirAccess.make_dir_recursive_absolute("res://shots")
+	var which := _group.get_slice("-", 1).to_int()
+	if which == 5:
+		await _shot("titel")
+		Game.goto("intro")
+		await _until(func() -> bool: return Game.scene is IntroScene and not Game.busy, 6.0)
+		for i in 6:
+			await _wait(2.0)
+			await _shot("intro_%d" % i)
+		for n in 3:
+			Game.finish_level(Game.LEVELS[n], 30, 60)
+			for c in 3:
+				Game.rescue(Game.LEVELS[n], c)
+		Game.fresh_part = -1
+		Game.last_level = ""
+		await _open("hub")
+		await _wait(1.0)
+		await _shot("hub")
+		Game.fresh_part = 2
+		await _open("hub")
+		for i in 3:
+			await _wait(0.8)
+			await _shot("hub_teil_%d" % i)
+		await _open("credits")
+		for i in 3:
+			await _wait(6.0)
+			await _shot("abspann_%d" % i)
+		await _wait(12.5)
+		await _shot("abspann_ende")
+		return
+	await _open(["level1", "level2", "level3", "boss"][which - 1])
+	await _wait(1.0)
+	await _shot("%s_00" % _level.id)
+	if which == 4:
+		_p.invincible = 999.0
+		_p.place(Vector3(0, 0.5, 13))
+		_level.camera.snap()
+		for i in 12:
+			await _wait(1.0)
+			await _shot("boss_%02d" % (i + 1))
+		return
+	var n := 1
+	for step in _level.route():
+		var goal := Bot.goal_of(step)
+		if goal == Vector3.INF:
+			continue
+		_p.invincible = 99.0
+		_p.place(goal + Vector3.UP * 0.4)
+		_level.camera.snap()
+		await _wait(0.8)
+		await _shot("%s_%02d" % [_level.id, n])
+		n += 1
+
+
+## Bildrate an jedem Wegpunkt bei 1920x1080, mit Wellen und Wirbel. Gemeldet wird die langsamste Stelle.
+func _level_fps() -> void:
+	var spots: Array[Vector3] = []
+	for step in _level.route():
+		var goal := Bot.goal_of(step)
+		if goal != Vector3.INF:
+			spots.append(goal)
+	if spots.is_empty():
+		spots = [_p.global_position, Vector3(0, 0.3, 12), Vector3(9, 0.3, 6)]
+	var worst := 0.0
+	var worst_mean := 0.0
+	var where := Vector3.ZERO
+	for spot in spots:
+		_p.invincible = 99.0
+		_p.place(spot + Vector3.UP * 0.4)
+		_level.camera.snap()
+		for i in 25:
+			await get_tree().process_frame
+		var times: Array[float] = []
+		var last := Time.get_ticks_usec()
+		for i in 110:
+			if i % 20 == 0 and Waves.active.size() < Waves.MAX:
+				Waves.add(spot + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)), 0.8, true)
+			if i == 30:
+				_tap("whirl", 0.05)
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			times.append((now - last) / 1000.0)
+			last = now
+		times.sort()
+		var mean: float = times.reduce(func(a: float, b: float) -> float: return a + b) / times.size()
+		if mean > worst_mean:
+			worst_mean = mean
+			where = spot
+		worst = maxf(worst, times[int(times.size() * 0.98)])
+	_check("60 FPS an der langsamsten Stelle von %s" % Game.scene.get_script().get_global_name(), worst_mean < 16.0 and worst < 16.7,
+			"im Mittel %.0f FPS bei %s, langsamste 2 %%: %.1f ms, Fenster %s" % [1000.0 / worst_mean, where.snappedf(0.1), worst, get_window().size])

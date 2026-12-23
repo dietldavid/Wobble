@@ -1,16 +1,31 @@
 class_name Hud
 extends CanvasLayer
-## Taler, Herzen und kurze Hinweise. Tastennamen folgen dem benutzten Eingabegerät.
+## Herzen, Taler, gerettete Konditoren, kurze Hinweise, Titel, Ergebnis und Dialogzeilen.
+## Tastennamen in Hinweisen folgen dem benutzten Eingabegerät.
 
-const FONT_OUTLINE := Color(0.3, 0.03, 0.14)
+static var current: Hud
 
 var total := 0
+var konditor_count := 0
+var found: Array = []
+
 var _player: Player
 var _coins: Label
 var _hearts: Array[Panel] = []
+var _chefs: Array[Panel] = []
 var _message: Label
-var _help: Label
+var _title: VBoxContainer
+var _hint: PanelContainer
+var _hint_label: Label
+var _hint_raw := ""
+var _hint_time := 0.0
+var _speech: PanelContainer
+var _speech_label: Label
+var _boss: ProgressBar
+var _boss_box: VBoxContainer
 var _message_tween: Tween
+var _speech_tween: Tween
+var _heart_seen := Tuning.HEARTS
 
 
 func _init(player: Player) -> void:
@@ -18,51 +33,96 @@ func _init(player: Player) -> void:
 
 
 func _ready() -> void:
-	_coins = label(self, 44, Color(1, 0.82, 0.2))
-	_coins.position = Vector2(40, 78)
+	current = self
 	for i in Tuning.HEARTS:
-		var p := Panel.new()
-		p.size = Vector2(38, 38)
-		p.position = Vector2(40 + i * 48, 34)
-		p.pivot_offset = p.size / 2
-		add_child(p)
-		_hearts.append(p)
-	_message = label(self, 64, Color(1, 0.88, 0.3))
+		_hearts.append(_dot(Vector2(40 + i * 50, 34), 40))
+	_coins = Ui.label(self, 42, Ui.GOLD)
+	_coins.position = Vector2(40, 82)
+	_coins.visible = total > 0
+	for i in konditor_count:
+		_chefs.append(_dot(Vector2(40 + i * 36, 148), 28))
+	_message = Ui.label(self, 60, Ui.GOLD)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_message.offset_top = 120
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.modulate.a = 0.0
-	_help = label(self, 22, Color.WHITE)
-	_help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 32)
-	_help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_player.coins_changed.connect(func(_v: int) -> void: update())
+
+	_hint = _bubble(Control.PRESET_CENTER_BOTTOM, -56.0)
+	_hint_label = Ui.label(_hint, 28, Color.WHITE)
+	_hint.modulate.a = 0.0
+	_speech = _bubble(Control.PRESET_CENTER_BOTTOM, -130.0)
+	_speech_label = Ui.label(_speech, 30, Color.WHITE)
+	_speech_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_speech.modulate.a = 0.0
+
+	_player.coins_changed.connect(func(_v: int) -> void:
+		_pulse(_coins)
+		update())
 	_player.hearts_changed.connect(func(_v: int) -> void: update())
-	Controls.device_changed.connect(func(_pad: bool) -> void: _update_help())
-	_update_help()
+	Controls.device_changed.connect(func(_pad: bool) -> void: _hint_label.text = keys(_hint_raw))
 	update()
 
 
-static func label(parent: Node, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", FONT_OUTLINE)
-	l.add_theme_constant_override("outline_size", maxi(int(size / 4.0), 7))
-	parent.add_child(l)
-	return l
+func _exit_tree() -> void:
+	if current == self:
+		current = null
+
+
+func _bubble(preset: Control.LayoutPreset, bottom: float) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Ui.box(Color(0.35, 0.03, 0.17, 0.78), 26, 0))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(p)
+	p.set_anchors_and_offsets_preset(preset)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.offset_bottom = bottom
+	p.offset_top = bottom
+	return p
+
+
+func _dot(pos: Vector2, size: float) -> Panel:
+	var p := Panel.new()
+	p.size = Vector2.ONE * size
+	p.position = pos
+	p.pivot_offset = p.size / 2
+	add_child(p)
+	return p
+
+
+func _pulse(c: Control) -> void:
+	c.pivot_offset = c.size / 2
+	c.scale = Vector2.ONE * 1.18
+	c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.15)
+
+
+static func keys(text: String) -> String:
+	for action: String in Controls.GLYPHS:
+		text = text.replace("{%s}" % action, "[%s]" % Controls.glyph(action))
+	return text
 
 
 func update() -> void:
-	_coins.text = "%d / %d" % [_player.coins, total]
+	_coins.text = "%d / %d Taler" % [_player.coins, total]
 	for i in _hearts.size():
 		var full := i < _player.hearts
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(1, 0.2, 0.42) if full else Color(0.3, 0.05, 0.15, 0.5)
-		style.border_color = FONT_OUTLINE
-		style.set_border_width_all(4)
-		style.set_corner_radius_all(19)
-		_hearts[i].add_theme_stylebox_override("panel", style)
-		_hearts[i].scale = Vector2.ONE * (1.0 if full else 0.8)
+		_hearts[i].add_theme_stylebox_override("panel", Ui.box(Color(1, 0.16, 0.38) if full else Color(0.3, 0.05, 0.15, 0.5), 20))
+		_hearts[i].scale = Vector2.ONE * (1.0 if full else 0.78)
+	if _player.hearts != _heart_seen and _player.hearts > 0:
+		_pulse(_hearts[mini(_player.hearts, _hearts.size() - 1)] if _player.hearts < _heart_seen else _hearts[_player.hearts - 1])
+	_heart_seen = _player.hearts
+	for i in _chefs.size():
+		var tone := Pickups.Konditor.TONES[i % 5] if i in found else Color(0.3, 0.05, 0.15, 0.5)
+		_chefs[i].add_theme_stylebox_override("panel", Ui.box(tone, 14, 4, Color.WHITE if i in found else Ui.DARK))
+
+
+func found_konditor(i: int) -> void:
+	if not i in found:
+		found.append(i)
+	update()
+	announce("Mini-Konditor gerettet!  %d / %d" % [found.size(), konditor_count], 1.6)
+	if i < _chefs.size():
+		_pulse(_chefs[i])
 
 
 func announce(text: String, seconds: float) -> void:
@@ -75,7 +135,75 @@ func announce(text: String, seconds: float) -> void:
 	_message_tween.tween_property(_message, "modulate:a", 0.0, 0.4)
 
 
-func _update_help() -> void:
-	var g := Controls.glyph
-	_help.text = "Laufen: %s    Springen, halten zum Schweben: %s    Stampfen: %s    Wirbeln: %s    Pause: %s\nStampfe, lauf deiner Welle nach und spring ab, sobald ihr Kamm golden leuchtet!" % [
-		g.call("move"), g.call("jump"), g.call("stomp"), g.call("whirl"), g.call("pause")]
+## Wird jeden Schritt aufgerufen, solange der Hinweis gelten soll.
+func hint(text: String) -> void:
+	_hint_time = 0.25
+	if text != _hint_raw:
+		_hint_raw = text
+		_hint_label.text = keys(text)
+		_hint.reset_size()
+
+
+func _process(delta: float) -> void:
+	_hint_time -= delta
+	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _hint_time > 0.0 else 0.0, delta * 5.0)
+
+
+## Dialogzeile am unteren Rand.
+func say(text: String, seconds: float) -> void:
+	if _speech_tween:
+		_speech_tween.kill()
+	_speech_label.text = text
+	_speech.reset_size()
+	_speech.modulate.a = 1.0
+	_speech_tween = create_tween()
+	_speech_tween.tween_interval(seconds)
+	_speech_tween.tween_property(_speech, "modulate:a", 0.0, 0.3)
+
+
+func show_title(big: String, small: String) -> void:
+	_title = VBoxContainer.new()
+	add_child(_title)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+	_title.offset_top = -190
+	Ui.label(_title, 92, Ui.GOLD, big).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.label(_title, 34, Color.WHITE, small).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.modulate.a = 0.0
+	var t := create_tween()
+	t.tween_property(_title, "modulate:a", 1.0, 0.4)
+	t.tween_interval(1.8)
+	t.tween_property(_title, "modulate:a", 0.0, 0.5)
+	t.tween_callback(_title.queue_free)
+
+
+func show_result(level: String, coins: int, all: int, chefs: int, chef_total: int) -> void:
+	_message.visible = false
+	var p := _bubble(Control.PRESET_CENTER_BOTTOM, -90.0)
+	var list := VBoxContainer.new()
+	p.add_child(list)
+	for row: Array in [["%s geschafft!" % level, 54, Ui.GOLD], ["Tortenteil gefunden", 32, Color.WHITE], ["Taler  %d / %d" % [coins, all], 32, Color.WHITE]]:
+		Ui.label(list, row[1], row[2], row[0]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if chef_total > 0:
+		Ui.label(list, 32, Color.WHITE, "Mini-Konditoren  %d / %d" % [chefs, chef_total]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.modulate.a = 0.0
+	p.create_tween().tween_property(p, "modulate:a", 1.0, 0.3)
+
+
+func boss_bar(boss: String, value: int, most: int) -> void:
+	if _boss_box == null:
+		_boss_box = VBoxContainer.new()
+		add_child(_boss_box)
+		_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_boss_box.offset_top = 26
+		Ui.label(_boss_box, 30, Color.WHITE, boss).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_boss = ProgressBar.new()
+		_boss.custom_minimum_size = Vector2(520, 26)
+		_boss.show_percentage = false
+		_boss.max_value = most
+		_boss.value = most
+		_boss.add_theme_stylebox_override("background", Ui.box(Color(0.3, 0.05, 0.15, 0.7), 13))
+		_boss.add_theme_stylebox_override("fill", Ui.box(Color(1, 0.3, 0.55), 13))
+		_boss_box.add_child(_boss)
+	_boss_box.visible = value > 0
+	create_tween().tween_property(_boss, "value", float(value), 0.4)

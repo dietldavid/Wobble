@@ -72,3 +72,14 @@ const CAM_FOV := 62.0
 const CAM_PITCH := -0.42
 const CAM_MOUSE := 0.0032
 const CAM_STICK := 3.0
+
+# --- Materialien ---
+const CHOCO_SPEED := 0.55 ## Schokolade bremst
+const CARAMEL_SPEED := 0.4 ## Karamell klebt
+const CARAMEL_JUMP := 0.55
+const CRUMBLE_TIME := 0.9 ## so lange hält ein brüchiger Keks
+const CRUMBLE_BACK := 3.0
+
+# --- Rutsche ---
+const SLIDE_SPEED := 17.0
+const SLIDE_STEER := 9.0
