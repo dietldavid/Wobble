@@ -107,3 +107,17 @@ static func link(list: Container) -> void:
 		items[i].focus_neighbor_bottom = down
 		items[i].focus_previous = up
 		items[i].focus_next = down
+
+
+## Zeichnet alle Buchstaben der eingeblendeten Schriftgrößen einmal hinter der geschlossenen
+## Blende, sonst ruckelt die erste Meldung im Spiel.
+static func prewarm(scene: Node) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	scene.add_child(layer)
+	var y := 0.0
+	for size: int in [60, 42, 30, 28]:
+		var l := label(layer, size, Color.WHITE, "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ\nabcdefghijklmnopqrstuvwxyzäöüß\n0123456789 .,:!?/„“–[]()'%")
+		l.position.y = y
+		y += size
+	scene.get_tree().create_timer(0.12).timeout.connect(layer.queue_free)

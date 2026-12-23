@@ -94,6 +94,24 @@ func _physics_process(_delta: float) -> void:
 
 # --- Ablauf ---
 
+## Hinter der geschlossenen Blende: Kamera einmal an allen Checkpoints vorbei, damit alles
+## schon einmal gezeichnet wurde, bevor man es im Spiel sieht.
+func prewarm_views() -> void:
+	if _checkpoints.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	var scout := Camera3D.new()
+	scout.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(scout)
+	scout.make_current()
+	for c in _checkpoints:
+		for turn: float in [0.0, PI]:
+			scout.global_position = c.global_position + Vector3(0, 6, 0)
+			scout.rotation = Vector3(-0.35, turn, 0)
+			await get_tree().process_frame
+	camera.make_current()
+	scout.queue_free()
+
+
 func complete() -> void:
 	if ending:
 		return

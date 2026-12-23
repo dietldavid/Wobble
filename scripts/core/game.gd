@@ -183,7 +183,11 @@ func goto(id: String) -> void:
 	Engine.time_scale = 1.0
 	scene = make_scene(id)
 	stage.add_child(scene)
-	for i in 3: # Shader übersetzen, bevor man etwas sieht
+	Kit.prewarm(scene)
+	Ui.prewarm(scene)
+	if scene is Level:
+		await (scene as Level).prewarm_views()
+	for i in 14: # Shader übersetzen, bevor man etwas sieht
 		await get_tree().process_frame
 	busy = false
 	scene_changed.emit()

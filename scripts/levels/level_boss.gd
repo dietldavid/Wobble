@@ -33,6 +33,7 @@ func build() -> void:
 	boss.said.connect(func(text: String) -> void: hud.say(text, 3.5))
 	boss.hit.connect(func(left: int) -> void: hud.boss_bar("Baronesse Baiser", left, Baronesse.LIVES))
 	boss.beaten.connect(_won)
+	Pickups.CakePart.warm(3)
 
 
 func _physics_process(delta: float) -> void:

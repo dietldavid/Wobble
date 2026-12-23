@@ -126,6 +126,12 @@ class CakePart extends Node3D:
 	func _init(which: int) -> void:
 		part = which
 
+	## Netze vorab berechnen, wenn das Ziel erst mitten im Spiel erscheint.
+	static func warm(which: int) -> void:
+		Kit.pillow(1.7, 0.5, 0.2)
+		Kit.pillow(1.25, 0.35, 0.15)
+		Cake.part_model(which).free()
+
 	func _ready() -> void:
 		add_to_group("goal")
 		Kit.candy(self, Kit.pillow(1.7, 0.5, 0.2), Color(1, 0.96, 0.92), Vector3.ZERO, {"rough": 0.3})

@@ -50,6 +50,7 @@ func _init(on: JellyIsland) -> void:
 func _ready() -> void:
 	add_to_group("hittable")
 	add_to_group("boss")
+	Kit.swirl(1.0, 1.4) # Netz der Bombe schon beim Laden berechnen
 	_goal = position
 	_turn = Node3D.new()
 	_turn.scale = Vector3.ONE * SIZE

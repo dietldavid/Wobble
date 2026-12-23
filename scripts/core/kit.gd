@@ -86,13 +86,14 @@ static func cyl(top: float, bottom: float, h: float) -> Mesh:
 
 static func particles(color: Color, amount: int, speed: float, size := 0.12) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = size
-	mesh.height = size * 2.0
-	mesh.radial_segments = 10
-	mesh.rings = 5
-	mesh.material = mat(color, 0.2, 0.0)
-	p.mesh = mesh
+	p.mesh = cached("dot%s_%.2f" % [color.to_html(), size], func() -> Mesh:
+		var mesh := SphereMesh.new()
+		mesh.radius = size
+		mesh.height = size * 2.0
+		mesh.radial_segments = 10
+		mesh.rings = 5
+		mesh.material = mat(color, 0.2, 0.0)
+		return mesh)
 	p.amount = amount
 	p.direction = Vector3.UP
 	p.spread = 75.0
@@ -129,9 +130,11 @@ static func confetti(parent: Node, pos: Vector3, amount := 60) -> void:
 
 ## Kurz aufleuchtender, wachsender Ring.
 static func ring(parent: Node, pos: Vector3, color: Color, size: float, time := 0.4) -> void:
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.86
-	torus.outer_radius = 1.0
+	var torus := cached("ring", func() -> Mesh:
+		var t := TorusMesh.new()
+		t.inner_radius = 0.86
+		t.outer_radius = 1.0
+		return t)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -285,3 +288,20 @@ static func cane(h: float, r: float, hook: float, a_color: Color, b_color: Color
 			pts.append(Vector3(hook * (1.0 - cos(a)), h - hook + sin(a) * hook, 0))
 		return tube(pts, r, 20, false, func(u: float, _v: float) -> Color:
 			return a_color.lerp(b_color, smoothstep(-0.2, 0.2, sin(u * TAU))), turns))
+
+
+## Zeigt jeden Effekt einmal hinter der geschlossenen Blende, damit später nichts ruckelt.
+static func prewarm(scene: Node) -> void:
+	var cam := scene.get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var at := cam.global_position - cam.global_basis.z * 6.0
+	confetti(scene, at, 8)
+	burst(scene, at, Color(1, 0.8, 0.85), 4, 3.0, 0.07)
+	ring(scene, at, Color.WHITE, 1.0, 0.2)
+	var lamp := OmniLight3D.new() # Kerzen: Materialien auch in der Variante mit Punktlicht übersetzen
+	lamp.omni_range = 40.0
+	lamp.light_energy = 0.05
+	scene.add_child(lamp)
+	lamp.global_position = at
+	scene.get_tree().create_timer(0.12).timeout.connect(lamp.queue_free)

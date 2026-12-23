@@ -1220,6 +1220,9 @@ func _level_fps() -> void:
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec()
 			times.append((now - last) / 1000.0)
+			if now - last > 15000:
+				print("sung    Ruckler %.1f ms, Bild %d bei %s, CPU-Render %.1f, Skript %.1f, Physik %.1f" % [(now - last) / 1000.0, i, spot.snappedf(0.1), RenderingServer.viewport_get_measured_render_time_cpu(rid),
+						Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 			last = now
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid) / 50.0
 		gpu_worst = maxf(gpu_worst, gpu)

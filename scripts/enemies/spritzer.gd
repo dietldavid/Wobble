@@ -12,6 +12,7 @@ var _squeeze := 0.0
 
 func _build() -> void:
 	skin = Kit.model(body, "spritzer", Color.WHITE, Vector3.ZERO, {"rough": 0.4, "coat": 0.4})
+	Kit.swirl(0.42, 0.6) # Netz der Kleckse schon beim Laden berechnen
 	burst_color = Color(1, 0.95, 0.9)
 	touch_radius = 1.05
 	tall = 1.6
