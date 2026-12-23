@@ -1,0 +1,67 @@
+class_name Walkable
+extends Node3D
+## Begehbare Fläche mit berechneter Höhe. Klecks fragt height() ab, statt gegen einen
+## Physikkörper zu stoßen. Von unten kann man hindurchspringen, sofern ein Baustein
+## keine eigenen Wände (Ebene 1) mitbringt.
+
+const LAYER_SOLID := 1 ## Wände, an denen Klecks anstößt
+const LAYER_CAMERA := 2 ## nur für die Kamera
+
+static var all: Array[Walkable] = []
+
+var carries_waves := false
+
+
+func _enter_tree() -> void:
+	all.append(self)
+
+
+func _exit_tree() -> void:
+	all.erase(self)
+
+
+## Abstand zum Rand, positiv innerhalb.
+func edge_distance(_pos: Vector3) -> float:
+	return -1.0
+
+
+## Oberflächenhöhe in Weltkoordinaten.
+func height(_pos: Vector3) -> float:
+	return global_position.y
+
+
+## Klecks ist gelandet; impact 0..1.
+func touched(_pos: Vector3, _impact: float) -> void:
+	pass
+
+
+func normal(pos: Vector3) -> Vector3:
+	var e := 0.15
+	var h := height(pos)
+	return Vector3(h - height(pos + Vector3(e, 0, 0)), e, h - height(pos + Vector3(0, 0, e))).normalized()
+
+
+## Höchste begehbare Fläche unter einem Punkt, oder null.
+static func below(pos: Vector3, tolerance := 0.3) -> Walkable:
+	var best: Walkable = null
+	var best_h := -INF
+	for w in all:
+		if w.edge_distance(pos) < 0.0:
+			continue
+		var h := w.height(pos)
+		if h <= pos.y + tolerance and h > best_h:
+			best = w
+			best_h = h
+	return best
+
+
+func add_body(shape: Shape3D, pos: Vector3, layer: int) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	body.collision_mask = 0
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	body.add_child(col)
+	body.position = pos
+	add_child(body)
+	return body

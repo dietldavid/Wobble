@@ -1,0 +1,121 @@
+class_name FollowCamera
+extends Camera3D
+## Kamera um Klecks: Maus oder rechter Stick. Schaut voraus, bleibt bei kleinen Sprüngen
+## ruhig, weicht Hindernissen aus und dreht sich ohne Eingabe sanft in Laufrichtung.
+
+var target: Player
+var yaw := 0.0
+var pitch := Tuning.CAM_PITCH
+var sensitivity := 1.0
+var invert_y := false
+
+var _focus := Vector3.ZERO
+var _ahead := Vector3.ZERO
+var _floor := 0.0
+var _dist := Tuning.CAM_DISTANCE
+var _idle := 9.0
+var _kick := 0.0
+var _climb := 0.0
+var _probe := SphereShape3D.new()
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	fov = Tuning.CAM_FOV
+	near = 0.1
+	_probe.radius = 0.35
+	target.wave_jumped.connect(func(_h: float) -> void: _kick = 1.0)
+	snap()
+
+
+func snap() -> void:
+	_focus = target.global_position + Vector3.UP * 1.3
+	_floor = target.global_position.y
+	_ahead = Vector3.ZERO
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.screen_relative.x * Tuning.CAM_MOUSE * sensitivity
+		pitch -= event.screen_relative.y * Tuning.CAM_MOUSE * sensitivity * (-1.0 if invert_y else 1.0)
+		_idle = 0.0
+
+
+func _process(delta: float) -> void:
+	delta = delta / Engine.time_scale if Engine.time_scale > 0.0 else delta
+	delta = minf(delta, 0.05)
+	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	_idle = 0.0 if look != Vector2.ZERO else _idle + delta
+	yaw -= look.x * absf(look.x) * Tuning.CAM_STICK * sensitivity * delta
+	pitch -= look.y * absf(look.y) * Tuning.CAM_STICK * 0.7 * sensitivity * (-1.0 if invert_y else 1.0) * delta
+	pitch = clampf(pitch, -1.25, 0.15)
+
+	var at := target.get_global_transform_interpolated().origin
+	var flat := Vector3(target.velocity.x, 0, target.velocity.z)
+	if _idle > 1.2 and flat.length() > 3.0:
+		# Sanft hinter Klecks drehen; läuft er auf die Kamera zu, bleibt sie stehen.
+		var side := flat.normalized().dot(Basis(Vector3.UP, yaw).x)
+		yaw -= side * 0.75 * delta
+		pitch = lerpf(pitch, Tuning.CAM_PITCH, 1.0 - exp(-0.8 * delta))
+	target.camera_yaw = yaw
+
+	# Kleine Sprünge und Wellen bewegen die Kamera kaum, große nimmt sie mit.
+	if target.grounded:
+		_floor = lerpf(_floor, at.y, 1.0 - exp(-6.0 * delta))
+	else:
+		_floor = clampf(_floor, at.y - 2.0, at.y + 0.4)
+	_ahead = _ahead.lerp(flat * 0.22, 1.0 - exp(-2.5 * delta))
+	var goal := Vector3(at.x, _floor + 1.3, at.z) + _ahead
+	var follow := 1.0 - exp(-12.0 * delta)
+	_focus.x = lerpf(_focus.x, goal.x, follow)
+	_focus.z = lerpf(_focus.z, goal.z, follow)
+	_focus.y = lerpf(_focus.y, goal.y, 1.0 - exp(-9.0 * delta))
+
+	# Der Blickpunkt darf selbst nicht in ein Hindernis rutschen; in engen Ecken rückt er an Klecks heran.
+	var chest := at + Vector3.UP * 1.0
+	var shift := (_focus - chest) * clampf(_dist / 4.0, 0.25, 1.0)
+	var focus := chest
+	if shift.length() > 0.01:
+		focus += shift * _cast(chest, shift)
+	# Hoch in der Luft: weiter weg und etwas steiler, damit man die Landung sieht.
+	var ground := target.ground_y if target.over_ground else Tuning.SEA_Y
+	var high := smoothstep(2.5, 9.0, at.y - ground) if not target.grounded else 0.0
+	var want := Tuning.CAM_DISTANCE + high * 2.5 + (0.8 if target.surfing else 0.0)
+	var tilt := clampf(pitch - high * 0.16, -1.3, 0.15)
+	# Steht eine Wand direkt im Rücken, steigt die Kamera über Klecks auf.
+	var back := Basis.from_euler(Vector3(tilt, yaw, 0)) * Vector3.BACK
+	var blocked := want * _cast(focus, back * want) < 3.0
+	_climb = lerpf(_climb, 1.0 if blocked else 0.0, 1.0 - exp((-9.0 if blocked else -2.5) * delta))
+	var dir := Basis.from_euler(Vector3(lerpf(tilt, minf(tilt, -1.2), _climb), yaw, 0)) * Vector3.BACK
+	var free := maxf(want * _cast(focus, dir * want), 0.6)
+	if free < _dist:
+		_dist = lerpf(_dist, free, 1.0 - exp(-30.0 * delta))
+		_dist = minf(_dist, free + 0.1)
+	else:
+		_dist = lerpf(_dist, free, 1.0 - exp(-3.0 * delta))
+
+	var pos := focus + dir * _dist
+	pos.y = maxf(pos.y, Tuning.SEA_Y + 1.0)
+	for w in Walkable.all:
+		if w.carries_waves and w.edge_distance(pos) > -0.5 and pos.y > w.global_position.y - 2.0:
+			pos.y = maxf(pos.y, w.height(pos) + 0.6)
+	global_position = pos
+	look_at(focus)
+
+	_kick = move_toward(_kick, 0.0, delta * 1.3)
+	var wide := ease(_kick, 0.6) * 11.0 + (5.0 if target.surfing or target.chasing else 0.0)
+	fov = lerpf(fov, Tuning.CAM_FOV + wide, 1.0 - exp(-9.0 * delta))
+	var shake := Juice.shake * Juice.shake_scale * 0.35
+	var t := Time.get_ticks_msec() * 0.001
+	h_offset = sin(t * 71.0) * shake
+	v_offset = sin(t * 83.0 + 1.3) * shake
+
+
+## Anteil (0..1) einer Bewegung, den die Kamerakugel ohne Berührung schafft.
+func _cast(from: Vector3, motion: Vector3) -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe
+	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.motion = motion
+	q.collision_mask = Walkable.LAYER_CAMERA
+	return get_world_3d().direct_space_state.cast_motion(q)[0]

@@ -8,7 +8,10 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
 
-Sfx="*res://scripts/sfx.gd"
+Controls="*res://scripts/core/controls.gd"
+Juice="*res://scripts/core/juice.gd"
+Waves="*res://scripts/core/waves.gd"
+Sfx="*res://scripts/core/sfx.gd"
 
 [display]
 
@@ -20,6 +23,7 @@ window/stretch/aspect="expand"
 [physics]
 
 common/physics_ticks_per_second=120
+common/physics_interpolation=true
 3d/physics_engine="Jolt Physics"
 
 [rendering]
