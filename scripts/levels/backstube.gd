@@ -47,19 +47,28 @@ class Door extends Node3D:
 		var sign_text := Label3D.new()
 		var d: Dictionary = Game.level_data(target)
 		sign_text.text = NAMES[target]
+		var extra := ""
 		if not open:
-			sign_text.text += "\n(noch verschlossen)"
+			extra = "noch verschlossen"
 		elif target != "boss" and d.done:
-			sign_text.text += "\nTaler %d/%d   Konditoren %d/5" % [d.coins, d.total, (d.konditoren as Array).size()]
-		sign_text.font = Ui.font()
-		sign_text.font_size = 72
-		sign_text.outline_size = 24
-		sign_text.outline_modulate = Ui.DARK
-		sign_text.modulate = Ui.GOLD if open else Color(0.85, 0.8, 0.85)
-		sign_text.pixel_size = 0.0075
-		sign_text.position = Vector3(0, 4.5, 0)
-		sign_text.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		add_child(sign_text)
+			extra = "Taler %d/%d  ·  Konditoren %d/5" % [d.coins, d.total, (d.konditoren as Array).size()]
+		_write(sign_text, 84, 4.75, Ui.GOLD if open else Color(0.85, 0.8, 0.85))
+		if extra:
+			var small := Label3D.new()
+			small.text = extra
+			_write(small, 46, 4.1, Color.WHITE)
+
+	func _write(l: Label3D, size: int, y: float, color: Color) -> void:
+		l.font = Ui.font()
+		l.font_size = size
+		l.outline_size = int(size / 3.0)
+		l.outline_modulate = Ui.DARK
+		l.modulate = color
+		l.pixel_size = 0.0075
+		l.position = Vector3(0, y, 0)
+		l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS # sonst verwischt die Tiefenschärfe die Schrift
+		add_child(l)
 
 	func _physics_process(_delta: float) -> void:
 		var p := Player.current
@@ -83,6 +92,7 @@ func build() -> void:
 	look.add_backdrop(Vector3.ZERO, 60, 110, 26, 21)
 	terrace = island(Vector3.ZERO, 19.0, {"tone": 0, "bumps": 0.03, "clear": 13.5})
 	cake = Cake.new()
+	cake.position = Vector3(0, 0, -4)
 	add_child(cake)
 	var shape := CylinderShape3D.new()
 	shape.radius = 3.5
@@ -94,11 +104,12 @@ func build() -> void:
 	col.shape = shape
 	col.position.y = 3.0
 	wall.add_child(col)
+	wall.position = cake.position
 	add_child(wall)
 	var parts := Game.parts()
 	cake.show_parts(parts)
 	for i in 4:
-		var a := -PI / 2 + (i - 1.5) * 0.62
+		var a: float = -PI / 2 + [-1.12, -0.6, 0.6, 1.12][i]
 		var d := Door.new(Game.LEVELS[i], DOOR_TONES[i])
 		d.position = Vector3(cos(a) * 14.5, 0, sin(a) * 14.5)
 		d.rotation.y = -a - PI / 2 + PI
@@ -168,9 +179,8 @@ func _ceremony() -> void:
 	var rest := node.position
 	node.position = rest + Vector3.UP * 7.0
 	camera.set_process(false)
-	var side := player.global_position.normalized()
-	camera.global_position = side * 14.5 + Vector3(0, 6.5, 0)
-	camera.look_at(Vector3(0, 3.6, 0))
+	camera.global_position = cake.position + Vector3(3.0, 6.5, 14.0)
+	camera.look_at(cake.position + Vector3.UP * 3.6)
 	camera.fov = 58.0
 	await get_tree().create_timer(0.9).timeout
 	var t := create_tween()
@@ -178,7 +188,7 @@ func _ceremony() -> void:
 	t.parallel().tween_property(node, "rotation:y", TAU * 2.0, 1.5)
 	await t.finished
 	Kit.confetti(self, node.global_position + Vector3.UP * 1.0, 140)
-	Waves.add(Vector3.ZERO, 0.8, true)
+	Waves.add(cake.position, 0.8, true)
 	Sfx.play("stomp", 1.3, -6.0)
 	Sfx.play("super", 1.0, -5.0)
 	for c in chefs:

@@ -5,6 +5,7 @@ uniform vec3 thick : source_color = vec3(0.75, 0.16, 0.02);
 uniform vec3 thin : source_color = vec3(1.0, 0.62, 0.1);
 uniform float speed = 1.0;
 uniform vec2 repeat = vec2(7.0, 36.0);
+uniform float shine = 0.8;
 uniform float foam = 0.0; // Schaum am unteren Ende
 
 float flow(vec2 p) {
@@ -23,12 +24,12 @@ void fragment() {
 	float bubbles = smoothstep(0.55, 0.75, s);
 	float edge = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
 	vec3 col = mix(thick, thin, clamp(0.45 + s * 0.4 + edge * 0.4, 0.0, 1.0));
-	col = mix(col, vec3(1.0, 0.93, 0.8), max(bubbles * 0.25, foam * smoothstep(0.86, 1.0, UV.y + s * 0.04)));
+	col = mix(col, vec3(1.0, 0.93, 0.8), max(bubbles * 0.25 * shine, foam * smoothstep(0.86, 1.0, UV.y + s * 0.04)));
 	ALBEDO = col;
-	ROUGHNESS = 0.08;
-	SPECULAR = 0.6;
-	CLEARCOAT = 0.8;
+	ROUGHNESS = mix(0.4, 0.08, shine);
+	SPECULAR = 0.15 + 0.5 * shine;
+	CLEARCOAT = shine;
 	CLEARCOAT_ROUGHNESS = 0.03;
-	BACKLIGHT = thin * 0.6;
-	EMISSION = col * (0.12 + edge * 0.35);
+	BACKLIGHT = thin * 0.6 * shine;
+	EMISSION = col * (0.12 + edge * 0.35 * shine);
 }

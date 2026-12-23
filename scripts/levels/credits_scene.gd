@@ -67,7 +67,7 @@ func _ready() -> void:
 	Kit.candy(_baron, Kit.swirl(2.4, 6.0), Color(0.2, 0.06, 0.24), Vector3(0, 10.8, 0), dark)
 	for x: float in [-0.8, 0.8]:
 		Kit.candy(_baron, Kit.sphere(0.28), Color(1, 0.2, 0.3), Vector3(x, 9.8, 2.0), {"glow": 6.0})
-	_baron.position = Vector3(-6, -24, -42)
+	_baron.position = Vector3(-19, -24, -38)
 	_cam = Camera3D.new()
 	_cam.fov = 50
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -107,7 +107,7 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("laugh", 0.45, -5.0)
 	if rise > 0.0:
 		_cam.position = Vector3(3.0, 5.5, 19.0)
-		_cam.look_at(Vector3(-2.0, 6.5, -20))
+		_cam.look_at(Vector3(-5.0, 7.0, -20))
 		hud.say("Baron Baiser: „Genieß dein Törtchen, Blechlöffel. Wir sehen uns.“", 1.0)
 	if (_time > _length or (_time > 1.5 and Input.is_action_just_pressed("jump"))) and not _left:
 		_left = true

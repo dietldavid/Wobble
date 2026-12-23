@@ -24,7 +24,7 @@ func _init(surface: Walkable = null) -> void:
 func _ready() -> void:
 	var disc := Kit.cached("coin", func() -> Mesh:
 		# Geprägter Taler: Rand, Mulde, Stern in der Mitte
-		return Kit.surface(48, 24, func(u: float, v: float) -> Vector3:
+		return Kit.surface(40, 16, func(u: float, v: float) -> Vector3:
 			var a := -u * TAU
 			var s := v * PI
 			var r := pow(sin(s), 0.55)

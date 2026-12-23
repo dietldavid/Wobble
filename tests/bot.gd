@@ -389,3 +389,41 @@ func go(dir: Vector3) -> void:
 			Input.action_press(pair[0], pair[1])
 		else:
 			Input.action_release(pair[0])
+
+
+## Auf den Pudding stampfen: höherer Absprung.
+func do_stomp_bounce(pudding: Vector3, target: Vector3) -> bool:
+	if not await walk(pudding, 2.8, 8.0):
+		return false
+	Input.action_press("jump")
+	for i in 60:
+		go(toward(pudding) * clampf(flat(pudding) - 0.1, 0.0, 1.0))
+		await tick()
+		if p.velocity.y < 1.0 and i > 12:
+			break
+	Input.action_release("jump")
+	for i in 40:
+		go(toward(pudding) * clampf(flat(pudding) - 0.1, 0.0, 1.0))
+		await tick()
+		if flat(pudding) < 0.5:
+			break
+	await tap("stomp", 0.05)
+	if not await until(func() -> bool: return p.velocity.y > 12.0, 2.0):
+		return false
+	return await _steer_down(target)
+
+
+func do_slide_hop(s: Slide, at: float) -> bool:
+	for i in 3000:
+		if p.surface == s:
+			var where := s.locate(p.global_position)
+			var dir := s.direction(p.global_position)
+			go((dir + Vector3(-dir.z, 0, dir.x) * clampf(-where.y * 0.4, -0.8, 0.8)).normalized())
+			if where.x / (s._p.size() - 1) > at - 0.03:
+				await tap("jump", 0.2)
+				await wait(0.8)
+				return true
+		else:
+			go(toward(s.point(0.05)))
+		await tick()
+	return false

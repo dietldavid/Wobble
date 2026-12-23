@@ -13,7 +13,9 @@ signal said(text: String)
 enum State { WAIT, WIND, RINGS, AIM, THROW, TIRED, HURT, GONE }
 
 const LIVES := 3
-const TOP := 4.4 ## ab dieser Höhe über dem Boden zählt ein Treffer von oben
+const GLASS := Vector3(2.8, 4.2, 2.8)
+const SIZE := 1.3
+const TOP := 5.9 ## ab dieser Höhe über dem Boden zählt ein Treffer von oben
 const RINGS := [1, 2, 3]
 const BOMBS := [1, 1, 2]
 const TIRED_TIME := [9.0, 8.0, 7.5]
@@ -50,6 +52,7 @@ func _ready() -> void:
 	add_to_group("boss")
 	_goal = position
 	_turn = Node3D.new()
+	_turn.scale = Vector3.ONE * SIZE
 	add_child(_turn)
 	Kit.candy(_turn, Kit.pillow(1.9, 0.45, 0.2), Color(1, 0.9, 0.95), Vector3(0, -0.1, 0), {"rough": 0.4})
 	_body = Kit.model(_turn, "baronesse_body", Color.WHITE, Vector3(0, 0.3, 0), {"rough": 0.45, "coat": 0.4})
@@ -63,17 +66,17 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/bubble.gdshader")
 	m.set_shader_parameter("tone", Color(1.0, 0.7, 0.9))
-	_glass = Kit.part(self, Kit.sphere(1.0), m, Vector3(0, 2.4, 0), Vector3(2.3, 3.3, 2.3))
+	_glass = Kit.part(self, Kit.sphere(1.0), m, Vector3(0, 3.0, 0), GLASS)
 	_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shape := CylinderShape3D.new()
-	shape.radius = 1.45
-	shape.height = 4.0
+	shape.radius = 1.8
+	shape.height = 5.0
 	_solid = StaticBody3D.new()
 	_solid.collision_layer = Walkable.LAYER_SOLID
 	_solid.collision_mask = 0
 	var col := CollisionShape3D.new()
 	col.shape = shape
-	col.position.y = 1.6
+	col.position.y = 2.1
 	_solid.add_child(col)
 	add_child(_solid)
 
@@ -183,7 +186,7 @@ func _throw(p: Player) -> void:
 		spot -= out * (1.6 - limit)
 	var bomb := MeringueBomb.new(island, 2.2)
 	get_parent().add_child(bomb)
-	bomb.launch(global_position + Vector3.UP * 3.6, spot, 1.5)
+	bomb.launch(global_position + Vector3.UP * 4.8, spot, 1.5)
 	Sfx.play("squirt", 0.7, -5.0)
 	_squash.y += 3.0
 	_switch(State.THROW, 1.6)
@@ -192,9 +195,9 @@ func _throw(p: Player) -> void:
 func _contact(p: Player) -> void:
 	var d := p.global_position - global_position
 	var flat := Vector2(d.x, d.z).length()
-	if flat > 2.3 or d.y > 6.6:
+	if flat > 2.7 or d.y > 8.0:
 		return
-	if d.y > TOP - 1.4 and p.velocity.y < 1.0 and flat < 2.1:
+	if d.y > TOP - 1.4 and p.velocity.y < 1.0 and flat < 2.5:
 		var away := Vector3(d.x, 0, d.z).normalized() if flat > 0.2 else Vector3.BACK
 		p.bounce(13.0)
 		p.velocity.x = away.x * 9.0
@@ -204,7 +207,7 @@ func _contact(p: Player) -> void:
 			_squash.y += 2.0
 		else:
 			_take_hit()
-	elif flat < 2.0 and d.y < 2.5 and not harmless:
+	elif flat < 2.4 and d.y < 3.0 and not harmless:
 		p.hurt(global_position)
 
 
@@ -214,7 +217,7 @@ func _take_hit() -> void:
 	_spin = 1.0
 	_squash.y += 12.0
 	Waves.active = Waves.active.filter(func(w: Waves.Wave) -> bool: return not w.harm)
-	Kit.confetti(get_parent(), global_position + Vector3.UP * 4.5, 100)
+	Kit.confetti(get_parent(), global_position + Vector3.UP * 6.0, 100)
 	Kit.ring(get_parent(), global_position + Vector3.UP * 3.5, Color(1, 0.9, 0.5), 5.0)
 	Sfx.play("super", 0.8, -3.0)
 	Sfx.play("glass", 1.1, -6.0)
@@ -258,7 +261,7 @@ func _animate(delta: float) -> void:
 	_squash.y += (-_squash.x * 150.0 - _squash.y * 7.0) * delta
 	_squash.x += _squash.y * delta
 	var s := clampf(_squash.x, -0.3, 0.4)
-	_turn.scale = Vector3(1 + s * 0.5, 1 - s, 1 + s * 0.5)
+	_turn.scale = Vector3(1 + s * 0.5, 1 - s, 1 + s * 0.5) * SIZE
 	var t := Waves.time
 	var tired := state == State.TIRED
 	var arm := Vector2(sin(t * 2.0) * 0.15, 0.25)
@@ -275,7 +278,7 @@ func _animate(delta: float) -> void:
 	_body.rotation.z = sin(t * 1.6) * 0.04
 	_body.set_instance_shader_parameter("flash", maxf(_spin, 0.0) * 0.5)
 	var show := 1.0 if shielded and state != State.GONE else 0.0
-	_glass.scale = _glass.scale.lerp(Vector3(2.3, 3.3, 2.3) * maxf(show, 0.01), 1.0 - exp(-12.0 * delta))
+	_glass.scale = _glass.scale.lerp(GLASS * maxf(show, 0.01), 1.0 - exp(-12.0 * delta))
 	_glass.visible = _glass.scale.x > 0.1
 
 

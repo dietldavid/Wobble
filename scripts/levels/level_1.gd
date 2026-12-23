@@ -138,3 +138,14 @@ func route() -> Array:
 		["jump", Vector3(-30, 10.2, -188)], ["fight", 16.0],
 		["wave", Vector3(-24, 10.2, -206), Vector3(-29, 14.4, -226)], ["walk", Vector3(-30, 14.4, -232)],
 	]
+
+
+func secrets() -> Array:
+	var d := _d.position
+	return [
+		[Vector3(1, 0, 10), [["jump", Vector3(3, 0.6, 26)]]],
+		[d + Vector3(-6, 0, 9), [["jump", d + Vector3(-9.5, 1.3, 6)], ["jump", d + Vector3(-12, 2.7, 3.4)], ["jump", d + Vector3(-12.4, 4.1, -0.6)]]],
+		[_f.position + Vector3(2, 0, 2), [["stomp_bounce", Vector3(-21, 5.2, -130), Vector3(-15.5, 13.2, -128)]]],
+		[Vector3(-30, 11.0, -178.5), [["jump", Vector3(-45, 11.4, -180)]]],
+		[Vector3(-35, 14.4, -235), [["jump", Vector3(-30, 9.6, -250)]]],
+	]

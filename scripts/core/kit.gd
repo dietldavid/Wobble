@@ -55,6 +55,9 @@ static func sphere(r: float) -> Mesh:
 		var m := SphereMesh.new()
 		m.radius = r
 		m.height = r * 2.0
+		if r < 0.6: # kleine Kugeln: weniger Dreiecke, sieht man nicht
+			m.radial_segments = 20
+			m.rings = 9
 		return uncolored(m))
 
 
@@ -75,6 +78,8 @@ static func cyl(top: float, bottom: float, h: float) -> Mesh:
 		var m := CylinderMesh.new()
 		m.top_radius = top
 		m.bottom_radius = bottom
+		m.radial_segments = 24
+		m.rings = 1
 		m.height = h
 		return uncolored(m))
 
@@ -271,10 +276,12 @@ static func lolly(r: float, a_color: Color, b_color: Color) -> Mesh:
 static func cane(h: float, r: float, hook: float, a_color: Color, b_color: Color) -> Mesh:
 	return cached("cane%.2f_%.2f_%s" % [h, r, a_color.to_html()], func() -> Mesh:
 		var pts := PackedVector3Array()
-		for i in 15:
-			pts.append(Vector3(0, (h - hook) * i / 14.0, 0))
+		var turns := h * 1.1 if r < 0.5 else 4.0
+		var straight := maxi(14, int(turns * 11.0))
+		for i in straight + 1:
+			pts.append(Vector3(0, (h - hook) * i / straight, 0))
 		for i in range(1, 15):
 			var a := PI * i / 14.0 * 1.1
 			pts.append(Vector3(hook * (1.0 - cos(a)), h - hook + sin(a) * hook, 0))
 		return tube(pts, r, 20, false, func(u: float, _v: float) -> Color:
-			return a_color.lerp(b_color, smoothstep(-0.2, 0.2, sin(u * TAU))), h * 1.1 if r < 0.5 else 4.0))
+			return a_color.lerp(b_color, smoothstep(-0.2, 0.2, sin(u * TAU))), turns))

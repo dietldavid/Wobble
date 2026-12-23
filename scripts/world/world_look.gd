@@ -20,7 +20,7 @@ const PALETTES := {
 	"sirup": {
 		"top": Color(0.2, 0.16, 0.62), "horizon": Color(1.0, 0.62, 0.42), "cloud": Color(1.0, 0.86, 0.72), "shade": Color(0.86, 0.36, 0.55),
 		"sun": Color(1.0, 0.78, 0.55), "sun_angle": Vector3(-34, -50, 0), "energy": 1.5, "ambient": 0.85,
-		"sea": [Color(0.5, 0.03, 0.1), Color(0.86, 0.16, 0.16), Color(1.0, 0.7, 0.45)],
+		"sea": [Color(0.24, 0.02, 0.13), Color(0.42, 0.05, 0.17), Color(0.85, 0.36, 0.3)],
 		"jelly": [[Color(1.0, 0.48, 0.03), Color(0.6, 0.1, 0.0)], [Color(0.55, 0.2, 0.98), Color(0.16, 0.0, 0.42)], [Color(0.98, 0.8, 0.08), Color(0.65, 0.28, 0.0)]],
 		"grass": [Color(1.0, 0.82, 0.3), Color(1.0, 0.5, 0.35), Color(0.95, 0.95, 0.6)],
 	},
@@ -32,9 +32,9 @@ const PALETTES := {
 		"grass": [Color(0.55, 0.9, 0.4), Color(0.95, 0.95, 0.45), Color(1.0, 0.6, 0.75)],
 	},
 	"boss": {
-		"top": Color(0.14, 0.06, 0.4), "horizon": Color(0.98, 0.5, 0.66), "cloud": Color(1.0, 0.8, 0.9), "shade": Color(0.55, 0.22, 0.62),
+		"top": Color(0.1, 0.05, 0.36), "horizon": Color(0.52, 0.2, 0.6), "cloud": Color(0.95, 0.6, 0.85), "shade": Color(0.4, 0.15, 0.55),
 		"sun": Color(1.0, 0.82, 0.85), "sun_angle": Vector3(-48, 25, 0), "energy": 1.35, "ambient": 0.9,
-		"sea": [Color(0.24, 0.03, 0.2), Color(0.5, 0.1, 0.38), Color(1.0, 0.72, 0.85)],
+		"sea": [Color(0.16, 0.02, 0.18), Color(0.3, 0.06, 0.32), Color(0.8, 0.45, 0.75)],
 		"jelly": [[Color(0.1, 0.72, 0.78), Color(0.0, 0.2, 0.36)]],
 		"grass": [Color(1.0, 0.75, 0.88), Color(0.8, 0.6, 1.0)],
 	},
@@ -103,6 +103,7 @@ func _ready() -> void:
 	sun.shadow_blur = 1.4
 	sun.directional_shadow_max_distance = 75.0
 	sun.directional_shadow_split_1 = 0.12
+	sun.directional_shadow_fade_start = 0.6
 	add_child(sun)
 
 	var sea := PlaneMesh.new()

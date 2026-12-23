@@ -3,6 +3,7 @@ extends Level
 ## Sirupfälle: hinauf mit Wellen in Folge, dann in einer langen Rutschpartie hinunter.
 
 var _lift: Cookie
+var _side_lift: Cookie
 var _slide1: Slide
 var _slide2: Slide
 
@@ -58,7 +59,7 @@ func build() -> void:
 	coin_ring(d.position, 5.5, 8, d)
 	decorate(d, ["cane", "bear"], 6, 34)
 	# Versteck 2: seitlicher Keksaufzug
-	mover(Vector3(28.5, 15, -106), Vector3(38, 18, -106), 2.2, 2.6, 1.4)
+	_side_lift = mover(Vector3(28.5, 15, -106), Vector3(38, 18, -106), 2.2, 2.6, 1.4)
 	var nook := island(Vector3(46.5, 18.6, -106), 3.8, {"tone": 2, "grass": 2.0})
 	konditor(nook.position)
 
@@ -128,4 +129,14 @@ func route() -> Array:
 		["jump", Vector3(13, 25, -164)], ["walk", Vector3(13, 25, -177)], ["slide", _slide1, true], ["slide", _slide2, false],
 		["walk", Vector3(0, 1.8, -345)], ["fight", 15.0], ["wave", Vector3(4, 1.8, -354), Vector3(0, 6.2, -378)],
 		["walk", Vector3(0, 6.2, -384)],
+	]
+
+
+func secrets() -> Array:
+	return [
+		[Vector3(3, 4.2, -25), [["wave", Vector3(3, 4.2, -25), Vector3(-16, 8.4, -26)]]],
+		[Vector3(20, 15, -106), [["mover", _side_lift, 0, Vector3(23, 15, -106)], ["jump_from_mover", _side_lift, 1, Vector3(46.5, 18.6, -106)]]],
+		[Vector3(13, 15, -109), [["stomp_bounce", Vector3(13, 15, -113.5), Vector3(21, 27.4, -113)]]],
+		[Vector3(13, 25, -176), [["slide_hop", _slide1, 0.53]]],
+		[Vector3(0, 1.8, -350), [["wave", Vector3(-4, 1.8, -356), Vector3(18, 8.6, -357)]]],
 	]

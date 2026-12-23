@@ -124,12 +124,16 @@ func _process(delta: float) -> void:
 	var a := 0.28 + sin(_time * 0.22) * 0.2
 	cam.position = Vector3(sin(a) * 14.0 + 1.6, 3.6 + sin(_time * 0.3) * 0.3, cos(a) * 14.0)
 	cam.look_at(Vector3(1.6, 2.4, 0))
-	var width := _root.size.x
+	var total_width := 0.0
+	for l in _letters:
+		total_width += l.size.x - 8.0
+	var x := (_root.size.x - total_width) * 0.5
 	for i in _letters.size():
 		var l := _letters[i]
 		l.pivot_offset = l.size / 2
 		var beat := sin(_time * 3.0 - i * 0.7)
-		l.position = Vector2(width * 0.5 - 330 + i * 112, 40 + beat * 12.0)
+		l.position = Vector2(x, 34 + beat * 12.0)
+		x += l.size.x - 8.0
 		l.rotation = sin(_time * 2.0 - i * 0.7) * 0.06
 		l.scale = Vector2(1.0 - beat * 0.05, 1.0 + beat * 0.07)
 	_menu.visible = _menu.visible and not _options.visible

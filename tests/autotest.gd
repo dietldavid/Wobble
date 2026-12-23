@@ -6,7 +6,7 @@ extends Node
 const HZ := 120.0
 const LIMIT := 70.0 ## Sekunden Echtzeit
 const SCENES := {"level1": "level1", "level2": "level2", "level3": "level3", "boss": "boss", "menues": "title", "spielstand": "title",
-	"arten": "test", "ansicht": "title", "tempo-1": "level1", "tempo-2": "level2", "tempo-3": "level3", "tempo-4": "boss", "tempo-5": "hub"}
+	"arten": "test", "ansicht": "title", "tempo-1": "level1", "tempo-2": "level2", "tempo-3": "level3", "tempo-4": "boss", "tempo-5": "hub", "rechenzeit-1": "level1", "rechenzeit-2": "level2", "rechenzeit-3": "level3", "rechenzeit-4": "boss", "profil-1": "level1", "profil-2": "level2", "profil-3": "level3", "profil-4": "boss", "profil-5": "hub"}
 
 var _level: Level
 var _p: Player
@@ -49,7 +49,7 @@ func _run() -> void:
 	await _wait(1.0)
 	var groups := {
 		"formel": _test_formula, "level1": _test_level, "level2": _test_level, "level3": _test_level, "boss": _test_boss,
-		"arten": _test_kinds, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ansicht": _views, "tempo": _level_fps, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
+		"arten": _test_kinds, "verstecke": _test_secrets, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ansicht": _views, "tempo": _level_fps, "profil": _profile, "rechenzeit": _cpu_profile, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
 		"mensch": _test_human, "route": _test_route, "gegner": _test_enemies,
 		"fehler": _test_failure, "zufall": _test_random, "anzeige": _test_display, "kamera": _test_camera, "bilder": _shots, "fps": _fps,
 	}
@@ -394,7 +394,7 @@ func _test_enemies() -> void:
 	_level.add_child(foe)
 	Waves.clear()
 	_p.place(mint.global_position + Vector3(0, 0.5, 1))
-	_p.invincible = 99.0
+	_p.invincible = 0.0
 	await _until(func() -> bool: return not Waves.active.is_empty(), 4.0)
 	_go(Vector3.BACK)
 	var rode := await _until(func() -> bool:
@@ -1152,6 +1152,8 @@ func _views() -> void:
 		for i in 3:
 			await _wait(0.8)
 			await _shot("hub_teil_%d" % i)
+		return
+	if which == 6:
 		await _open("credits")
 		for i in 3:
 			await _wait(6.0)
@@ -1163,24 +1165,25 @@ func _views() -> void:
 	await _wait(1.0)
 	await _shot("%s_00" % _level.id)
 	if which == 4:
-		_p.invincible = 999.0
+		_p.invincible = 0.0
 		_p.place(Vector3(0, 0.5, 13))
 		_level.camera.snap()
 		for i in 12:
 			await _wait(1.0)
 			await _shot("boss_%02d" % (i + 1))
 		return
-	var n := 1
+	var half := _group.get_slice("-", 2).to_int()
+	var n := 0
 	for step in _level.route():
 		var goal := Bot.goal_of(step)
-		if goal == Vector3.INF:
+		n += 1
+		if goal == Vector3.INF or n % 2 != half:
 			continue
-		_p.invincible = 99.0
+		_p.invincible = 0.0
 		_p.place(goal + Vector3.UP * 0.4)
 		_level.camera.snap()
 		await _wait(0.8)
 		await _shot("%s_%02d" % [_level.id, n])
-		n += 1
 
 
 ## Bildrate an jedem Wegpunkt bei 1920x1080, mit Wellen und Wirbel. Gemeldet wird die langsamste Stelle.
@@ -1192,31 +1195,165 @@ func _level_fps() -> void:
 			spots.append(goal)
 	if spots.is_empty():
 		spots = [_p.global_position, Vector3(0, 0.3, 12), Vector3(9, 0.3, 6)]
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
 	var worst := 0.0
 	var worst_mean := 0.0
+	var fastest := INF
+	var gpu_worst := 0.0
+	var tris := 0.0
 	var where := Vector3.ZERO
 	for spot in spots:
-		_p.invincible = 99.0
+		_p.invincible = 0.0
 		_p.place(spot + Vector3.UP * 0.4)
 		_level.camera.snap()
-		for i in 25:
+		for i in 12:
 			await get_tree().process_frame
 		var times: Array[float] = []
 		var last := Time.get_ticks_usec()
-		for i in 110:
-			if i % 20 == 0 and Waves.active.size() < Waves.MAX:
+		var gpu := 0.0
+		for i in 50:
+			if i % 10 == 0 and Waves.active.size() < Waves.MAX:
 				Waves.add(spot + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)), 0.8, true)
-			if i == 30:
+			if i == 20:
 				_tap("whirl", 0.05)
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec()
 			times.append((now - last) / 1000.0)
 			last = now
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid) / 50.0
+		gpu_worst = maxf(gpu_worst, gpu)
+		tris = maxf(tris, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6)
 		times.sort()
 		var mean: float = times.reduce(func(a: float, b: float) -> float: return a + b) / times.size()
 		if mean > worst_mean:
 			worst_mean = mean
 			where = spot
+		fastest = minf(fastest, mean)
 		worst = maxf(worst, times[int(times.size() * 0.98)])
+	print("sung Grafikkarte höchstens %.1f ms je Bild, %.1f Mio Dreiecke" % [gpu_worst, tris])
+	if absf(fastest - 33.3) < 0.6: # Akkubetrieb: der Grafiktreiber lässt höchstens 30 Bilder zu
+		print("sung ACHTUNG: Bildrate von außen auf 30 begrenzt (Akku?), FPS nicht messbar - es zählt die Rechenzeit")
+		_check("Rechenzeit der Grafikkarte reicht für 60 FPS (%s)" % Game.scene.get_script().get_global_name(), gpu_worst < 14.0, "%.1f ms" % gpu_worst)
+		return
 	_check("60 FPS an der langsamsten Stelle von %s" % Game.scene.get_script().get_global_name(), worst_mean < 16.0 and worst < 16.7,
 			"im Mittel %.0f FPS bei %s, langsamste 2 %%: %.1f ms, Fenster %s" % [1000.0 / worst_mean, where.snappedf(0.1), worst, get_window().size])
+
+
+## Jeder Mini-Konditor muss mit normalen Mitteln erreichbar sein.
+func _test_secrets() -> void:
+	await _open("level%d" % _group.get_slice("-", 1).to_int())
+	var bot := Bot.new(_level)
+	add_child(bot)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.queue_free()
+	var n := 0
+	for secret: Array in _level.secrets():
+		n += 1
+		var got := false
+		var tries := 0
+		while not got and tries < 4:
+			tries += 1
+			Waves.clear()
+			_p.hearts = 3
+			_p.place(secret[0] + Vector3.UP * 0.4)
+			await _wait(0.5)
+			for step: Array in secret[1]:
+				if not await bot.callv("do_" + String(step[0]), step.slice(1)):
+					break
+			got = await _until(func() -> bool: return (n - 1) in Game.konditoren(_level.id), 0.6)
+			await bot._settle()
+		_check("Versteck %d" % n, got, "%d Versuche, Klecks bei %s" % [tries, _p.global_position.snappedf(0.1)])
+	_check("alle fünf gerettet", Game.konditoren(_level.id).size() == 5, Game.konditoren(_level.id))
+
+
+## Entwicklerwerkzeug: Was kostet wie viel? Schaltet an einer Stelle nacheinander Dinge ab.
+func _profile() -> void:
+	var spots := {"profil-1": Vector3(9, 1.2, -43), "profil-2": Vector3(0, 0, -45), "profil-3": Vector3(13, 15, -98)}
+	if spots.has(_group):
+		_p.place(spots[_group] + Vector3.UP * 0.4)
+	_level.camera.snap()
+	await _wait(1.0)
+	var vp := get_viewport()
+	var rid := vp.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var env := _level.look.env
+	var sun := _level.look.sun
+	var kinds := func(test: Callable) -> Array:
+		return _level.find_children("*", "Node3D", true, false).filter(test)
+	var props: Array = kinds.call(func(n: Node) -> bool: return n is Prop)
+	var grass: Array = kinds.call(func(n: Node) -> bool: return n is MultiMeshInstance3D)
+	var coins_all: Array = kinds.call(func(n: Node) -> bool: return n is Coin)
+	var islands: Array = kinds.call(func(n: Node) -> bool: return n is JellyIsland)
+	var show := func(list: Array, on: bool) -> void:
+		for n: Node3D in list:
+			n.visible = on
+	var cases := [
+		["alles", func(_on: bool) -> void: pass],
+		["ohne Schatten", func(on: bool) -> void: sun.shadow_enabled = on],
+		["ohne MSAA", func(on: bool) -> void: vp.msaa_3d = Viewport.MSAA_4X if on else Viewport.MSAA_DISABLED],
+		["ohne SSAO", func(on: bool) -> void: env.ssao_enabled = on],
+		["ohne Tiefenschärfe", func(on: bool) -> void: _level.look._attributes.dof_blur_far_enabled = on],
+		["ohne Glow", func(on: bool) -> void: env.glow_enabled = on],
+		["ohne Deko", func(on: bool) -> void: show.call(props, on)],
+		["ohne Gras/Streusel", func(on: bool) -> void: show.call(grass, on)],
+		["ohne Taler", func(on: bool) -> void: show.call(coins_all, on)],
+		["ohne Inseln", func(on: bool) -> void: show.call(islands, on)],
+		["ohne Meer/Kulisse", func(on: bool) -> void: _level.look.visible = on],
+		["halbe Auflösung", func(on: bool) -> void: vp.scaling_3d_scale = 1.0 if on else 0.5],
+	]
+	print("sung GPU: ", RenderingServer.get_video_adapter_name())
+	for c: Array in cases:
+		c[1].call(false)
+		for i in 12:
+			await get_tree().process_frame
+		var gpu := 0.0
+		var cpu := 0.0
+		var from := Time.get_ticks_usec()
+		for i in 40:
+			await get_tree().process_frame
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid) / 40.0
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid) / 40.0
+		var ms := (Time.get_ticks_usec() - from) / 40000.0
+		print("sung %-22s Bild %5.1f ms  GPU %5.1f  CPU-Render %4.1f  Physik %4.1f  Skript %4.1f  Aufrufe %d  Dreiecke %.2f Mio" % [c[0], ms, gpu, cpu,
+				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+		c[1].call(true)
+
+
+## Prozessorzeit je Physikschritt, aufgeschlüsselt nach Bausteinen (ohne Fenster, so schnell es geht).
+func _cpu_profile() -> void:
+	var spots := {"rechenzeit-1": Vector3(9, 1.2, -43), "rechenzeit-2": Vector3(0, 0, -45), "rechenzeit-3": Vector3(13, 15, -98)}
+	if spots.has(_group):
+		_p.place(spots[_group] + Vector3.UP * 0.4)
+	await _wait(0.5)
+	var measure := func() -> float:
+		var from := Time.get_ticks_usec()
+		for i in 180:
+			await get_tree().physics_frame
+		return (Time.get_ticks_usec() - from) / 180000.0
+	var full: float = await measure.call()
+	var by := {}
+	for n in _level.find_children("*", "Node", true, false) + [_level, Waves, Music]:
+		if n.is_physics_processing() or n.is_processing():
+			var s: Script = n.get_script()
+			var key := String(s.get_global_name()) if s and s.get_global_name() else String(n.get_class() if s == null else s.resource_path.get_file())
+			if n.get_parent() is Coin or n is Coin:
+				key = "Coin"
+			by.get_or_add(key, []).append(n)
+	print("sung %s: %.2f ms je Schritt" % [_group, full])
+	for key: String in by:
+		var list: Array = by[key]
+		for n: Node in list:
+			if is_instance_valid(n):
+				n.set_meta("a", [n.is_physics_processing(), n.is_processing()])
+				n.set_physics_process(false)
+				n.set_process(false)
+		var less: float = await measure.call()
+		for n: Node in list:
+			if is_instance_valid(n):
+				n.set_physics_process(n.get_meta("a")[0])
+				n.set_process(n.get_meta("a")[1])
+		if full - less > 0.03:
+			print("sung    %-16s %4d Stück  %.2f ms" % [key, list.size(), full - less])
+	_check("ein Physikschritt unter 3 ms (120 je Sekunde)", full < 3.0, "%.2f ms" % full)

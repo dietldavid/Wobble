@@ -70,6 +70,11 @@ func started() -> void:
 	pass
 
 
+## Wege zu den fünf Mini-Konditoren für den Test: je [Startpunkt, Schritte].
+func secrets() -> Array:
+	return []
+
+
 ## Schritte für den Testlauf, siehe tests/bot.gd.
 func route() -> Array:
 	return []
@@ -314,20 +319,21 @@ func hint(pos: Vector3, text: String, r := 7.0) -> void:
 
 
 ## Sirup- oder Schokofall als Kulisse.
-func waterfall(pos: Vector3, width: float, tall: float, turn := 0.0, thick := Color(0.75, 0.16, 0.02), thin := Color(1.0, 0.62, 0.1)) -> void:
+func waterfall(pos: Vector3, width: float, tall: float, turn := 0.0, thick := Color(0.62, 0.13, 0.0), thin := Color(1.0, 0.58, 0.06)) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/syrup.gdshader")
 	m.set_shader_parameter("thick", thick)
 	m.set_shader_parameter("thin", thin)
-	m.set_shader_parameter("repeat", Vector2(width, tall * 0.8))
-	m.set_shader_parameter("speed", 2.2)
+	m.set_shader_parameter("repeat", Vector2(width * 0.42, tall * 0.22))
+	m.set_shader_parameter("speed", 0.9)
 	m.set_shader_parameter("foam", 1.0)
+	m.set_shader_parameter("shine", 0.55)
 	var mesh := Kit.surface(40, 30, func(u: float, v: float) -> Vector3:
 		var x := (u - 0.5) * 2.0
 		var lip := smoothstep(0.0, 0.12, v)
-		return Vector3(x * width * 0.5 * (1.0 + 0.1 * v), (1.0 - v) * tall - (1.0 - lip) * 0.4, lip * 2.2 + sin(u * 16.0) * 0.35 - x * x * 1.6))
+		return Vector3(x * width * 0.5 * (1.0 + 0.1 * v), (1.0 - v) * tall - (1.0 - lip) * 0.4, lip * 2.2 + sin(u * 13.0 + v * 1.5) * 0.45 - x * x * 1.6))
 	var mi := Kit.part(self, mesh, m, pos)
 	mi.rotation.y = turn
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var rock := Kit.candy(self, Kit.pillow(width * 0.62, tall + 1.0, 2.0), Color(0.75, 0.42, 0.3), pos + Vector3(sin(turn), 0, cos(turn)) * -width * 0.55, {"rough": 0.7, "coat": 0.1, "sugar_amount": 0.5})
+	var rock := Kit.candy(self, Kit.pillow(width * 0.62, tall + 1.0, 2.0), Color(0.5, 0.2, 0.16), pos + Vector3(sin(turn), 0, cos(turn)) * -width * 0.55, {"rough": 0.7, "coat": 0.1, "sugar_amount": 0.5})
 	rock.scale.z = 0.8

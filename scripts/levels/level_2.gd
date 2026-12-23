@@ -147,3 +147,13 @@ func route() -> Array:
 		["jump", Vector3(0, 6.4, -290.5)], ["jump", Vector3(3, 7.6, -297)], ["jump", Vector3(-1, 8.8, -303.5)],
 		["jump", Vector3(0, 9.4, -312)], ["walk", Vector3(0, 9.4, -318)],
 	]
+
+
+func secrets() -> Array:
+	return [
+		[Vector3(-3, 0, -56), [["wave", Vector3(-3, 0, -57), Vector3(16.5, 4.0, -58)]]],
+		[Vector3(0, 0.4, -83.5), [["jump", Vector3(4, 0.9, -91)], ["jump", Vector3(12, 1.6, -94)], ["jump", Vector3(19, 2.2, -98)], ["jump", Vector3(26, 2.8, -100)]]],
+		[Vector3(-3, 1.2, -194), [["wave", Vector3(-3, 1.2, -194), Vector3(14, 5.4, -194)]]],
+		[Vector3(-7, 1.2, -172), [["jump", Vector3(-22, 1.2, -174)]]],
+		[Vector3(4, 5.6, -268), [["wave", Vector3(3, 5.6, -267), Vector3(-18.5, 9.6, -266)]]],
+	]
