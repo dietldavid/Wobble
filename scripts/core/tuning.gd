@@ -69,6 +69,7 @@ const SEA_Y := -5.0
 # --- Kamera ---
 const CAM_DISTANCE := 9.5
 const CAM_FOV := 62.0
+const CAM_BLEND := 0.9 ## Sekunden für den Wechsel zwischen zwei Ansichten
 const CAM_PITCH := -0.42
 const CAM_MOUSE := 0.0032
 const CAM_STICK := 3.0
@@ -113,6 +114,7 @@ const DIVE_DASH := 14.0
 const DIVE_DASH_TIME := 0.32
 const DIVE_DASH_WAIT := 0.75
 const DIVE_LEAP := 13.0 ## Sprung aus dem Wasser
+const DIVE_RIDE_LEAP := 19.5 ## Sprung aus dem Wasser vom Ritt auf der Druckwelle
 const PULSE_SPEED := 11.0
 const PULSE_RANGE := 17.0
 const PULSE_WAIT := 0.7

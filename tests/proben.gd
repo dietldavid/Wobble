@@ -10,6 +10,7 @@ const SHOTS := {
 	"raum_lampe": [[Vector3(0, 13, 46), 0.0], [Vector3(0, 13, 18), 0.0], [Vector3(0, 13, -9), 0.0], [Vector3(0, 13, -52), 0.0]],
 	"raum_sahne": [[Vector3(0, 1, 22), 0.0], [Vector3(0, 1, -34), 0.0], [Vector3(0, 12, -62), 0.0], [Vector3(0, 13, -98), 0.0]],
 	"raum_arena": [[Vector3(0, 1, 34), 0.0], [Vector3(6, 1, 33), -0.7], [Vector3(0, 1, 6), 0.0]],
+	"raum_becken": [[Vector3(0, 35.6, 22), 0.0], [Vector3(0, 24, -8), 0.0], [Vector3(0, 20, -42), 0.0], [Vector3(-12, 16, -56), 0.6], [Vector3(0, 18, -118), 0.0], [Vector3(0, 19, -172), 0.0], [Vector3(0, 11, -190), 0.0], [Vector3(-14, 16, -234), 0.0], [Vector3(4, 17, -240), 0.0], [Vector3(200, 14, -10), 0.0], [Vector3(200, 14, -60), 0.0], [Vector3(0, 25, -340), 0.0]],
 	"spielplatz": [[Vector3(0, 1, 6), 0.0]],
 }
 
@@ -1210,3 +1211,470 @@ func tempo() -> void:
 	var mean: float = times.reduce(func(a: float, b: float) -> float: return a + b) / times.size()
 	var slow := times[int(times.size() * 0.98)]
 	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms" % [1000.0 / mean, slow])
+
+
+# --- Puddingbecken (Rohbau) ---
+
+func _start_becken() -> RoomBecken:
+	Balance.level = 1
+	Game.data.options.difficulty = 1
+	return level as RoomBecken
+
+
+func _dive_at(pos: Vector3) -> void:
+	if p.form == null:
+		p.become(DiveForm.new(p))
+	p.place(pos)
+	p.invincible = 0.0
+	level.camera.snap()
+	await t._wait(0.3)
+
+
+## Schwimmt mit den echten Tasten, in Kamerazonen nach deren Steuerung.
+func _steer_to(target: Vector3) -> void:
+	var d := target - p.global_position - Vector3.UP * 0.8
+	var zone := ViewZone.at(p.global_position)
+	var form := p.form as DiveForm
+	form._kept_input = Vector2.ZERO
+	if zone and zone.kind == ViewZone.Kind.SIDE:
+		_stick(Vector2(d.dot(zone.global_basis.x), -d.y).limit_length(1.0))
+	elif zone and zone.kind == ViewZone.Kind.TOP:
+		_stick(Vector2(d.dot(zone.global_basis.x), d.dot(zone.global_basis.z)).limit_length(1.0))
+	elif zone:
+		var local := d.rotated(Vector3.UP, -zone.yaw(p.global_position))
+		_stick(Vector2(local.x, local.z).limit_length(1.0))
+	else:
+		look_at_point(target)
+		level.camera.pitch -= 0.28
+		_stick(Vector2(0, -1) if d.length() > 0.4 else Vector2.ZERO)
+
+
+func _stick(v: Vector2) -> void:
+	for pair: Array in [["left", -v.x], ["right", v.x], ["forward", -v.y], ["back", v.y]]:
+		if float(pair[1]) > 0.05:
+			Input.action_press(pair[0], pair[1])
+		else:
+			Input.action_release(pair[0])
+
+
+func reach(target: Vector3, near := 1.2, timeout := 8.0) -> bool:
+	for i in int(timeout * 120):
+		if (p.global_position + Vector3.UP * 0.8).distance_to(target) < near:
+			_stick(Vector2.ZERO)
+			return true
+		_steer_to(target)
+		await tick()
+	_stick(Vector2.ZERO)
+	return false
+
+
+func along(points: Array, near := 1.3) -> bool:
+	for at: Vector3 in points:
+		if not await reach(at, near):
+			return false
+	return true
+
+
+func _coast(seconds: float) -> void:
+	_stick(Vector2.ZERO)
+	await t._wait(seconds)
+
+
+## Oberfläche, Ofen, Lagune: ein ganzer Anfang ohne Versetzen.
+func oben() -> void:
+	var room := _start_becken()
+	for at: Vector3 in [Vector3(0, 0, 54), Vector3(-2, 0, 47), Vector3(-2, 0, 32), Vector3(0, 0, 23)]:
+		for i in 120 * 8:
+			p.hearts = 3
+			var d := Vector2(at.x - p.global_position.x, at.z - p.global_position.z)
+			if d.length() < 1.6 and p.grounded:
+				break
+			t._go(Vector3(d.x, 0, d.y).normalized())
+			var edge := p.grounded and p.surface and p.surface.edge_distance(p.global_position + Vector3(d.x, 0, d.y).normalized() * 1.2) < 0.0
+			if edge:
+				Input.action_press("jump")
+			elif p.velocity.y < -8.0 or p.grounded:
+				Input.action_release("jump")
+			await tick()
+	Input.action_release("jump")
+	ok("über die Schokolade bis zum Ofen", p.global_position.z < 26.0 and p.global_position.y > RoomBecken.TOP - 2.0, p.global_position)
+	await bake()
+	Balance.level = 1
+	t._go(Vector3.FORWARD)
+	var form := p.form as DiveForm
+	ok("taucht in die Lagune", await t._until(func() -> bool: return form != null and form.swimming, 7.0), p.global_position)
+	t._go(Vector3.ZERO)
+	await reach(Vector3(0, 21, -20), 1.5, 9.0)
+	ok("Glas hält ohne Stoß", not await reach(Vector3(0, 21, -36), 1.5, 3.0), "")
+	await press("stomp")
+	await t._wait(0.6)
+	ok("nach dem Stoß ist der Weg frei", await reach(Vector3(0, 20, -36), 1.5, 5.0), p.global_position)
+	ok("Checkpoint im Riff", room._station == 0, room._station)
+
+
+func riff() -> void:
+	var room := _start_becken()
+	await _dive_at(Vector3(0, 18, -40))
+	ok("Tor ist ohne Perlen zu", not room.gate.open, "")
+	# Muschel
+	await reach(room.pearls[0].global_position + Vector3(4, 4, 3), 1.5, 10.0)
+	await press("stomp")
+	await t._wait(0.8)
+	ok("erste Perle: Muschel", await reach(room.pearls[0].global_position + Vector3.UP * 0.5, 0.9, 6.0) and room.pearls[0].follow >= 0, p.global_position)
+	# Kuppel
+	p.hearts = 3
+	await along([Vector3(0, 24, -58), Vector3(15, 24, -70)])
+	await press("stomp")
+	await t._wait(0.6)
+	await reach(room.pearls[1].global_position, 0.8, 6.0)
+	ok("zweite Perle: Glaskuppel", room.pearls[1].follow >= 0, p.global_position)
+	# Schwarm
+	p.hearts = 3
+	await along([Vector3(2, 24, -86), Vector3(-6, 19, -86)])
+	await reach(room.pearls[2].global_position, 0.8, 2.5)
+	ok("Schwarm lässt niemanden durch", room.pearls[2].follow < 0, p.global_position)
+	await press("stomp")
+	await t._wait(0.35)
+	await reach(room.pearls[2].global_position, 0.8, 2.5)
+	ok("dritte Perle: Schwarm verscheucht", room.pearls[2].follow >= 0, p.global_position)
+	await reach(Vector3(0, 18, -101), 1.5, 8.0)
+	ok("drei Perlen öffnen das Tor", await t._until(func() -> bool: return room.gate.open, 4.0), "")
+	ok("durch das Tor", await reach(Vector3(0, 18, -114), 1.6, 6.0), p.global_position)
+	# Strom: nur mitschwimmen und lenken
+	var from := Time.get_ticks_msec()
+	var best := 0.0
+	var steps := 0
+	for i in 120 * 14:
+		if p.global_position.z < -167.0:
+			break
+		_steer_to(Vector3(0, 19.5, p.global_position.z - 12.0) if p.global_position.z < -155.0 else p.global_position + Vector3(0, 0.8, -8))
+		best = maxf(best, p.velocity.length())
+		steps += 1
+		await tick()
+	_stick(Vector2.ZERO)
+	ok("Strom trägt bis zur Konditorei", p.global_position.z < -166.0, "%s nach %.1f s, bis %.0f m/s (%d)" % [p.global_position, steps / 120.0, best, from])
+
+
+## Stößt eine Beere von from aus an, bis fertig() gilt.
+func _shove(b: PuddingThings.Berry, from: Vector3, done: Callable, tries := 4) -> bool:
+	for i in tries:
+		if done.call():
+			return true
+		await reach(b.global_position + from, 0.9, 5.0)
+		await press("stomp")
+		_stick(Vector2.ZERO)
+		await t._until(done, 1.6)
+	return done.call()
+
+
+func haus() -> void:
+	var room := _start_becken()
+	await _dive_at(Vector3(0, 19, -164))
+	ok("Kamera wechselt zur Seite", await reach(Vector3(0, 19.5, -171), 1.2, 5.0) and ViewZone.at(p.global_position) != null, p.global_position)
+	await t._wait(1.0)
+	ok("Kamera steht seitlich", level.camera.global_position.x > 15.0, level.camera.global_position)
+	var a := room.berries[0]
+	ok("Raum A: geradeaus", await _shove(a, Vector3(0, 0, 3.2), func() -> bool: return a.socket.full), a.global_position)
+	await t._wait(0.7)
+	ok("Tür A offen", await along([Vector3(0, 16, -179), Vector3(0, 15.8, -186)]), p.global_position)
+	# Raum B
+	p.hearts = 3
+	var b := room.berries[1]
+	await reach(Vector3(0, 8.6, -190), 1.2, 5.0)
+	ok("Raum B: nach oben und gegen den Strom", await _shove_at(b, b.socket.global_position, Rect2(183.8, 7.8, 11.4, 22), func() -> bool: return b.socket.full, 9), b.global_position)
+	await t._wait(0.7)
+	ok("Tür B offen", await along([Vector3(0, 21, -186), Vector3(0, 28.5, -190), Vector3(0, 28.6, -198.4)]), p.global_position)
+	# Raum C
+	p.hearts = 3
+	var c := room.berries[2]
+	await press("stomp")
+	await t._wait(0.8)
+	ok("Raum C: über die Kante", await _shove_at(c, Vector3(0, 26.5, -209.5), Rect2(197.8, 23.8, 13, 6.4), func() -> bool: return c.global_position.z < -207.6 or c.socket.full, 6), c.global_position)
+	ok("Raum C: hinunter in die Mulde", await _shove_at(c, c.socket.global_position, Rect2(197.8, 8, 13, 22.4), func() -> bool: return c.socket.full, 8), c.global_position)
+	await t._wait(0.7)
+	ok("Ausgang", await along([Vector3(0, 21.2, -208.5), Vector3(0, 21.2, -215)]), p.global_position)
+
+
+func keller() -> void:
+	var room := _start_becken()
+	await _dive_at(Vector3(0, 17.5, -171.5))
+	await press("stomp")
+	await t._wait(0.8)
+	ok("Glasboden bricht, Konditor im Keller erreichbar", await along([Vector3(0, 10, -172), Vector3(0, 9, -178.8)], 1.6), p.global_position)
+	# Ritt auf der Druckwelle zum hohen Keks
+	await _dive_at(Vector3(14, 20, -76))
+	level.camera.yaw = 0.0
+	look_at_point(Vector3(14, 38, -86))
+	level.camera.pitch -= 0.28
+	await press("stomp")
+	await t._wait(0.2)
+	Input.action_press("forward")
+	await press("whirl")
+	await t._until(func() -> bool: return not (p.form as DiveForm).swimming, 2.0)
+	Input.action_press("jump")
+	for i in 120 * 3:
+		if p.grounded:
+			break
+		t._go(t._toward(Vector3(14, 41, -92)))
+		await tick()
+	Input.action_release("jump")
+	t._go(Vector3.ZERO)
+	ok("Versteck über dem Riff mit dem Ritt erreichbar", p.grounded and p.global_position.y > RoomBecken.TOP + 5.0, p.global_position)
+	# Niederlage: zurück zum letzten Checkpoint, Glocke bleibt
+	await _dive_at(Vector3(0, 16, -186))
+	await t._wait(0.3)
+	p.hearts = 1
+	p.invincible = 0.0
+	p.hurt(p.global_position + Vector3.UP)
+	await t._wait(2.2)
+	ok("nach der Niederlage am Checkpoint, noch mit Glocke", not p.dead and p.form is DiveForm and p.global_position.distance_to(p.checkpoint) < 5.0 and p.checkpoint.z < -160.0, "%s %s" % [p.global_position, p.checkpoint])
+	ok("Raum bleibt heil", is_instance_valid(room), "")
+
+
+func krawall() -> void:
+	var room := _start_becken()
+	await _dive_at(RoomBecken.ARENA + Vector3(3, -0.5, 3))
+	var won := false
+	var hits := 0
+	var seen := p.hearts
+	player_safe(true)
+	await press("stomp")
+	await t._until(func() -> bool: return room.arena_wave >= 0, 2.0)
+	ok("Gong startet den Kampf", room.arena_wave == 0, room.arena_wave)
+	await t._wait(1.0)
+	ok("Blick von oben", level.camera.global_position.y > RoomBecken.ARENA.y + 12.0, level.camera.global_position)
+	player_safe(false)
+	seen = p.hearts
+	var wait := 0
+	var round_at: Array[int] = []
+	for i in 120 * 55:
+		if room.arena_done or p.dead:
+			break
+		if round_at.size() <= room.arena_wave:
+			round_at.append(i / 120)
+		if p.hearts < seen:
+			hits += 1
+		seen = p.hearts
+		wait -= 1
+		var near: Qualle = null
+		for e in room.arena_foes:
+			var q := e as Qualle
+			if near == null or q.global_position.distance_to(p.global_position) < near.global_position.distance_to(p.global_position):
+				near = q
+		if near:
+			var off := p.global_position - near.global_position
+			off.y = 0
+			var aim := RoomBecken.ARENA - near.global_position # von innen nach außen stoßen
+			aim.y = 0
+			var goal := near.global_position + (aim.normalized() if aim.length() > 1.0 else off.normalized()) * 3.4
+			if near.state == Qualle.State.STUNNED and near._v.length() < 4.0:
+				goal = near.global_position
+				if off.length() < 4.0 and wait <= 20:
+					_do_tap("whirl")
+					wait = 60
+			if near.state == Qualle.State.SWELL and off.length() < 4.6:
+				goal = p.global_position + off.normalized() * 4.0
+			_steer_to(goal + Vector3.UP * 0.8)
+			if wait <= 0 and off.length() < 4.6 and near.state != Qualle.State.STUNNED:
+				_do_tap("stomp")
+				wait = 90
+		await tick()
+	for e in room.arena_foes:
+		print("Rest ", e.global_position, " ", (e as Qualle).state, " Klecks ", p.global_position, " gefroren ", p.frozen)
+	won = room.arena_done
+	_stick(Vector2.ZERO)
+	ok("Arena mit Stößen gewonnen", won, "%d Treffer, Runde %d, Herzen %d, Rundenbeginn %s s, tot %s" % [hits, room.arena_wave + 1, p.hearts, round_at, p.dead])
+
+
+func player_safe(on: bool) -> void:
+	p.invincible = 999.0 if on else 0.0
+
+
+func _do_tap(action: String) -> void:
+	Input.action_press(action)
+	get_tree().create_timer(0.05, true, true).timeout.connect(func() -> void: Input.action_release(action))
+
+
+func wal() -> void:
+	var room := _start_becken()
+	await _dive_at(Vector3(4, 17, -240))
+	for i in 120 * 8:
+		if p.global_position.x > 100.0:
+			break
+		_steer_to(room.whale.mouth())
+		await tick()
+	_stick(Vector2.ZERO)
+	await t._wait(1.2)
+	ok("der Wal verschluckt Klecks", p.global_position.x > 100.0 and not p.frozen, p.global_position)
+	var x := RoomBecken.BELLY_X
+	await reach(Vector3(x, 18, -10), 1.2, 6.0)
+	ok("Tor 1 ist zu", not room.belly_doors[0].open, "")
+	await press("stomp")
+	ok("Kette öffnet Tor 1", await t._until(func() -> bool: return room.belly_doors[0].open, 4.0), "")
+	await t._wait(0.6)
+	ok("weiter", await reach(Vector3(x, 16, -27), 1.3, 6.0), p.global_position)
+	await reach(Vector3(x, 14, -29.5), 1.2, 4.0)
+	await press("stomp")
+	await t._wait(3.0)
+	ok("Kette mit Lücke reicht nicht", not room.belly_doors[1].open, "")
+	var b := room.loose
+	ok("Perle in die Lücke geschoben", await _shove_to(b, b.socket, 10), b.global_position)
+	await reach(Vector3(x, 14, -30), 1.2, 5.0)
+	await press("stomp")
+	ok("ganze Kette öffnet Tor 2", await t._until(func() -> bool: return room.belly_doors[1].open, 5.0), "")
+	await t._wait(0.6)
+	ok("weiter zum Wettlauf", await reach(Vector3(x, 16, -57), 1.3, 9.0), p.global_position)
+	await press("stomp")
+	var raced: bool = await reach(Vector3(x, 14, -86.5), 1.5, 8.0)
+	ok("Wettlauf gegen die Kette gewonnen", raced, p.global_position)
+	await reach(Vector3(x, 15, -89), 1.2, 4.0)
+	await press("stomp")
+	ok("der Wal niest", await t._until(func() -> bool: return room.riding, 4.0), "")
+	await t._wait(3.0)
+	var y := p.global_position.y
+	ok("reitet auf dem Wal", p.global_position.distance_to(room.whale.global_position) < 8.0, "%.1f" % y)
+	ok("Wal bringt Klecks zum Boss", await t._until(func() -> bool: return not room.riding and room.boss.state != Blubber.State.SLEEP, 16.0), p.global_position)
+
+
+## Schiebt Beere b in die Mulde s: stellt sich immer auf die Gegenseite.
+func _shove_to(b: PuddingThings.Berry, s: PuddingThings.Socket, tries: int) -> bool:
+	return await _shove_at(b, s.global_position, Rect2(24, 9, 26, 14), func() -> bool: return s.full, tries)
+
+
+func _shove_at(b: PuddingThings.Berry, goal: Vector3, area: Rect2, done: Callable, tries: int) -> bool:
+	for i in tries:
+		if done.call():
+			break
+		var way := goal - b.global_position
+		var spot := b.global_position - way.normalized() * clampf(9.0 - way.length() * 0.5, 2.8, 6.0)
+		var flat := Vector2(-spot.z, spot.y).clamp(area.position, area.end)
+		spot = Vector3(spot.x, flat.y, -flat.x)
+		var side := Vector3(0, way.normalized().z, -way.normalized().y) * 2.6 # um die Beere herum
+		if (p.global_position - b.global_position).dot(way) > 0.0:
+			await reach(b.global_position + side, 1.2, 2.0)
+		await reach(spot, 0.8, 3.0)
+		await press("stomp")
+		_stick(Vector2.ZERO)
+		await t._until(done, 1.3)
+	return done.call()
+
+
+## Gruppe raum_becken-blubber-<grad>-<n>: reagierender Spieler, raum_becken-dumm-<grad>-<n>: sturer.
+func blubber() -> void:
+	await _boss_fight(true)
+
+
+func dumm() -> void:
+	await _boss_fight(false)
+
+
+func _boss_fight(clever: bool) -> void:
+	var room := _start_becken()
+	var grade: int = t._group.get_slice("-", 2).to_int()
+	seed(31 * (t._group.get_slice("-", 3).to_int() + 1))
+	Balance.level = grade
+	p.max_hearts = Balance.of("hearts")
+	p.hearts = p.max_hearts
+	await _dive_at(RoomBecken.BOSS + Vector3(0, 0, 16))
+	var foe := room.boss
+	var over := [0]
+	foe.beaten.connect(func() -> void: over[0] = 1)
+	p.defeated.connect(func() -> void: over[0] = 2 if over[0] == 0 else over[0])
+	var hits := 0
+	var seen := p.hearts
+	var wait := 0
+	var steps := 0
+	var info := ""
+	for i in 120 * 62:
+		if over[0]:
+			break
+		steps += 1
+		wait -= 1
+		if p.hearts < seen:
+			hits += 1
+			info += Blubber.State.keys()[foe.state] + " "
+		seen = p.hearts
+		var to := foe.global_position - p.global_position
+		to.y = 0
+		var flat := to.normalized()
+		var goal := foe.global_position
+		if clever:
+			goal = foe.global_position - flat * 9.5 # Abstand halten
+			for th: Node3D in get_tree().get_nodes_in_group("thorn"):
+				var thorn := th as Blubber.Thorn
+				if not thorn.back and thorn.global_position.distance_to(p.global_position) < 5.5 and wait <= 0:
+					_do_tap("stomp")
+					wait = 88
+			match foe.state:
+				Blubber.State.PUFF, Blubber.State.ROLL:
+					goal = p.global_position + flat.cross(Vector3.UP) * 6.0 * (1.0 if (p.global_position - RoomBecken.BOSS).dot(flat.cross(Vector3.UP)) < 0.0 else -1.0)
+					if foe.state == Blubber.State.ROLL and to.length() < 8.0 and wait <= 0:
+						_do_tap("whirl")
+						wait = 60
+				Blubber.State.DIZZY:
+					goal = foe.global_position - flat * 4.4
+					if to.length() < 6.5 and wait <= 0:
+						_do_tap("stomp")
+						wait = 88
+				Blubber.State.INHALE:
+					goal = p.global_position - flat * 6.0
+					if to.length() < 8.5 and wait <= 0:
+						_do_tap("stomp")
+						wait = 88
+				Blubber.State.LEAK:
+					goal = foe.global_position
+					if to.length() < 5.0 and wait <= 0:
+						_do_tap("whirl")
+						wait = 92
+		elif wait <= 0:
+			_do_tap("whirl")
+			wait = 95
+		_steer_to(goal + Vector3.UP * 0.8)
+		await tick()
+	_stick(Vector2.ZERO)
+	print("BOSS %s Grad %d: %s, %d Treffer, %d Leben übrig, %.0f s, %s" % ["klug" if clever else "stur", grade, ["Zeit um", "gewonnen", "verloren"][over[0]], hits, foe.lives, steps / 120.0, info])
+	if over[0] == 1:
+		await t._wait(2.6)
+		await along([Vector3(0, 30, -368), Vector3(0, 34, -374)], 1.8)
+		for i in 120 * 6:
+			if finished():
+				break
+			t._go(t._toward(room.goal_at)) if not (p.form as DiveForm).swimming else _steer_to(Vector3(0, 40, -380))
+			if int(i / 40.0) % 2 == 0:
+				Input.action_press("jump")
+			else:
+				Input.action_release("jump")
+			await tick()
+		_stick(Vector2.ZERO)
+		Input.action_release("jump")
+		ok("Ziel erreichbar", finished(), p.global_position)
+	ok("reagierender Spieler gewinnt" if clever else "sturer Spieler gewinnt nicht", (over[0] == 1) == clever, "")
+
+
+## Sucht Bremsen: misst die Bildzeit, während je ein Teil des Levels unsichtbar ist.
+func bremse() -> void:
+	p.become(DiveForm.new(p))
+	p.invincible = 999.0
+	p.place(Vector3(0, 20, -42))
+	level.camera.snap()
+	await t._wait(1.0)
+	var parts := {"nichts": []}
+	for c in level.get_children():
+		if c is Node3D and not (c is Player or c is Camera3D):
+			var s := c.get_script() as Script
+			var kind: String = s.get_global_name() if s and s.get_global_name() else (s.resource_path.get_file() + ":" + str(s.get_instance_id() % 1000) if s else c.get_class())
+			if not parts.has(kind):
+				parts[kind] = []
+			parts[kind].append(c)
+	for kind: String in parts:
+		for n: Node3D in parts[kind]:
+			n.visible = false
+		var from := Time.get_ticks_usec()
+		var n := 0
+		while n < 40 and Time.get_ticks_usec() - from < 1500000:
+			await get_tree().process_frame
+			n += 1
+		print("BREMSE ohne %-22s %3d Stück  %.1f ms, Zeichenaufrufe %d, Physik %.1f ms" % [kind, (parts[kind] as Array).size(), (Time.get_ticks_usec() - from) / 1000.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
+		for n2: Node3D in parts[kind]:
+			n2.visible = true
+	ok("gemessen", true, "")

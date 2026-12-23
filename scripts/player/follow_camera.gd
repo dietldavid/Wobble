@@ -47,7 +47,42 @@ func _unhandled_input(event: InputEvent) -> void:
 		_idle = 0.0
 
 
+var stage := Callable() ## Regie: liefert für Ritte und Szenen ein Transform3D, solange sie gilt
+var _zone: ViewZone
+var _staged := false
+var _mix := 1.0
+var _from := Transform3D.IDENTITY
+var _from_fov := 0.0
+
+
+## Weicher Übergang zwischen zwei Ansichten.
 func _process(delta: float) -> void:
+	var before := global_transform
+	var before_fov := fov
+	var zone := ViewZone.at(target.global_position)
+	if zone != _zone or stage.is_valid() != _staged:
+		if zone == null and not stage.is_valid(): # hinter Klecks weiter, in Schwimmrichtung
+			var v := target.velocity
+			if Vector2(v.x, v.z).length() > 1.5:
+				yaw = atan2(-v.x, -v.z)
+			pitch = Tuning.CAM_PITCH
+			snap()
+		if zone:
+			zone.forget()
+		_zone = zone
+		_staged = stage.is_valid()
+		_from = before
+		_from_fov = before_fov
+		_mix = 0.0
+	_view(delta)
+	if _mix < 1.0:
+		_mix = minf(_mix + minf(delta, 0.05) / Tuning.CAM_BLEND, 1.0)
+		var k := smoothstep(0.0, 1.0, _mix)
+		global_transform = _from.interpolate_with(global_transform, k)
+		fov = lerpf(_from_fov, fov, k)
+
+
+func _view(delta: float) -> void:
 	delta = delta / Engine.time_scale if Engine.time_scale > 0.0 else delta
 	delta = minf(delta, 0.05)
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
@@ -55,6 +90,17 @@ func _process(delta: float) -> void:
 	yaw -= look.x * absf(look.x) * Tuning.CAM_STICK * sensitivity * slow * delta
 	pitch -= look.y * absf(look.y) * Tuning.CAM_STICK * 0.7 * sensitivity * slow * (-1.0 if invert_y else 1.0) * delta
 	pitch = clampf(pitch, pitch_range.x, pitch_range.y)
+	if _staged or _zone and not _party:
+		if _staged:
+			global_transform = stage.call(delta)
+			fov = 60.0
+		else:
+			yaw = _zone.yaw(target.global_position)
+			global_transform = _zone.frame(target, delta)
+			fov = _zone.wide
+			target.camera_yaw = yaw
+		_shake(delta)
+		return
 	if target.form and not _party and target.form.camera(self, delta):
 		target.camera_yaw = yaw
 		_shake(delta)

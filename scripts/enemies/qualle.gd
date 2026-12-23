@@ -72,6 +72,11 @@ func _behave(delta: float, player: Player) -> void:
 				_switch(State.DRIFT, 0.8)
 	skin.set_instance_shader_parameter("glow", glow)
 	global_position += _v * delta
+	var zone := ViewZone.at(global_position)
+	if zone:
+		global_position = global_position.lerp(zone.hold(global_position), 1.0 - exp(-5.0 * delta))
+	if state == State.STUNNED and _v.length() > 6.0 and _knock():
+		return
 	if pool:
 		global_position.y = minf(global_position.y, pool.global_position.y - 1.6)
 	global_position.y = maxf(global_position.y, island.height(global_position) + 1.0)
@@ -83,13 +88,31 @@ func _behave(delta: float, player: Player) -> void:
 				return
 
 
+## Angestoßene Qualle trifft eine andere: beide platzen, eine starke steckt es einmal weg.
+func _knock() -> bool:
+	for o: Node in get_tree().get_nodes_in_group("enemy"):
+		var q := o as Qualle
+		if q == null or q == self or q.is_queued_for_deletion() or q.global_position.distance_to(global_position) > 2.1:
+			continue
+		Juice.freeze(0.06)
+		Juice.add_shake(0.2)
+		if q.strong:
+			q.strong = false
+			q.pulsed(global_position, 0.6)
+		else:
+			q.pop()
+		pop()
+		return true
+	return false
+
+
 func _switch(next: State, time: float) -> void:
 	state = next
 	_time = time
 
 
 func pulsed(from: Vector3, strength: float) -> void:
-	_v = (global_position - from).normalized() * (6.0 + 13.0 * strength)
+	_v = (global_position - from).normalized() * (6.0 + 13.0 * strength) * (0.65 if strong else 1.0)
 	_switch(State.STUNNED, 2.2)
 	Brawl.done(self)
 	Sfx.at("bubble", global_position, 0.7, -4.0)

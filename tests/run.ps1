@@ -8,9 +8,9 @@ $godot = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine*
 $logs = Join-Path $root 'build\testlogs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 $logic = 'bewegung', 'wellensprung', 'mensch-1', 'mensch-2', 'mensch-3', 'mensch-4', 'route', 'gegner', 'fehler', 'zufall-1', 'zufall-2', 'zufall-3', 'kamera', 'anzeige', 'level1', 'level2', 'level3', 'boss', 'arten', 'bausteine', 'spielstand', 'musik', 'menues', 'verstecke-1', 'verstecke-2', 'verstecke-3'
-$rooms = 'raum_kugel-fahrt', 'raum_kugel-kugel', 'raum_glocke-tauchen', 'raum_lasso-schwung', 'raum_lasso-wirbeln', 'raum_lasso-klettern', 'raum_wind-fliegen', 'raum_wind-boe', 'raum_lampe-mine', 'raum_sahne-sahne', 'raum_sahne-bauen', 'raum_arena-regeln', 'raum_arena-stur-0-0', 'raum_arena-stur-1-0', 'raum_arena-stur-2-0', 'raum_arena-klug-0-0', 'raum_arena-klug-1-0', 'raum_arena-klug-2-0', 'raum_arena-klug-2-1'
-$visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1-0', 'ansicht-1-1', 'ansicht-2-0', 'ansicht-2-1', 'ansicht-3-0', 'ansicht-3-1', 'ansicht-4', 'ansicht-5', 'ansicht-6', 'ansicht-7', 'spielplatz-views', 'raum_kugel-views', 'raum_glocke-views', 'raum_lasso-views', 'raum_wind-views', 'raum_lampe-views', 'raum_sahne-views', 'raum_arena-views'   # brauchen ein Fenster
-if (-not $Groups) { $Groups = @('lint', 'klang') + $logic + $rooms + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5', 'raum_kugel-tempo', 'raum_glocke-tempo', 'raum_lasso-tempo', 'raum_wind-tempo', 'raum_lampe-tempo', 'raum_sahne-tempo', 'raum_arena-tempo') }
+$rooms = 'raum_kugel-fahrt', 'raum_kugel-kugel', 'raum_glocke-tauchen', 'raum_lasso-schwung', 'raum_lasso-wirbeln', 'raum_lasso-klettern', 'raum_wind-fliegen', 'raum_wind-boe', 'raum_lampe-mine', 'raum_sahne-sahne', 'raum_sahne-bauen', 'raum_arena-regeln', 'raum_arena-stur-0-0', 'raum_arena-stur-1-0', 'raum_arena-stur-2-0', 'raum_arena-klug-0-0', 'raum_arena-klug-1-0', 'raum_arena-klug-2-0', 'raum_arena-klug-2-1', 'raum_becken-oben', 'raum_becken-riff', 'raum_becken-haus', 'raum_becken-keller', 'raum_becken-krawall', 'raum_becken-wal', 'raum_becken-blubber-0-0', 'raum_becken-blubber-1-0', 'raum_becken-blubber-2-1', 'raum_becken-dumm-1-0'
+$visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1-0', 'ansicht-1-1', 'ansicht-2-0', 'ansicht-2-1', 'ansicht-3-0', 'ansicht-3-1', 'ansicht-4', 'ansicht-5', 'ansicht-6', 'ansicht-7', 'spielplatz-views', 'raum_kugel-views', 'raum_glocke-views', 'raum_lasso-views', 'raum_wind-views', 'raum_lampe-views', 'raum_sahne-views', 'raum_arena-views', 'raum_becken-views'   # brauchen ein Fenster
+if (-not $Groups) { $Groups = @('lint', 'klang') + $logic + $rooms + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5', 'raum_kugel-tempo', 'raum_glocke-tempo', 'raum_lasso-tempo', 'raum_wind-tempo', 'raum_lampe-tempo', 'raum_sahne-tempo', 'raum_arena-tempo', 'raum_becken-tempo') }
 
 function Test-Window($n) { ($visual -contains $n) -or ($n -like '*-views') -or ($n -like '*-bild') }
 
@@ -18,8 +18,8 @@ function Start-Group($name) {
     $a = @('--path', "`"$root`"", '--log-file', "`"$logs\$name.godot.log`"")
     if ($name -in 'lint', 'klang') { $a += '--headless', '--script', "tests/$name.gd" }
     elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*' -or $name -like '*-tempo') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
-    elseif ($name -like 'ansicht-*' -or $name -like '*-views' -or $name -like '*-bild') { $a += '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
-    elseif ($visual -contains $name) { $a += '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
+    elseif ($name -like 'ansicht-*' -or $name -like '*-views' -or $name -like '*-bild') { $a += '--disable-vsync', '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
+    elseif ($visual -contains $name) { $a += '--disable-vsync', '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     else { $a += '--headless', '--fixed-fps', $(if ($name -eq 'anzeige') { '100' } else { '120' }), '--', '--test', "--group=$name" }
     $p = Start-Process $godot.FullName $a -PassThru -NoNewWindow -RedirectStandardOutput "$logs\$name.txt" -RedirectStandardError "$logs\$name.err.txt"
     $null = $p.Handle

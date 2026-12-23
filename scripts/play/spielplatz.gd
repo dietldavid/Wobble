@@ -10,6 +10,7 @@ const ROOMS := [
 	["raum_wind", "Windbeutel", Color(0.95, 0.75, 0.5)],
 	["raum_lampe", "Knisterlampe", Color(0.6, 0.35, 1.0)],
 	["raum_sahne", "Spritzbeutel", Color(0.6, 0.9, 1.0)],
+	["raum_becken", "Puddingbecken neu", Color(1.0, 0.8, 0.25)],
 ]
 
 var doors: Array[Backstube.Door] = []
@@ -24,6 +25,7 @@ static func make_room(id: String) -> Level:
 		"raum_lampe": return RoomLamp.new()
 		"raum_sahne": return RoomCream.new()
 		"raum_arena": return RoomArena.new()
+		"raum_becken": return RoomBecken.new()
 	push_error("Unbekannter Raum: " + id)
 	return Spielplatz.new()
 
@@ -32,7 +34,7 @@ func _init() -> void:
 	look_name = "backstube"
 	song = "hub"
 	title = "Spielplatz"
-	subtitle = "Sechs Verwandlungen und eine Arena zum Ausprobieren"
+	subtitle = "Verwandlungen, Arena und das neue Puddingbecken"
 	spawn = Vector3(0, 0.8, 8)
 
 

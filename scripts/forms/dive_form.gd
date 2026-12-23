@@ -17,6 +17,10 @@ var _dash_dir := Vector3.FORWARD
 var _nose := Vector3.FORWARD
 var _bell: MeshInstance3D
 var _trail: CPUParticles3D
+var held := false ## ein Ritt oder eine Szene führt Klecks
+var _zone: ViewZone
+var _kept := Vector3.ZERO ## Richtung von vor dem Kamerawechsel, gilt bis man loslässt
+var _kept_input := Vector2.ZERO
 
 
 func enter() -> void:
@@ -44,10 +48,14 @@ func reset() -> void:
 	bubble = null
 	_dash = 0.0
 	_ride = 0.0
+	_kept_input = Vector2.ZERO
 	p.visual.basis = Basis.IDENTITY
 
 
 func drive(delta: float) -> bool:
+	if held:
+		_trail.emitting = true
+		return true
 	_wait -= delta
 	_pulse_wait -= delta
 	_since += delta
@@ -91,8 +99,19 @@ func _swim(pool: Water, delta: float) -> void:
 	var input := Vector2.ZERO if p.frozen else Input.get_vector("left", "right", "forward", "back")
 	var look := Basis(Vector3.UP, p.camera_yaw) * Basis(Vector3.RIGHT, clampf(pitch + 0.28, -1.1, 1.1))
 	var wish := look * Vector3(input.x, 0, input.y)
+	var zone := ViewZone.at(p.global_position)
+	if zone != _zone:
+		_zone = zone
+		_kept_input = input
+		_kept = zone.flatten(p.wish) if zone else p.wish
+	if zone:
+		wish = zone.steer(input, p.global_position)
+	if _kept_input.length() > 0.3 and input.length() > 0.3 and input.normalized().dot(_kept_input.normalized()) > 0.85 and _kept.length() > 0.3:
+		wish = _kept
+	else:
+		_kept_input = Vector2.ZERO
 	p.wish = wish
-	if Input.is_action_pressed("jump") and not p.frozen:
+	if Input.is_action_pressed("jump") and not p.frozen and not (zone and zone.kind != ViewZone.Kind.SIDE):
 		wish.y += Tuning.DIVE_RISE / Tuning.DIVE_SPEED
 	var v := p.velocity
 	p.grounded = false
@@ -119,9 +138,13 @@ func _swim(pool: Water, delta: float) -> void:
 			v.y = lerpf(v.y, sin(Waves.time * 1.6) * 0.35, 1.0 - exp(-2.0 * delta))
 	p.surfing = _ride > 0.0
 	for c: DiveThings.Current in get_tree().get_nodes_in_group("current"):
-		v += c.push(p.global_position + Vector3.UP * 0.8) * delta
+		v += c.push(p.global_position + Vector3.UP * 0.8, v) * delta
+	if zone:
+		v = zone.flatten(v)
 	p.velocity = v
 	p.move_and_slide()
+	if zone:
+		p.global_position = p.global_position.lerp(zone.hold(p.global_position), 1.0 - exp(-7.0 * delta))
 	for w in Walkable.all: # weicher Grund
 		if w.edge_distance(p.global_position) > 0.0:
 			var h := w.height(p.global_position)
@@ -142,10 +165,11 @@ func _swim(pool: Water, delta: float) -> void:
 
 func _leap() -> void:
 	var v := p.velocity
+	var power := Tuning.DIVE_RIDE_LEAP if _ride > 0.0 else Tuning.DIVE_LEAP
 	_leave_water()
 	_out = 0.35
 	p.global_position.y += 0.3
-	p.velocity = Vector3(v.x, Tuning.DIVE_LEAP, v.z)
+	p.velocity = Vector3(v.x, power, v.z)
 	p._can_cut = true
 	p._hover = Tuning.HOVER_TIME
 	p.visual.jumped(true)

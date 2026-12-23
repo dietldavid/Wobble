@@ -7,8 +7,8 @@ static var all: Array[Water] = []
 
 var size := Vector3(40, 20, 40) ## Breite, Tiefe, Länge
 var tone := Color(1.0, 0.86, 0.35)
-var _under := false
-var _saved := {}
+static var _under := false
+static var _saved := {}
 
 
 func _init(area: Vector3) -> void:
@@ -16,6 +16,8 @@ func _init(area: Vector3) -> void:
 
 
 func _enter_tree() -> void:
+	if all.is_empty():
+		_under = false
 	all.append(self)
 
 
@@ -65,9 +67,9 @@ static func here(pos: Vector3, margin := 0.0) -> Water:
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var look := get_tree().get_first_node_in_group("world_look") as WorldLook
-	if cam == null or look == null:
+	if cam == null or look == null or all[0] != self:
 		return
-	var under := depth(cam.global_position) > 0.0
+	var under := here(cam.global_position) != null
 	if under == _under:
 		return
 	_under = under

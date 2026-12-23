@@ -272,3 +272,11 @@ aufwendigsten Stelle jedes Levels.
 - `build/Wobble.exe` neu gebaut ist und startet,
 - `README.md` den neuen Stand beschreibt.
 
+
+---
+
+# Nachtrag: Urteil zum Spielplatz (23.12.2026)
+
+- Die neuen Fähigkeiten sind cool. Ob sie Spaß machen, hängt ganz davon ab, wie sie in den Leveln
+  eingesetzt werden. Das Leveldesign muss durchdacht sein, sonst funktioniert es nicht.
+- Andere Kameraperspektiven sind im ganzen Spiel erlaubt, wenn sie zur Stelle passen.

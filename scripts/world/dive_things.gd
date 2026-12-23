@@ -89,9 +89,11 @@ class Current extends Node3D:
 		fizz.preprocess = 1.0
 		add_child(fizz)
 
-	func push(pos: Vector3) -> Vector3:
+	var most := 24.0 ## schneller treibt sie niemanden an
+
+	func push(pos: Vector3, v := Vector3.ZERO) -> Vector3:
 		var d := (pos - global_position).abs()
-		if d.x > area.x / 2 or d.y > area.y / 2 or d.z > area.z / 2:
+		if d.x > area.x / 2 or d.y > area.y / 2 or d.z > area.z / 2 or v.dot(force.normalized()) > most:
 			return Vector3.ZERO
 		return force
 
@@ -134,6 +136,7 @@ class Fish extends Node3D:
 	var _v := PackedVector3Array()
 	var _scare := 0.0
 	var _from := Vector3.ZERO
+	var shell := 0.0 ## > 0: dichte Kugelschale um die Mitte
 
 	func _ready() -> void:
 		add_to_group("pulse")
@@ -172,7 +175,9 @@ class Fish extends Node3D:
 		var hub := Vector3(sin(t) * 3.0, sin(t * 0.7), cos(t) * 3.0)
 		for i in N:
 			var pull := (hub - _at[i]) * 0.9
-			var swirl := Vector3.UP.cross(_at[i] - hub).normalized() * 2.4
+			if shell > 0.0:
+				pull = (_at[i].normalized() * shell - _at[i]) * 4.0
+			var swirl := Vector3.UP.cross(_at[i] - (Vector3.ZERO if shell > 0.0 else hub)).normalized() * 2.4
 			var away := Vector3.ZERO
 			if _scare > 1.4:
 				away = (_at[i] - _from).normalized() * 30.0
