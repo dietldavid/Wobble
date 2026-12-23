@@ -19,6 +19,10 @@ func _ready() -> void:
 	else:
 		Game.load_save()
 	if test and ResourceLoader.exists("res://tests/autotest.gd"):
-		add_child((load("res://tests/autotest.gd") as GDScript).new())
+		var tests := load("res://tests/autotest.gd") as GDScript
+		if tests == null or not tests.can_instantiate():
+			get_tree().quit(2) # Skriptfehler: nicht bis zum Zeitlimit warten
+			return
+		add_child(tests.new())
 	else:
 		Game.goto(first)

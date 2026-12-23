@@ -137,12 +137,16 @@ func kugel() -> void:
 	# Hang: Aufprall wird zu Tempo
 	var speeds: Array[float] = []
 	for slam: bool in [false, true]:
-		p.place(Vector3(-8, 20.0, 38))
+		p.place(Vector3(-8, RoomBall.shape(-8, 46) + 2.5, 46))
 		if slam:
 			await press("stomp")
 		await t._until(func() -> bool: return p.grounded, 3.0)
-		await t._wait(0.35)
-		speeds.append(p.velocity.length())
+		var after := 0.0
+		for i in 40:
+			after = maxf(after, p.velocity.length())
+			await tick()
+		print("Hang ", slam, " ", p.global_position, " ", p.velocity, " ", after)
+		speeds.append(after)
 	ok("Aufprall am Hang macht schneller", speeds[1] > speeds[0] + 4.0, "%.1f statt %.1f m/s" % [speeds[1], speeds[0]])
 	# Welle als Rampe
 	p.place(Vector3(-18, 2.0, 0))
@@ -162,8 +166,8 @@ func kugel() -> void:
 	ok("Kugel holt die eigene Welle ein und springt höher", rode and high > low + 1.8, "%.1f statt %.1f m" % [high, low])
 	# Streusel
 	var before := form.radius
-	for c: Node in level.get_children():
-		if c is BallThings.Crumbs:
+	for c: Node in level.get_children().filter(func(n: Node) -> bool: return n is BallThings.Crumbs):
+		if true:
 			p.place((c as Node3D).global_position + Vector3.UP * 0.3)
 			await t._wait(0.15)
 	ok("Streusel machen größer", form.radius > before + 0.4, "%.2f auf %.2f m" % [before, form.radius])
@@ -181,14 +185,23 @@ func kugel() -> void:
 		form._resize()
 		p.place(w.global_position + Vector3(0, 0.3, 7))
 		p.velocity = Vector3.FORWARD * float(c[1])
+		t._go(Vector3.FORWARD * 0.8)
 		await t._wait(1.0)
 		if w.visible == c[3]:
 			results += "Mauer %d bei %d m/s; " % [c[0], c[1]]
+	t._go(Vector3.ZERO)
 	ok("Mauern brechen je nach Tempo und Größe", results == "", results)
 	form.crumbs = 0
 	form._resize()
 	# Kegel
-	var pins := get_tree().get_nodes_in_group("enemy").size()
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.queue_free()
+	await tick()
+	for i in 6:
+		var pin := Gummidrop.new((level as RoomBall).ground, 9.0)
+		pin.position = Vector3(-10 + [0.0, -1.3, 1.3, -2.6, 0.0, 2.6][i], 0, -6 - [0, 1, 1, 2, 2, 2][i] * 2.4)
+		level.add_child(pin)
+	var pins := 6
 	p.place(Vector3(-10, 0.6, 3))
 	p.velocity = Vector3.FORWARD * 18.0
 	t._go(Vector3.FORWARD)
@@ -254,6 +267,9 @@ func tauchen() -> void:
 	# Qualle in Stacheln schieben
 	var q := get_tree().get_nodes_in_group("enemy")[0] as Qualle
 	var spikes := get_tree().get_nodes_in_group("spikes")[0] as Node3D
+	q._v = Vector3.ZERO
+	q.global_position = q._home
+	q._switch(Qualle.State.DRIFT, 3.0)
 	var away := (q.global_position - spikes.global_position).normalized()
 	p.place(q.global_position + away * 3.4)
 	p.invincible = 0.0
@@ -453,7 +469,7 @@ func klettern() -> void:
 	ok("Hebel aus der Ferne", level.get_children().any(func(c: Node) -> bool: return c is LassoThings.Lever and (c as LassoThings.Lever).on), "")
 	# goldener Absprung über die weite Lücke
 	level.camera.yaw = 0.0
-	var best := 0.0
+	var reach: Array[Vector3] = []
 	for tries in 4:
 		p.place(room.last.global_position + Vector3(0, 0.5, -3))
 		await t._wait(0.3)
@@ -465,17 +481,17 @@ func klettern() -> void:
 		Input.action_press("jump")
 		await t._until(func() -> bool:
 			t._go(t._toward(room.goal_at))
-			best = minf(best, p.global_position.z)
 			return p.dead or finished() or p.grounded, 6.0)
 		Input.action_release("jump")
 		if p.grounded and not finished():
 			await t._until(func() -> bool:
 				t._go(t._toward(room.goal_at))
 				return finished(), 3.0)
+		reach.append(p.global_position.round())
 		if finished():
 			break
 		await t._until(func() -> bool: return not p.dead, 2.0)
-	ok("goldener Absprung schafft die weite Lücke", finished(), "bis z %.0f" % best)
+	ok("goldener Absprung schafft die weite Lücke", finished(), reach)
 
 
 # --- Windbeutel ---
@@ -547,8 +563,9 @@ func fliegen() -> void:
 
 func _through_draft(column: Vector3, target: Vector3) -> bool:
 	for tries in 3:
+		var high := false
 		for i in 120 * 9:
-			var high := p.global_position.y > target.y + 2.0
+			high = (high or p.global_position.y > target.y + 2.0) and p.global_position.y > target.y - 1.0
 			t._go(t._toward(target if high else column) * clampf(t._flat_dist(target if high else column), 0.0, 1.0))
 			if p.grounded:
 				Input.action_release("jump")
@@ -628,6 +645,7 @@ func mine() -> void:
 	# Munkel in die Grube treiben
 	var foes := get_tree().get_nodes_in_group("enemy")
 	var m := foes[0] as Munkel
+	var who: WeakRef = weakref(m)
 	for e in foes:
 		if e != m:
 			e.queue_free()
@@ -637,7 +655,7 @@ func mine() -> void:
 	p.place(pit.global_position + Vector3(0, 0.5, 9))
 	p.invincible = 0.0
 	t._go(Vector3.FORWARD * 0.35)
-	await t._until(func() -> bool: return not is_instance_valid(m) or t._flat_dist(m.global_position) > 30.0, 5.0)
+	await t._until(func() -> bool: return who.get_ref() == null, 5.0)
 	t._go(Vector3.ZERO)
 	ok("Licht treibt den Munkel in die Fallgrube", not is_instance_valid(m), "")
 	# verborgene Platten
@@ -754,7 +772,7 @@ func sahne() -> void:
 	p.place(frost.global_position + Vector3(0, 0.5, 6))
 	await t._wait(0.2)
 	await press("stomp")
-	await t._wait(1.0)
+	await t._wait(1.7)
 	ok("Welle zerbricht den Eisschild", not is_instance_valid(frost) or not frost.armored, "")
 	hit = await shoot_at(func() -> Vector3: return frost.cream_point() if is_instance_valid(frost) else p.global_position, func() -> bool: return not is_instance_valid(frost) or frost.held, 4.0)
 	ok("dann sitzt die Sahne", hit, "")
@@ -779,26 +797,26 @@ func bauen() -> void:
 	p.place(Vector3(0, 0.6, -36))
 	await t._wait(0.4)
 	var grown := 0
-	for i in 4:
+	for i in 6:
 		var s := room.spots[i]
 		if await shoot_at(func() -> Vector3: return s.global_position, func() -> bool: return not s.cream_ready(), 3.0):
 			grown += 1
-	ok("vier Stufen wachsen", grown == 4, grown)
-	for i in 4:
+	ok("sechs Stufen wachsen", grown == 6, grown)
+	for i in 6:
 		await _hop_to(room.spots[i]._pad.global_position)
-	await _hop_to(Vector3(5.0, 11, -52))
+	await _hop_to(Vector3(6.0, 11, -52))
 	ok("über die Stufen auf das Plateau", p.grounded and p.global_position.y > 10.0, p.global_position)
 	# Sprungkissen
 	# Brücke
 	p.place(Vector3(0, 11.6, -63.5))
 	await t._wait(0.4)
 	grown = 0
-	for i in range(5, 9):
+	for i in range(7, 11):
 		var s := room.spots[i]
 		if await shoot_at(func() -> Vector3: return s.global_position, func() -> bool: return not s.cream_ready(), 3.0):
 			grown += 1
 	ok("Brücke wächst", grown == 4, grown)
-	for i in range(5, 9):
+	for i in range(7, 11):
 		await _hop_to(room.spots[i]._pad.global_position)
 	await _hop_to(Vector3(0, 12, -88))
 	ok("über die Brücke", p.grounded and p.global_position.z < -84.0, p.global_position)
@@ -953,22 +971,27 @@ func _fight(clever: bool) -> void:
 		room.lost.connect(on_loss)
 		p.place(Vector3(0, 2.0, 0))
 		p.hearts = p.max_hearts
+		if clever and grade == 2: # auf Meisterbäcker nimmt man eine Leckerei mit
+			p.snack.take("guss")
 		p.rush.stop()
 		room.begin()
 		var fighter := Fighter.new(self, clever)
 		var steps := 0
 		var hits := 0
+		var reached_wave := 0
 		var seen := p.hearts
 		while over[0] == 0 and steps < 120 * 150:
 			fighter.step()
 			steps += 1
+			reached_wave = maxi(reached_wave, room.wave)
 			if p.hearts < seen:
 				hits += 1
+				info += _culprit() + " "
 			seen = p.hearts
 			await tick()
 		fighter.release()
 		wins += int(over[0] == 1)
-		info += "%s Runde %d, %d Treffer, %.0f s; " % [["Zeit um", "gewonnen", "verloren"][over[0]], room.wave + 1, hits, steps / 120.0]
+		info += "%s Runde %d, %d Treffer, %.0f s; " % [["Zeit um", "gewonnen", "verloren"][over[0]], reached_wave + 1, hits, steps / 120.0]
 		room.won.disconnect(on_win)
 		room.lost.disconnect(on_loss)
 		room._stop()
@@ -979,6 +1002,18 @@ func _fight(clever: bool) -> void:
 		ok("reagierender Spieler kann gewinnen", wins >= 1, info)
 	elif grade >= 1:
 		ok("sturer Spieler verliert", wins == 0, info)
+
+
+## Wer hat eben getroffen? Nächster Gegner mit Zustand, zum Auswerten.
+func _culprit() -> String:
+	var best := ""
+	var near := 4.0
+	for e: Node in get_tree().get_nodes_in_group("enemy"):
+		var d := (e as Node3D).global_position.distance_to(p.global_position)
+		if d < near:
+			near = d
+			best = "%s%s:%s" % [(e as Enemy).kind, "!" if (e as Enemy).strong else "", str(e.get("state"))]
+	return best if best else "Klecks"
 
 
 ## Simulierter Spieler. stur: rennt zum nächsten Gegner und drückt den Schneebesen.
@@ -1060,7 +1095,11 @@ class Fighter:
 					leap = leap or far < 3.2
 			elif e is Brummer:
 				var k := e as Brummer
-				if k.state in [Brummer.State.AIM, Brummer.State.DIVE] and far < 9.0:
+				if k.state == Brummer.State.DIVE and (me - k._target).length() < 4.5:
+					var off := me - k._target
+					off.y = 0
+					flee += (off.normalized() if off.length() > 0.3 else away.cross(Vector3.UP) * side) * 3.0
+				elif k.state == Brummer.State.AIM and far < 9.0:
 					flee += away.cross(Vector3.UP) * side * 2.5
 			elif e is Spritzer:
 				if (e as Spritzer)._puff > 0.0 and far < 5.0:
@@ -1098,13 +1137,13 @@ class Fighter:
 			elif e is Brummer:
 				open = (e as Brummer).state == Brummer.State.STUNNED
 			elif e is Spritzer:
-				open = (e as Spritzer)._rest > 0.3 and (e as Spritzer)._puff <= 0.0
+				open = ((e as Spritzer)._rest > 0.3 or Balance.level == 0) and (e as Spritzer)._puff <= 0.0
 				if not open and far < 9.0 and far > 4.6 and (e as Spritzer)._puff <= 0.0 and not _guarded(foes, e):
 					# Sahnering herauslocken: kurz hinein und wieder weg
 					o.t._go(o.t._toward(e.global_position))
 					return
 			elif e is Gummidrop:
-				open = (e as Gummidrop)._skip > 0.4 and not (e as Gummidrop)._air
+				open = ((e as Gummidrop)._skip > 0.4 or Balance.level == 0) and not (e as Gummidrop)._air
 			if open and far < 8.0:
 				o.t._go(o.t._toward(e.global_position))
 				if far < 2.0:

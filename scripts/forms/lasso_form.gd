@@ -27,6 +27,7 @@ var _thread: MeshInstance3D
 var _mat: ShaderMaterial
 var _mark: MeshInstance3D
 var _flash := 0.0
+var _loose := 0.0 ## kurz nach dem Absprung zählt Gegenlenken noch nicht
 
 
 func enter() -> void:
@@ -88,7 +89,9 @@ func _let_go() -> void:
 
 
 func air_grip() -> float:
-	return 0.22 if flung else 1.0
+	if not flung:
+		return 1.0
+	return 0.9 if _loose <= 0.0 and p.wish.dot(Vector3(p.velocity.x, 0, p.velocity.z).normalized()) < -0.5 else 0.22 # gegenlenken bremst, sonst bleibt der Schwung
 
 
 func speed() -> float:
@@ -101,6 +104,7 @@ func hand() -> Vector3:
 
 func drive(delta: float) -> bool:
 	_wait -= delta
+	_loose -= delta
 	gold = maxf(gold - delta, 0.0)
 	if p.grounded:
 		flung = false
@@ -130,6 +134,8 @@ func _find() -> Node3D:
 	var flat := Vector3(ahead.x, 0, ahead.z).normalized()
 	if p.wish.length() > 0.3:
 		flat = p.wish.normalized()
+	var fly := Vector3(p.velocity.x, 0, p.velocity.z)
+	fly = fly.normalized() if not p.grounded and fly.length() > 5.0 else flat
 	var best: Node3D = null
 	var best_score := INF
 	for n: Node3D in get_tree().get_nodes_in_group("lasso"):
@@ -144,7 +150,7 @@ func _find() -> Node3D:
 			continue
 		if kind == "enemy" and far < 2.6: # ganz nah schlägt der Schneebesen
 			continue
-		var side := Vector3(d.x, 0, d.z).normalized().dot(flat)
+		var side := maxf(Vector3(d.x, 0, d.z).normalized().dot(flat), Vector3(d.x, 0, d.z).normalized().dot(fly))
 		if side < 0.25 and Vector2(d.x, d.z).length() > 1.5:
 			continue
 		var score := far * 0.5 + (1.0 - side) * 14.0 + (0.0 if kind == "hook" else 1.0)
@@ -291,6 +297,7 @@ func _fling(v: Vector3) -> void:
 	p._buffer = 0.0
 	p._hover = Tuning.HOVER_TIME
 	p._air_speed = clampf(Vector2(v.x, v.z).length(), Tuning.RUN_SPEED, 24.0)
+	_loose = 0.4
 	flung = true
 
 

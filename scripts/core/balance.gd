@@ -9,7 +9,7 @@ const NAMES: Array[String] = ["Gemütlich", "Normal", "Meisterbäcker"]
 ## Je Schwierigkeitsgrad ein Wert: [Gemütlich, Normal, Meisterbäcker]
 const TABLE := {
 	"hearts": [3, 3, 2],
-	"attackers": [99, 2, 3], ## so viele Gegner greifen höchstens gleichzeitig an
+	"attackers": [2, 2, 3], ## so viele Gegner greifen höchstens gleichzeitig an
 	"pause": [1.0, 0.72, 0.5], ## Faktor auf die Zeit zwischen zwei Angriffen
 	"warn": [1.0, 0.85, 0.7], ## Faktor auf die Dauer der Ankündigung
 	"speed": [1.0, 1.15, 1.3],

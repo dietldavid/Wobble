@@ -117,7 +117,7 @@ class Gust extends Node3D:
 				foe.blown(out.normalized(), 9.0)
 		for n: Node3D in get_tree().get_nodes_in_group("windy"):
 			if not _hit.has(n):
-				if n.wind(global_position, radius() + 1.0, 0.5):
+				if n.wind(global_position, radius() + 1.0, 0.8):
 					_hit[n] = true
 
 	func _process(_delta: float) -> void:

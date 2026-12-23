@@ -100,7 +100,7 @@ func lift(delta: float) -> bool:
 		_lifted = true
 		return true
 	_lifted = false
-	if held and v < 2.0 and air > 0.0:
+	if held and (v < 2.0 or fill > 0.02) and air > 0.0:
 		if fill <= 0.02:
 			Sfx.play("puff", 0.9, -8.0)
 		fill = move_toward(fill, 1.0, delta / Tuning.PUFF_FILL_TIME)

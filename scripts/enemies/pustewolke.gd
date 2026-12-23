@@ -61,8 +61,7 @@ func _behave(delta: float, player: Player) -> void:
 			var ahead := body.global_basis.z
 			var side := flat - ahead * flat.dot(ahead)
 			if flat.dot(ahead) > 0.0 and flat.length() < 13.0 and side.length() < 2.0 and absf(to.y) < 3.0:
-				var force := 60.0 if player.grounded else 42.0
-				player.velocity += ahead * force * float(Balance.of("speed")) * delta
+				player.gust = ahead * 11.5 * float(Balance.of("speed"))
 			for e: Node3D in get_tree().get_nodes_in_group("enemy"): # trifft auch die eigenen Leute
 				var d := e.global_position - global_position
 				if e != self and d.length() < 9.0 and d.normalized().dot(ahead) > 0.92:

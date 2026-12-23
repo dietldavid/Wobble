@@ -38,6 +38,7 @@ var over_ground := false
 var can_wave_jump := false
 var frozen := false ## keine Eingaben, z. B. in kurzen Szenen
 var sliding := false
+var gust := Vector3.ZERO ## Wind, der Klecks schiebt (m/s); klingt von selbst ab
 var max_hearts := Tuning.HEARTS
 var form: Form ## Verwandlung, null = Klecks pur
 var rush: Rush
@@ -168,6 +169,9 @@ func _move_flat(delta: float) -> void:
 	var slow := surface.speed_factor if surface else 1.0
 	var boost := rush.speed() * (form.speed() if form else 1.0)
 	var target := wish * (Tuning.RUN_SPEED * slow if grounded else _air_speed) * boost
+	if gust != Vector3.ZERO:
+		target += gust
+		gust = gust.move_toward(Vector3.ZERO, 45.0 * delta)
 	var accel := Tuning.GROUND_ACCEL if grounded else Tuning.AIR_ACCEL
 	if stomp == Stomp.FALL:
 		target *= Tuning.STOMP_STEER
@@ -488,6 +492,7 @@ func _come_back() -> void:
 ## Setzt Klecks sofort an eine Stelle (Neustart, Checkpoint).
 func place(pos: Vector3) -> void:
 	dead = false
+	gust = Vector3.ZERO
 	global_position = pos
 	velocity = Vector3.ZERO
 	stomp = Stomp.NONE

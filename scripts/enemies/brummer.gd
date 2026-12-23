@@ -58,7 +58,7 @@ func _behave(delta: float, player: Player) -> void:
 			if _time <= 0.0:
 				body.position.x = 0.0
 				_dives -= 1
-				_target = player.global_position + Vector3.UP * 0.5 + Vector3(player.velocity.x, 0, player.velocity.z) * (0.25 if Balance.level > 0 else 0.0)
+				_target = player.global_position + Vector3.UP * 0.5 + Vector3(player.velocity.x, 0, player.velocity.z) * (0.18 if Balance.level > 0 else 0.0)
 				_switch(State.DIVE, 0.8)
 		State.DIVE:
 			var step := _target - global_position

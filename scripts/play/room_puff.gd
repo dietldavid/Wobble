@@ -36,7 +36,7 @@ func build() -> void:
 	var one := cloud(Vector3(0, 6, -24), 6.0)
 	coins(Vector3(0, 5, -8), Vector3(0, 8, -18), 5)
 	# 2: Aufwind
-	var column := WindThings.Draft.new(3.2, 22.0)
+	var column := WindThings.Draft.new(3.2, 29.0)
 	column.position = Vector3(0, 0, -37)
 	add_child(column)
 	var two := cloud(Vector3(0, 21, -50), 8.0)

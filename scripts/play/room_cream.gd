@@ -57,11 +57,9 @@ func build() -> void:
 	# Steilwand: Stufen spritzen
 	var ledge := island(Vector3(0, 0, -38), 10.0, {"tone": 0})
 	checkpoint(ledge, Vector3(-6, 0, 4))
-	box(Vector3(0, 5.0, -48), Vector3(16, 12, 4), Color(0.95, 0.75, 0.85))
-	spot(Vector3(-3.5, 2.3, -45.9), "step")
-	spot(Vector3(-0.5, 4.1, -45.9), "step")
-	spot(Vector3(2.5, 5.9, -45.9), "step")
-	spot(Vector3(5.5, 7.7, -45.9), "step")
+	box(Vector3(0.5, 5.0, -48), Vector3(23, 12, 4), Color(0.95, 0.75, 0.85))
+	for at: Vector2 in [Vector2(-8.5, 2.2), Vector2(-5.0, 3.8), Vector2(-1.5, 5.4), Vector2(2.0, 7.0), Vector2(5.5, 8.6), Vector2(9.0, 10.0)]:
+		spot(Vector3(at.x, at.y, -45.9), "step")
 	spot(ledge.position + Vector3(-7.0, 0.0, -4.0), "cushion")
 	var plateau := island(Vector3(0, 11.0, -57), 9.0, {"tone": 1, "depth": 5.0})
 	checkpoint(plateau, Vector3(-5, 0, 3))
