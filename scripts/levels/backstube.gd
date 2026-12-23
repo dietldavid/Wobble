@@ -52,16 +52,16 @@ class Door extends Node3D:
 			extra = "noch verschlossen"
 		elif target != "boss" and d.done:
 			extra = "Taler %d/%d  ·  Konditoren %d/5" % [d.coins, d.total, (d.konditoren as Array).size()]
-		_write(sign_text, 84, 4.75, Ui.GOLD if open else Color(0.85, 0.8, 0.85))
+		_write(sign_text, 92, 4.85, Ui.GOLD if open else Color(0.85, 0.8, 0.85))
 		if extra:
 			var small := Label3D.new()
 			small.text = extra
-			_write(small, 46, 4.1, Color.WHITE)
+			_write(small, 66, 4.05, Color.WHITE)
 
 	func _write(l: Label3D, size: int, y: float, color: Color) -> void:
 		l.font = Ui.font()
 		l.font_size = size
-		l.outline_size = int(size / 3.0)
+		l.outline_size = int(size / 4.0)
 		l.outline_modulate = Ui.DARK
 		l.modulate = color
 		l.pixel_size = 0.0075

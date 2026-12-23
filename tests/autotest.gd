@@ -49,7 +49,7 @@ func _run() -> void:
 	await _wait(1.0)
 	var groups := {
 		"formel": _test_formula, "level1": _test_level, "level2": _test_level, "level3": _test_level, "boss": _test_boss,
-		"arten": _test_kinds, "verstecke": _test_secrets, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ansicht": _views, "tempo": _level_fps, "profil": _profile, "rechenzeit": _cpu_profile, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
+		"arten": _test_kinds, "verstecke": _test_secrets, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ansicht": _views, "tempo": _level_fps, "profil": _profile, "rechenzeit": _cpu_profile, "musik": _music_heard, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
 		"mensch": _test_human, "route": _test_route, "gegner": _test_enemies,
 		"fehler": _test_failure, "zufall": _test_random, "anzeige": _test_display, "kamera": _test_camera, "bilder": _shots, "fps": _fps,
 	}
@@ -1378,3 +1378,16 @@ func _slide_views() -> void:
 	for i in 10:
 		await _wait(0.75)
 		await _shot("rutsche_%d" % i)
+
+
+## Kommt im laufenden Spiel wirklich Musik am Ausgang des Musikkanals an?
+func _music_heard() -> void:
+	var bus := AudioServer.get_bus_index("Musik")
+	for id: String in ["hub", "level1", "level2", "level3", "boss"]:
+		await _open(id)
+		var top := -200.0
+		var until := Time.get_ticks_msec() + 2500 # echte Zeit, der Ton läuft nicht mit der Testzeit
+		while Time.get_ticks_msec() < until:
+			await get_tree().process_frame
+			top = maxf(top, AudioServer.get_bus_peak_volume_left_db(bus, 0))
+		_check("Musik klingt in %s" % id, top > -30.0 and top < 0.5, "Spitze %.1f dB" % top)

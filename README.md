@@ -1,21 +1,25 @@
 # Wobble
 
-3D-Plattformer in Godot 4.8: Klecks, ein kleiner Konditor-Roboter, surft auf Wellen, die er selbst in eine Welt aus Gelee stampft.
+3D-Plattformer in Godot 4.8: Klecks, ein kleiner Konditor-Roboter, surft auf Wellen, die er selbst in eine Welt aus Gelee stampft. Ein Zuckersturm hat die Festtagstorte zerlegt – hol die Teile und die Mini-Konditoren zurück.
 
-**Stand:** Schritt 1 von 6 – Spielgefühl auf der Testinsel. Optik, Level, Musik, Menüs und Speichern folgen.
+Welt 1 „Der Geleegarten“: Wackelwiese, Puddingbecken, Sirupfälle und der Kampf gegen Baronesse Baiser.
 
 ## Starten
 
-Projektordner in Godot 4.8 öffnen und F5 drücken, oder im Projektordner: `Godot_v4.8-stable_win64 --path .`
+- **Spielen:** `build\Wobble.exe` doppelklicken.
+- **Im Editor:** Projektordner in Godot 4.8 öffnen und F5 drücken.
+- **Direkt in eine Szene:** `build\Wobble.exe -- --scene=level2` (`title`, `hub`, `level1`, `level2`, `level3`, `boss`, `credits`, `test`)
+
+Der Spielstand wird automatisch gespeichert: `%APPDATA%\Godot\app_userdata\Wobble\spielstand.json`. Datei löschen = von vorn anfangen.
 
 ## Steuerung
 
 | Aktion | Tastatur | Controller |
 |---|---|---|
-| Laufen | WASD | linker Stick |
+| Laufen | WASD oder Pfeiltasten | linker Stick |
 | Springen, halten zum Schweben | Leertaste | A |
 | Stampfen | Shift | X |
-| Schneebesen-Wirbel | linke Maustaste (oder E) | B |
+| Schneebesen-Wirbel | linke Maustaste oder E | B |
 | Kamera | Maus | rechter Stick |
 | Pause | Esc | Start |
 
@@ -25,12 +29,14 @@ Projektordner in Godot 4.8 öffnen und F5 drücken, oder im Projektordner: `Godo
 
 - `scripts/core/tuning.gd` – **alle Spielwerte** (Tempo, Sprunghöhen, Wellen, Zeitfenster, Kamera)
 - `scripts/core/waves.gd` und `shaders/wave.gdshaderinc` – dieselbe Wellenformel für Logik und Bild
-- `scripts/core/` – außerdem Eingaben, Trefferpausen/Vibration, Töne, Mesh-Helfer
-- `scripts/player/` – Bewegung, Animation, Landemarkierung, Kamera
-- `scripts/world/` – Bausteine: Gelee-Insel, Keks, Marshmallow, Taler
-- `scripts/levels/test_island.gd` – die Testinsel
-- `tests/` – automatische Spieltests
+- `scripts/core/` – außerdem Spielstand und Szenenwechsel (`game.gd`), Eingaben, Musik, Töne, Netze und Effekte (`kit.gd`)
+- `scripts/player/`, `scripts/enemies/`, `scripts/world/` – Klecks, Gegner, Bausteine der Welt
+- `scripts/levels/` – `level.gd` ist die Grundlage, darauf bauen Level 1 bis 3, Boss, Backstube, Vorgeschichte, Titelbild und Abspann auf
+- `scripts/ui/` – Anzeige, Pausemenü, Optionen
+- `models/`, `audio/` – vorberechnete Figuren und Musik, erzeugt von `tools/bake_models.gd` und `tools/bake_music.gd`
 
-## Testen
+## Testen und bauen
 
-`powershell -ExecutionPolicy Bypass -File tests\run.ps1` spielt alle Gruppen parallel durch (rund 30 Sekunden) und legt Bilder in `shots/` ab. Einzelne Gruppen: `... run.ps1 route kamera`.
+`powershell -ExecutionPolicy Bypass -File tests\run.ps1` prüft alles (etwa vier Minuten): Bewegung, Gegner, Speichern, Menüs, komplette Durchläufe aller Level, Bilder nach `shots/` und Bildraten. Einzelne Gruppen: `... run.ps1 level1 boss`. Die Bildraten am Netzteil messen; auf Akku kann der Grafiktreiber auf 30 FPS begrenzen.
+
+Neu bauen: `godot --headless --path . --export-release "Windows" build/Wobble.exe` (braucht die offiziellen Export-Vorlagen für 4.8).

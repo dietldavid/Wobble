@@ -14,7 +14,7 @@ var _wave := 2.0
 func _ready() -> void:
 	look = WorldLook.new("backstube")
 	add_child(look)
-	look.add_backdrop(Vector3.ZERO, 45, 90, 24, 3)
+	look.add_backdrop(Vector3.ZERO, 45, 90, 24, 11)
 	var j := island(Vector3.ZERO, 13.0, {"tone": 0, "bumps": 0.05, "clear": 6.0})
 	decorate(j, ["lolly", "cane", "strawberry", "bear"], 10, 77)
 	var cake := Cake.new()

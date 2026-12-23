@@ -29,6 +29,7 @@ Danke fürs Mitwackeln!"""
 
 var _time := 0.0
 var _text: Label
+var _band: ColorRect
 var _cam: Camera3D
 var _baron: Node3D
 var _left := false
@@ -76,6 +77,13 @@ func _ready() -> void:
 	look.apply_quality()
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	var band := ColorRect.new() # ruhiger Grund, sonst verschwindet der Text vor den Lollis
+	band.color = Color(Ui.DARK, 0.62)
+	band.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	band.offset_left = -760
+	band.offset_right = 0
+	layer.add_child(band)
+	_band = band
 	_text = Ui.label(layer, 36, Color.WHITE, TEXT % [chefs, coins_now])
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_text.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -103,6 +111,7 @@ func _physics_process(delta: float) -> void:
 	_cam.look_at(Vector3(4.0, 3.0, 0))
 	var rise := smoothstep(_length - 6.5, _length - 4.0, _time)
 	_baron.position.y = lerpf(-24.0, 0.0, rise)
+	_band.modulate.a = 1.0 - smoothstep(_length - 8.0, _length - 6.5, _time)
 	if rise > 0.0 and rise - delta * 0.5 < 0.0:
 		Sfx.play("laugh", 0.45, -5.0)
 	if rise > 0.0:
