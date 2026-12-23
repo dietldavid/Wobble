@@ -20,7 +20,7 @@ void fragment() {
 	float s = flow(p);
 	vec2 g = vec2(flow(p + vec2(e, 0.0)), flow(p + vec2(0.0, e))) - s;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-	NORMAL = normalize(n - (normalize(TANGENT) * g.x + cross(n, normalize(TANGENT)) * g.y) * 1.6);
+	NORMAL = normalize(n - (normalize(TANGENT) * g.x + cross(n, normalize(TANGENT)) * g.y) * (0.4 + shine));
 	float bubbles = smoothstep(0.55, 0.75, s);
 	float edge = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
 	vec3 col = mix(thick, thin, clamp(0.45 + s * 0.4 + edge * 0.4, 0.0, 1.0));

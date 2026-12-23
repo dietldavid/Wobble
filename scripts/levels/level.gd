@@ -337,7 +337,9 @@ func hint(pos: Vector3, text: String, r := 7.0) -> void:
 
 
 ## Sirup- oder Schokofall als Kulisse.
-func waterfall(pos: Vector3, width: float, tall: float, turn := 0.0, thick := Color(0.62, 0.13, 0.0), thin := Color(1.0, 0.58, 0.06)) -> void:
+func waterfall(pos: Vector3, width: float, tall: float, turn := 0.0, thick := Color(0.62, 0.13, 0.0), thin := Color(1.0, 0.5, 0.04)) -> void:
+	pos.y -= 3.0 # Fuß taucht ins Meer ein
+	tall += 3.0
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/syrup.gdshader")
 	m.set_shader_parameter("thick", thick)
@@ -345,7 +347,7 @@ func waterfall(pos: Vector3, width: float, tall: float, turn := 0.0, thick := Co
 	m.set_shader_parameter("repeat", Vector2(width * 0.42, tall * 0.22))
 	m.set_shader_parameter("speed", 0.9)
 	m.set_shader_parameter("foam", 1.0)
-	m.set_shader_parameter("shine", 0.55)
+	m.set_shader_parameter("shine", 0.3)
 	var mesh := Kit.surface(40, 30, func(u: float, v: float) -> Vector3:
 		var x := (u - 0.5) * 2.0
 		var lip := smoothstep(0.0, 0.12, v)
@@ -355,3 +357,9 @@ func waterfall(pos: Vector3, width: float, tall: float, turn := 0.0, thick := Co
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rock := Kit.candy(self, Kit.pillow(width * 0.62, tall + 1.0, 2.0), Color(0.5, 0.2, 0.16), pos + Vector3(sin(turn), 0, cos(turn)) * -width * 0.55, {"rough": 0.7, "coat": 0.1, "sugar_amount": 0.5})
 	rock.scale.z = 0.8
+	# Gischt am Fuß
+	for i in 7:
+		var x := (i / 6.0 - 0.5) * width * 1.15
+		var foam := Kit.candy(self, Kit.swirl(2.2, 2.2), Color(1.0, 0.86, 0.66), pos + Vector3(cos(turn) * x, 1.8, -sin(turn) * x) + Vector3(sin(turn), 0, cos(turn)) * (2.4 - absf(x) * 0.12), {"rough": 0.6})
+		foam.scale = Vector3.ONE * (1.0 + 0.45 * sin(i * 2.3))
+		foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

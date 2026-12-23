@@ -213,7 +213,10 @@ func _save(file: String, samples: PackedFloat32Array, looped: bool) -> void:
 	w.data = pcm
 	var tmp := OS.get_user_data_dir().path_join("bake_%s.wav" % file)
 	w.save_to_wav(tmp)
-	var packed := AudioStreamWAV.load_from_file(tmp, {"compress/mode": 2, "edit/loop_mode": 2 if looped else 1})
+	var packed := AudioStreamWAV.load_from_file(tmp, {"compress/mode": 2})
+	packed.loop_mode = AudioStreamWAV.LOOP_FORWARD if looped else AudioStreamWAV.LOOP_DISABLED
+	packed.loop_begin = 0
+	packed.loop_end = samples.size()
 	DirAccess.remove_absolute(tmp)
 	var err := ResourceSaver.save(packed, "res://audio/%s.res" % file, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %.1f s, Spitze %.2f, Schleife %d, Fehler %d" % [file, packed.get_length(), top, packed.loop_mode, err])

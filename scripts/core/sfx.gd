@@ -17,6 +17,7 @@ func _ready() -> void:
 	for bus: String in ["Musik", "Effekte"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new()) # nichts übersteuert, egal wie viel gleichzeitig klingt
 	_build_sounds()
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()

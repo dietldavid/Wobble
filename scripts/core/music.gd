@@ -78,4 +78,4 @@ func _process(delta: float) -> void:
 		_now[i] = move_toward(_now[i], levels[i], delta * (3.0 if levels[i] > _now[i] else 0.8))
 		sync.set_sync_stream_volume(i, linear_to_db(maxf(_now[i], 0.001)))
 	var quiet := 0.12 if _hush > 0.0 else (0.35 if _muffled else 1.0)
-	_player.volume_db = move_toward(_player.volume_db, linear_to_db(quiet) - 6.0, delta * 60.0)
+	_player.volume_db = move_toward(_player.volume_db, linear_to_db(quiet) - 8.0, delta * 60.0)

@@ -1161,6 +1161,9 @@ func _views() -> void:
 		await _wait(12.5)
 		await _shot("abspann_ende")
 		return
+	if which == 7:
+		await _slide_views()
+		return
 	await _open(["level1", "level2", "level3", "boss"][which - 1])
 	await _wait(1.0)
 	await _shot("%s_00" % _level.id)
@@ -1360,3 +1363,18 @@ func _cpu_profile() -> void:
 		if full - less > 0.03:
 			print("sung    %-16s %4d Stück  %.2f ms" % [key, list.size(), full - less])
 	_check("ein Physikschritt unter 3 ms (120 je Sekunde)", full < 3.0, "%.2f ms" % full)
+
+
+## Bildfolge aus der Bewegung: Rutschpartie.
+func _slide_views() -> void:
+	await _open("level3")
+	var l := _level as Level3
+	_p.place(Vector3(13, 25.4, -172))
+	_level.camera.snap()
+	await _wait(0.5)
+	var bot := Bot.new(_level)
+	add_child(bot)
+	bot.do_slide(l._slide1, true)
+	for i in 10:
+		await _wait(0.75)
+		await _shot("rutsche_%d" % i)

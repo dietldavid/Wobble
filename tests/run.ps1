@@ -8,12 +8,12 @@ $godot = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine*
 $logs = Join-Path $root 'build\testlogs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 $logic = 'bewegung', 'wellensprung', 'mensch-1', 'mensch-2', 'mensch-3', 'mensch-4', 'route', 'gegner', 'fehler', 'zufall-1', 'zufall-2', 'zufall-3', 'kamera', 'anzeige', 'level1', 'level2', 'level3', 'boss', 'arten', 'bausteine', 'spielstand', 'menues', 'verstecke-1', 'verstecke-2', 'verstecke-3'
-$visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1-0', 'ansicht-1-1', 'ansicht-2-0', 'ansicht-2-1', 'ansicht-3-0', 'ansicht-3-1', 'ansicht-4', 'ansicht-5', 'ansicht-6'   # brauchen ein Fenster
-if (-not $Groups) { $Groups = @('lint') + $logic + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5') }
+$visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1-0', 'ansicht-1-1', 'ansicht-2-0', 'ansicht-2-1', 'ansicht-3-0', 'ansicht-3-1', 'ansicht-4', 'ansicht-5', 'ansicht-6', 'ansicht-7'   # brauchen ein Fenster
+if (-not $Groups) { $Groups = @('lint', 'klang') + $logic + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5') }
 
 function Start-Group($name) {
     $a = @('--path', "`"$root`"", '--log-file', "`"$logs\$name.godot.log`"")
-    if ($name -eq 'lint') { $a += '--headless', '--script', 'tests/lint.gd' }
+    if ($name -in 'lint', 'klang') { $a += '--headless', '--script', "tests/$name.gd" }
     elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($name -like 'ansicht-*') { $a += '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($visual -contains $name) { $a += '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
