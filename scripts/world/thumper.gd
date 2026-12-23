@@ -3,7 +3,7 @@ extends Node3D
 ## Stampfkuchen: ein Törtchen, das im Takt auf die Insel knallt und goldene Wellen schickt.
 ## Klecks kann sie genauso reiten wie eigene.
 
-var island: JellyIsland
+var island: Walkable
 var every := 3.0
 var amp := 1.4
 var phase := 0.0
@@ -11,7 +11,7 @@ var _body: Node3D
 var _count := 0
 
 
-func _init(on: JellyIsland, seconds := 3.0, strength := 1.4, offset := 0.0) -> void:
+func _init(on: Walkable, seconds := 3.0, strength := 1.4, offset := 0.0) -> void:
 	island = on
 	every = seconds
 	amp = strength

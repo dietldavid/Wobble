@@ -6,13 +6,13 @@ class_name Pickups
 class Checkpoint extends Node3D:
 	signal reached
 
-	var on: JellyIsland
+	var on: Walkable
 	var lit := false
 	var _flame: MeshInstance3D
 	var _light: OmniLight3D
 	var _node: Node3D
 
-	func _init(island: JellyIsland = null) -> void:
+	func _init(island: Walkable = null) -> void:
 		on = island
 
 	func _ready() -> void:
@@ -159,10 +159,10 @@ class Jar extends Walkable:
 	signal broken(pos: Vector3, heart: bool)
 
 	var heart := false
-	var _on: JellyIsland
+	var _on: Walkable
 	var _rest_y := 0.0
 
-	func _init(with_heart := false, island: JellyIsland = null) -> void:
+	func _init(with_heart := false, island: Walkable = null) -> void:
 		heart = with_heart
 		_on = island
 

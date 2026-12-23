@@ -15,12 +15,17 @@ var _now := PackedFloat32Array([0, 0, 0, 0])
 var _excited := 0.0
 var _hush := 0.0
 var _muffled := false
+var _under := false
+var _filter := AudioEffectLowPassFilter.new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_player = AudioStreamPlayer.new()
 	_player.bus = "Musik"
+	_filter.cutoff_hz = 20000.0
+	_filter.resonance = 0.3
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Musik"), _filter)
 	add_child(_player)
 	_jingle = AudioStreamPlayer.new()
 	_jingle.bus = "Musik"
@@ -31,6 +36,7 @@ func play(id: String) -> void:
 	if song == id and _player.playing:
 		return
 	song = id
+	_under = false
 	var sync := AudioStreamSynchronized.new()
 	sync.stream_count = TRACKS
 	for i in TRACKS:
@@ -62,6 +68,11 @@ func muffle(on: bool) -> void:
 	_muffled = on
 
 
+## Unter Wasser klingt die Musik gedämpft.
+func dive(on: bool) -> void:
+	_under = on
+
+
 func jingle(id: String) -> void:
 	_hush = 4.0
 	_jingle.stream = load("res://audio/%s.res" % id)
@@ -69,6 +80,7 @@ func jingle(id: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_filter.cutoff_hz = lerpf(_filter.cutoff_hz, 1100.0 if _under else 20000.0, 1.0 - exp(-4.0 * delta))
 	_excited = maxf(_excited - delta, 0.0)
 	_hush = maxf(_hush - delta, 0.0)
 	if not _player.playing:

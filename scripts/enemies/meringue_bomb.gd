@@ -5,7 +5,7 @@ extends Node3D
 
 const G := 14.0
 
-var _island: JellyIsland
+var _island: Walkable
 var _amp := 2.0
 var _velocity := Vector3.ZERO
 var _goal := Vector3.ZERO
@@ -15,7 +15,7 @@ var _mesh: MeshInstance3D
 var _ring: MeshInstance3D
 
 
-func _init(on: JellyIsland, amp: float) -> void:
+func _init(on: Walkable, amp: float) -> void:
 	_island = on
 	_amp = amp
 

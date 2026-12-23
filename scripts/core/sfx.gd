@@ -26,6 +26,9 @@ func _ready() -> void:
 		_voices.append(p)
 	_loops["hover"] = _loop(_hum(140.0, 0.55))
 	_loops["surf"] = _loop(_hum(220.0, 0.25))
+	_loops["roll"] = _loop(_hum(70.0, 0.5))
+	_loops["wind"] = _loop(_hum(300.0, 0.92))
+	_loops["fuse"] = _loop(_hum(520.0, 0.8))
 
 
 func play(sound: String, pitch := 1.0, volume_db := -8.0) -> void:
@@ -188,6 +191,22 @@ func _build_sounds() -> void:
 		"boom": _tone(120, 28, 0.8, 0.55),
 		"charge": _tone(140, 700, 0.8, 0.1),
 		"storm": _tone(200, 90, 2.4, 0.95),
+		"ready": _arpeggio([659.25, 830.6, 987.77, 1318.5], 0.06, 0.5),
+		"rush": _arpeggio([392.0, 493.9, 587.3, 784.0, 987.8, 1174.7, 1568.0], 0.045, 0.6),
+		"fizz": _tone(900, 2200, 0.28, 0.7),
+		"oven": _wobbly(70, 0.9, 9.0, 0.4),
+		"bonk": _bell(310.0, 0.3),
+		"pulse": _wobbly(120, 0.7, 6.0, 0.5),
+		"bubble": _wobbly(480, 0.18, 14.0, 0.5),
+		"thread": _tone(1200, 380, 0.16, 0.35),
+		"twang": _wobbly(260, 0.4, 16.0, 0.3),
+		"puff": _tone(160, 330, 0.3, 0.55),
+		"jet": _wobbly(300, 0.7, 21.0, 0.45),
+		"ignite": _crackle(0.35, 22),
+		"echo": _bell(523.25, 1.1),
+		"cream": _tone(420, 240, 0.09, 0.45),
+		"grow": _wobbly(240, 0.3, 7.0, 0.6),
+		"target": _bell(1046.5, 0.4),
 	}
 
 

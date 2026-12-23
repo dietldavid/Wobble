@@ -25,7 +25,12 @@ var _boss: ProgressBar
 var _boss_box: VBoxContainer
 var _message_tween: Tween
 var _speech_tween: Tween
-var _heart_seen := Tuning.HEARTS
+var _heart_seen := 0
+var _rush: ProgressBar
+var _rush_label: Label
+var _pantry: HBoxContainer
+var _pantry_time := 0.0
+var _snack: Label
 
 
 func _init(player: Player) -> void:
@@ -34,13 +39,15 @@ func _init(player: Player) -> void:
 
 func _ready() -> void:
 	current = self
-	for i in Tuning.HEARTS:
+	for i in _player.max_hearts:
 		_hearts.append(_dot(Vector2(40 + i * 50, 34), 40))
 	_coins = Ui.label(self, 42, Ui.GOLD)
 	_coins.position = Vector2(40, 82)
 	_coins.visible = total > 0
 	for i in konditor_count:
 		_chefs.append(_dot(Vector2(40 + i * 36, 148), 28))
+	_heart_seen = _player.hearts
+	_build_rush()
 	_message = Ui.label(self, 60, Ui.GOLD)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_message.offset_top = 120
@@ -61,6 +68,70 @@ func _ready() -> void:
 	_player.hearts_changed.connect(func(_v: int) -> void: update())
 	Controls.device_changed.connect(func(_pad: bool) -> void: _hint_label.text = keys(_hint_raw))
 	update()
+
+
+## Zuckerrausch links unten, daneben die mitgenommene Leckerei; darüber kurz die Zutaten.
+func _build_rush() -> void:
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	box.offset_left = 40
+	box.offset_bottom = -34
+	box.offset_top = -34
+	_pantry = HBoxContainer.new()
+	_pantry.modulate.a = 0.0
+	box.add_child(_pantry)
+	_snack = Ui.label(box, 26, Color.WHITE)
+	_rush_label = Ui.label(box, 28, Ui.GOLD)
+	_rush = ProgressBar.new()
+	_rush.custom_minimum_size = Vector2(300, 26)
+	_rush.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_rush.show_percentage = false
+	_rush.max_value = 1.0
+	_rush.step = 0.001
+	_rush.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rush.add_theme_stylebox_override("background", Ui.box(Color(0.3, 0.05, 0.15, 0.7), 13, 3))
+	_rush.add_theme_stylebox_override("fill", Ui.box(Ui.GOLD, 13, 3))
+	box.add_child(_rush)
+
+
+## Zutat eingesammelt: das Regal kurz einblenden.
+func got(kind: String) -> void:
+	for c in _pantry.get_children():
+		c.queue_free()
+	for z: String in Balance.ZUTATEN:
+		var n := int(Game.data.pantry.get(z, 0))
+		if n <= 0:
+			continue
+		var chip := PanelContainer.new()
+		var tone: Color = Balance.ZUTATEN[z].color
+		chip.add_theme_stylebox_override("panel", Ui.box(tone, 16, 5 if z == kind else 3, Color.WHITE if z == kind else Ui.DARK))
+		_pantry.add_child(chip)
+		Ui.label(chip, 24, Color.WHITE, str(n))
+		if z == kind:
+			_pulse.call_deferred(chip)
+	_pantry_time = 3.0
+
+
+func _show_rush(delta: float) -> void:
+	var r := _player.rush
+	_rush.value = lerpf(_rush.value, r.fill, 1.0 - exp(-10.0 * delta))
+	_rush.visible = r.fill > 0.0
+	var ready_now := r.fill >= 1.0 and not r.active()
+	_rush_label.visible = ready_now
+	if ready_now:
+		_rush_label.text = keys("{rush} Zuckerrausch!")
+		_rush_label.modulate.a = 0.75 + 0.25 * sin(Waves.time * 8.0)
+	_snack.visible = _player.snack.id != ""
+	if _snack.visible:
+		var recipe: Dictionary = Balance.REZEPTE[_player.snack.id]
+		_snack.text = recipe.name
+		_snack.modulate = Color(1, 1, 1, 0.45) if _player.snack.id == "guss" and not _player.snack.guarded else Color.WHITE
+		_snack.add_theme_color_override("font_color", recipe.color)
+	_pantry_time -= delta
+	_pantry.modulate.a = move_toward(_pantry.modulate.a, 1.0 if _pantry_time > 0.0 else 0.0, delta * 4.0)
 
 
 func _exit_tree() -> void:
@@ -145,6 +216,7 @@ func hint(text: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_show_rush(delta)
 	_hint_time -= delta
 	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _hint_time > 0.0 else 0.0, delta * 5.0)
 

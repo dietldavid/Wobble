@@ -18,6 +18,9 @@ var _kick := 0.0
 var _climb := 0.0
 var _probe := SphereShape3D.new()
 var _party := false
+var pitch_range := Vector2(-1.25, 0.15) ## Verwandlungen dürfen mehr
+var _roll := 0.0
+var slow := 1.0 ## Zielhilfe bremst den Blick
 
 
 func _ready() -> void:
@@ -39,8 +42,8 @@ func snap() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.screen_relative.x * Tuning.CAM_MOUSE * sensitivity
-		pitch -= event.screen_relative.y * Tuning.CAM_MOUSE * sensitivity * (-1.0 if invert_y else 1.0)
+		yaw -= event.screen_relative.x * Tuning.CAM_MOUSE * sensitivity * (0.65 if slow < 1.0 else 1.0)
+		pitch -= event.screen_relative.y * Tuning.CAM_MOUSE * sensitivity * (0.65 if slow < 1.0 else 1.0) * (-1.0 if invert_y else 1.0)
 		_idle = 0.0
 
 
@@ -49,9 +52,14 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	_idle = 0.0 if look != Vector2.ZERO else _idle + delta
-	yaw -= look.x * absf(look.x) * Tuning.CAM_STICK * sensitivity * delta
-	pitch -= look.y * absf(look.y) * Tuning.CAM_STICK * 0.7 * sensitivity * (-1.0 if invert_y else 1.0) * delta
-	pitch = clampf(pitch, -1.25, 0.15)
+	yaw -= look.x * absf(look.x) * Tuning.CAM_STICK * sensitivity * slow * delta
+	pitch -= look.y * absf(look.y) * Tuning.CAM_STICK * 0.7 * sensitivity * slow * (-1.0 if invert_y else 1.0) * delta
+	pitch = clampf(pitch, pitch_range.x, pitch_range.y)
+	if target.form and not _party and target.form.camera(self, delta):
+		target.camera_yaw = yaw
+		_shake(delta)
+		return
+	_roll = 0.0
 
 	var at := target.get_global_transform_interpolated().origin
 	var flat := Vector3(target.velocity.x, 0, target.velocity.z)
@@ -105,7 +113,7 @@ func _process(delta: float) -> void:
 	var pos := focus + dir * _dist
 	pos.y = maxf(pos.y, Tuning.SEA_Y + 1.0)
 	for w in Walkable.all:
-		if w is JellyIsland and w.edge_distance(pos) > -0.5 and pos.y > w.global_position.y - 2.0:
+		if w.soft and w.edge_distance(pos) > -0.5 and (pos.y > w.global_position.y - 2.0 or w is Hills):
 			pos.y = maxf(pos.y, w.height(pos) + 0.6)
 	global_position = pos
 	look_at(focus)
@@ -113,10 +121,7 @@ func _process(delta: float) -> void:
 	_kick = move_toward(_kick, 0.0, delta * 1.3)
 	var wide := ease(_kick, 0.6) * 11.0 + (5.0 if target.surfing or target.chasing else 0.0) + (9.0 if target.sliding else 0.0)
 	fov = lerpf(fov, Tuning.CAM_FOV + wide, 1.0 - exp(-9.0 * delta))
-	var shake := Juice.shake * Juice.shake_scale * 0.35
-	var t := Time.get_ticks_msec() * 0.001
-	h_offset = sin(t * 71.0) * shake
-	v_offset = sin(t * 83.0 + 1.3) * shake
+	_shake(delta)
 
 
 ## Anteil (0..1) einer Bewegung, den die Kamerakugel ohne Berührung schafft.
@@ -137,3 +142,54 @@ func read_options() -> void:
 ## Nah heran für den Freudentanz am Ziel.
 func celebrate() -> void:
 	_party = true
+
+
+func _shake(_delta: float) -> void:
+	var shake := Juice.shake * Juice.shake_scale * 0.35
+	var t := Time.get_ticks_msec() * 0.001
+	h_offset = sin(t * 71.0) * shake
+	v_offset = sin(t * 83.0 + 1.3) * shake
+
+
+## Baukasten für Verwandlungen: Umlaufkamera um einen Punkt, mit Wänden und Boden.
+## opt: wide (Blickwinkel), quick (Nachziehen), side (Schulterversatz in Metern), roll (Neigung),
+##   ground (Abstand über Böden halten)
+func orbit(center: Vector3, want: float, delta: float, opt := {}) -> void:
+	_focus = _focus.lerp(center, 1.0 - exp(-float(opt.get("quick", 12.0)) * delta))
+	if _focus.distance_to(center) > 12.0:
+		_focus = center
+	_floor = target.global_position.y
+	var turned := Basis.from_euler(Vector3(pitch, yaw, 0))
+	var focus := _focus
+	var side: float = opt.get("side", 0.0)
+	if side != 0.0:
+		var shift := turned.x * side
+		focus += shift * _cast(_focus, shift)
+	var back := turned * Vector3.BACK
+	var free := maxf(want * _cast(focus, back * want), 0.5)
+	_dist = lerpf(_dist, free, 1.0 - exp((-30.0 if free < _dist else -4.0) * delta))
+	if free < _dist:
+		_dist = minf(_dist, free + 0.1)
+	var pos := focus + back * _dist
+	if opt.get("ground", true):
+		for w in Walkable.all:
+			if w.soft and w.edge_distance(pos) > -0.5:
+				var h := w.height(pos)
+				if pos.y < h + 0.6 and focus.y > h:
+					pos.y = h + 0.6
+	global_position = pos
+	if pos.distance_squared_to(focus) > 0.001:
+		look_at(focus)
+	_roll = lerpf(_roll, float(opt.get("roll", 0.0)) * Juice.shake_scale, 1.0 - exp(-5.0 * delta))
+	rotate_object_local(Vector3.BACK, _roll)
+	fov = lerpf(fov, float(opt.get("wide", Tuning.CAM_FOV)), 1.0 - exp(-8.0 * delta))
+
+
+## Dreht sich ohne Eingabe sanft hinter eine Bewegungsrichtung.
+func follow_behind(dir: Vector3, strength: float, delta: float, tilt := INF) -> void:
+	if _idle < 0.8:
+		return
+	if Vector2(dir.x, dir.z).length() > 0.1:
+		yaw = lerp_angle(yaw, atan2(-dir.x, -dir.z), 1.0 - exp(-strength * delta))
+	if tilt < INF:
+		pitch = lerpf(pitch, tilt, 1.0 - exp(-strength * 0.8 * delta))

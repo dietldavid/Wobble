@@ -8,6 +8,7 @@ extends Node
 
 const MAX := 16 ## auch in wave.gdshaderinc
 const RIPPLE := 1.9 ## auch in wave.gdshaderinc
+const TERRAIN := 9000.0 ## Bezugshöhe ab hier: Gelände, dem Wellen bergauf und bergab folgen (auch in wave.gdshaderinc)
 
 
 class Wave:
@@ -121,6 +122,8 @@ func add(origin: Vector3, amp: float, by_player: bool, speed := Tuning.WAVE_SPEE
 
 ## Wellen wirken nur auf Flächen in ähnlicher Höhe.
 static func reach(wave_y: float, base_y: float) -> float:
+	if base_y >= TERRAIN:
+		return 1.0
 	return 1.0 - smoothstep(2.0, 4.0, absf(wave_y - base_y))
 
 

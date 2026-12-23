@@ -4,7 +4,7 @@ extends Node
 signal scene_changed
 
 const LEVELS: Array[String] = ["level1", "level2", "level3", "boss"]
-const DEFAULT_OPTIONS := {"music": 0.7, "sfx": 0.85, "quality": 2, "fullscreen": false, "sensitivity": 1.0, "invert_y": false, "calm_camera": false}
+const DEFAULT_OPTIONS := {"music": 0.7, "sfx": 0.85, "quality": 2, "fullscreen": false, "sensitivity": 1.0, "invert_y": false, "calm_camera": false, "difficulty": 1}
 
 var save_path := "user://spielstand.json"
 var data := {}
@@ -14,6 +14,7 @@ var last_level := "" ## aus welchem Level man in die Backstube zurückkehrt
 var fresh_part := -1 ## eben gewonnenes Tortenteil, die Backstube setzt es feierlich ein
 var busy := false
 
+var _main_path := "" ## gemerkter Spielstand, solange der Spielplatz läuft
 var _veil: ColorRect
 var _veil_mat: ShaderMaterial
 
@@ -35,7 +36,7 @@ func _ready() -> void:
 
 
 func _blank() -> Dictionary:
-	return {"version": 1, "levels": {}, "intro": false, "ending": false, "resume": {}, "options": DEFAULT_OPTIONS.duplicate()}
+	return {"version": 1, "levels": {}, "intro": false, "ending": false, "resume": {}, "pantry": {}, "snack": "", "options": DEFAULT_OPTIONS.duplicate()}
 
 
 # --- Spielstand ---
@@ -129,6 +130,43 @@ func finish_level(id: String, coins: int, total: int) -> void:
 	save()
 
 
+## Zutat ins Regal legen (gespeichert wird beim nächsten Speichern).
+func stock(zutat: String, n := 1) -> void:
+	data.pantry[zutat] = int(data.pantry.get(zutat, 0)) + n
+
+
+func can_bake(recipe: String) -> bool:
+	for z: String in Balance.REZEPTE[recipe].cost:
+		if int(data.pantry.get(z, 0)) < int(Balance.REZEPTE[recipe].cost[z]):
+			return false
+	return true
+
+
+func bake(recipe: String) -> void:
+	for z: String in Balance.REZEPTE[recipe].cost:
+		stock(z, -int(Balance.REZEPTE[recipe].cost[z]))
+	data.snack = recipe
+	save()
+
+
+## Der Spielplatz hat einen eigenen Spielstand; Optionen gelten für beide.
+func use_playground(on: bool) -> void:
+	if on == (_main_path != ""):
+		return
+	var options: Dictionary = data.options.duplicate()
+	save()
+	if on:
+		_main_path = save_path
+		save_path = save_path.get_basename() + "_spielplatz.json"
+	else:
+		save_path = _main_path
+		_main_path = ""
+	load_save()
+	data.options = options
+	save()
+	apply_options()
+
+
 # --- Optionen ---
 
 func apply_options() -> void:
@@ -139,6 +177,7 @@ func apply_options() -> void:
 		AudioServer.set_bus_mute(bus, float(pair[1]) < 0.01)
 	WorldLook.quality = clampi(int(o.quality), 0, 2)
 	Juice.shake_scale = 0.2 if o.calm_camera else 1.0
+	Balance.level = clampi(int(o.difficulty), 0, 2)
 	if DisplayServer.get_name() != "headless" and Controls.allow_capture:
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if o.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -153,6 +192,7 @@ func apply_options() -> void:
 # --- Szenen ---
 
 func make_scene(id: String) -> Node:
+	use_playground(id == "spielplatz" or id.begins_with("raum_"))
 	match id:
 		"title": return TitleScreen.new()
 		"intro": return IntroScene.new()
@@ -163,6 +203,9 @@ func make_scene(id: String) -> Node:
 		"boss": return LevelBoss.new()
 		"credits": return CreditsScene.new()
 		"test": return TestIsland.new()
+		"spielplatz": return Spielplatz.new()
+	if id.begins_with("raum_"):
+		return Spielplatz.make_room(id)
 	push_error("Unbekannte Szene: " + id)
 	return TitleScreen.new()
 
@@ -179,6 +222,7 @@ func goto(id: String) -> void:
 	Player.current = null
 	Hud.current = null
 	Waves.clear()
+	Brawl.clear()
 	Sfx.quiet()
 	Engine.time_scale = 1.0
 	scene = make_scene(id)

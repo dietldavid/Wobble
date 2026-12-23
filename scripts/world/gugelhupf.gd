@@ -7,11 +7,11 @@ var tall := 1.0
 var color := Color(1.0, 0.75, 0.1)
 var _wobble := Vector2.ZERO
 var _mesh: MeshInstance3D
-var _on: JellyIsland
+var _on: Walkable
 var _rest_y := 0.0
 
 
-func _init(power := 17.0, c := Color(1.0, 0.72, 0.08), on: JellyIsland = null) -> void:
+func _init(power := 17.0, c := Color(1.0, 0.72, 0.08), on: Walkable = null) -> void:
 	bounce = power
 	color = c
 	_on = on

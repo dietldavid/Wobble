@@ -15,6 +15,9 @@ var jump_factor := 1.0
 var bounce := 0.0 ## Absprungtempo beim Berühren, 0 = keins
 var safe := true ## taugt als Rückkehrpunkt nach einem Sturz
 var step_sound := "step"
+var gain := 1.0 ## wie stark der Boden Wellen mitmacht
+var grip := 1.0 ## 1 = normaler Halt, klein = Eis
+var soft := false ## gibt unter den Füßen nach (nur Optik)
 
 var _moved := Vector3.ZERO
 
@@ -36,6 +39,16 @@ func edge_distance(_pos: Vector3) -> float:
 ## Oberflächenhöhe in Weltkoordinaten.
 func height(_pos: Vector3) -> float:
 	return global_position.y
+
+
+## Bezugshöhe für das Wellenfeld.
+func wave_base() -> float:
+	return global_position.y
+
+
+## Delle unter den Füßen (nur Optik).
+func set_dent(_pos: Vector3, _amount: float) -> void:
+	pass
 
 
 ## Klecks ist gelandet; impact 0..1 (1 = Stampfer).

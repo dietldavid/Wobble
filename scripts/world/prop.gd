@@ -8,7 +8,7 @@ const LOOK := {"rough": 0.22, "coat": 1.0}
 var kind := "lolly"
 var tone := Color(1, 0.2, 0.4)
 var size := 1.0
-var _on: JellyIsland
+var _on: Walkable
 var _parts: Array[MeshInstance3D] = []
 var _tall := 2.0
 var _reach := 1.0
@@ -18,7 +18,7 @@ var _was_near := false
 var _awake := false
 
 
-func _init(what: String, color: Color, scale_by := 1.0, on: JellyIsland = null) -> void:
+func _init(what: String, color: Color, scale_by := 1.0, on: Walkable = null) -> void:
 	kind = what
 	tone = color
 	size = scale_by

@@ -9,7 +9,7 @@ var _timer := 1.2
 var _air := false
 
 
-func _init(on: JellyIsland = null, wait := 1.2) -> void:
+func _init(on: Walkable = null, wait := 1.2) -> void:
 	super(on)
 	_timer = wait
 

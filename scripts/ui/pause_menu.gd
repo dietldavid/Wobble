@@ -4,14 +4,16 @@ extends CanvasLayer
 
 var _player: Player
 var _in_level := true
+var _home := "hub"
 var _root: ColorRect
 var _list: VBoxContainer
 var _first: Button
 var _options: OptionsMenu
 
 
-func _init(player: Player, in_level := true) -> void:
+func _init(player: Player, in_level := true, home := "hub") -> void:
 	_player = player
+	_home = home
 	_in_level = in_level
 
 
@@ -32,7 +34,7 @@ func _ready() -> void:
 		_list.visible = false
 		_options.open())
 	if _in_level:
-		Ui.button(_list, "Zur Backstube", func() -> void: _leave("hub"))
+		Ui.button(_list, "Zur Backstube" if _home == "hub" else "Zum Spielplatz", func() -> void: _leave(_home))
 	Ui.button(_list, "Zum Titelbild", func() -> void: _leave("title"))
 	Ui.button(_list, "Spiel beenden", func() -> void:
 		Game.save()

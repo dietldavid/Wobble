@@ -83,3 +83,100 @@ const CRUMBLE_BACK := 3.0
 # --- Rutsche ---
 const SLIDE_SPEED := 17.0
 const SLIDE_STEER := 9.0
+
+# --- Bonbonkugel ---
+const BALL_RADIUS := 1.25
+const BALL_RADIUS_MAX := 2.1
+const BALL_GROW := 0.085 ## Zuwachs je Streuselhaufen
+const BALL_ACCEL := 15.0
+const BALL_AIR_ACCEL := 9.0
+const BALL_SPEED := 14.0 ## so schnell wird man aus eigener Kraft
+const BALL_MAX := 34.0
+const BALL_DRAG := 0.22
+const BALL_BRAKE := 1.5 ## Abbremsen ohne Eingabe
+const BALL_GRAVITY := 24.0
+const BALL_JUMP := 9.5
+const BALL_BOOST := 9.0 ## Schwungstoß mit dem Schneebesen
+const BALL_BOOST_WAIT := 0.9
+const BALL_SLAM := 30.0
+const BALL_SLAM_KEEP := 0.75 ## Anteil der Fallenergie, den ein Aufprall am Hang in Tempo verwandelt
+const BALL_WAVE_PUSH := 16.0
+const BALL_WAVE_SPEED := 22.0
+const BALL_WAVE_JUMP := 14.5
+const BALL_BOUNCE := 0.45
+
+# --- Taucherglocke ---
+const DIVE_SPEED := 6.5
+const DIVE_ACCEL := 16.0
+const DIVE_RISE := 5.5
+const DIVE_DASH := 14.0
+const DIVE_DASH_TIME := 0.32
+const DIVE_DASH_WAIT := 0.75
+const DIVE_LEAP := 13.0 ## Sprung aus dem Wasser
+const PULSE_SPEED := 11.0
+const PULSE_RANGE := 17.0
+const PULSE_WAIT := 0.7
+const PULSE_RIDE_FROM := 0.12 ## in diesem Fenster nach dem Stoß trägt die Druckwelle den Schub
+const PULSE_RIDE_TO := 0.6
+const PULSE_RIDE_SPEED := 21.0
+const BUBBLE_RISE := 4.2
+const BUBBLE_POP := 9.0
+
+# --- Karamell-Lasso ---
+const ROPE_RANGE := 17.0
+const ROPE_GRAVITY := 21.0
+const ROPE_PUMP := 9.5
+const ROPE_MIN := 3.5
+const ROPE_MAX := 9.0
+const ROPE_REEL := 5.0
+const ROPE_RELEASE := 1.12
+const ROPE_LIFT := 4.0 ## Zuschlag nach oben beim Loslassen
+const ROPE_WAVE_SPEED := 17.0
+const ROPE_GOLD_TIME := 0.24
+const ROPE_GOLD := 1.45
+const ROPE_GOLD_LIFT := 8.5
+const ROPE_ZIP := 24.0
+const WALL_RUN := 9.0
+const WALL_TIME := 1.15
+const WALL_JUMP := Vector2(8.5, 11.5) ## weg von der Wand, nach oben
+const FLAIL_RADIUS := 2.7
+const FLAIL_SPEED := 11.0
+const THROW_SPEED := 26.0
+
+# --- Windbeutel ---
+const PUFF_FILL_TIME := 0.75
+const PUFF_AIR := 3.0 ## Sekunden Steigen, bis man wieder festen Boden oder Aufwind braucht
+const PUFF_RISE := 5.2
+const PUFF_SINK := 2.3
+const PUFF_SPEED := 7.0
+const PUFF_ACCEL := 14.0
+const JET_SPEED := Vector2(11.0, 25.0) ## leer bis voll
+const JET_TIME := Vector2(0.25, 0.85)
+const JET_STEER := 2.6
+const DRAFT_RISE := 11.0
+const GUST_SPEED := 9.0
+const GUST_RANGE := 20.0
+const GUST_LIFT := 13.0
+
+# --- Knisterlampe ---
+const LAMP_RANGE := 11.0
+const LAMP_ANGLE := 34.0 ## halber Öffnungswinkel, in dem lichtscheue Gegner fliehen
+const LAMP_FLASH := 0.5
+const ECHO_SPEED := 13.0
+const ECHO_RANGE := 34.0
+const ECHO_GLOW := 5.0 ## so lange leuchtet Getroffenes nach
+const FUSE_SPEED := 9.5
+const CART_SPEED := 13.0
+
+# --- Spritzbeutel ---
+const AIM_SPEED := 0.55
+const AIM_FOV := 46.0
+const AIM_HELP := 5.0 ## Grad, in denen der Schuss sanft zum Ziel zieht
+const AIM_SLOW := 0.5 ## Stick wird über einem Ziel langsamer
+const CREAM_RATE := 0.19
+const CREAM_SPEED := 38.0
+const CREAM_DROP := 7.0
+const CREAM_HITS := 3
+const CREAM_STATUE_TIME := 8.0
+const CREAM_BUILD_TIME := 14.0
+const ICE_GRIP := 0.1

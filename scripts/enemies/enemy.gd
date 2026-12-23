@@ -5,7 +5,7 @@ extends Node3D
 
 signal popped(pos: Vector3)
 
-var island: JellyIsland
+var island: Walkable
 var tossed := false
 var body: Node3D
 var skin: MeshInstance3D
@@ -13,6 +13,10 @@ var burst_color := Color(0.5, 0.3, 1.0)
 var touch_radius := 0.95
 var tall := 1.2
 var bounce_power := 12.0
+var kind := "gummi" ## Zutat und Art, siehe balance.gd
+var strong := false ## starke Variante mit neuem Verhalten
+var held := false ## hängt am Karamellfaden
+var cream := 0 ## Sahnetreffer aus dem Spritzbeutel
 
 var _vy := 0.0
 var _dir := Vector3.ZERO
@@ -20,13 +24,15 @@ var _fling := 0.0
 var _home := Vector3.ZERO
 
 
-func _init(on: JellyIsland = null) -> void:
+func _init(on: Walkable = null) -> void:
 	island = on
 
 
 func _ready() -> void:
 	add_to_group("enemy")
 	add_to_group("hittable")
+	add_to_group("lasso")
+	add_to_group("creamable")
 	_home = global_position
 	body = Node3D.new()
 	add_child(body)
@@ -45,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	var player := Player.current
 	if player == null:
 		return
+	if held:
+		return
 	if tossed:
 		_fly(delta)
 		return
@@ -60,6 +68,13 @@ func _fly(delta: float) -> void:
 	_vy -= 24.0 * delta
 	global_position += (_dir * _fling + Vector3.UP * _vy) * delta
 	body.rotation.x += 11.0 * delta
+	if _fling > 13.0: # ein geworfener Gegner reißt andere mit
+		for other: Node3D in get_tree().get_nodes_in_group("enemy"):
+			var o := other as Enemy
+			if o and o != self and not o.tossed and not o.held and o.global_position.distance_to(global_position) < 1.8:
+				o.bowled(_dir, 14.0)
+				Juice.freeze(0.05)
+				Sfx.play("bonk", 1.3, -6.0)
 	var landed := island.edge_distance(global_position) > 0.0 and _vy < 0.0 and global_position.y <= island.height(global_position)
 	if landed or global_position.y < Tuning.SEA_Y:
 		pop()
@@ -130,5 +145,67 @@ func pop() -> void:
 	Kit.ring(get_parent(), global_position + Vector3.UP * 0.4, burst_color.lightened(0.5), 2.2, 0.3)
 	Sfx.play("pop", 1.0, -3.0)
 	Juice.freeze(0.04)
+	Brawl.done(self)
+	if Player.current:
+		Player.current.rush.beaten(kind)
+	var drop := Zutat.new("gold" if strong and randf() < 0.25 else kind)
+	get_parent().add_child(drop)
+	drop.global_position = global_position + Vector3.UP * 0.5
 	popped.emit(global_position)
 	queue_free()
+
+
+# --- Reaktionen auf Verwandlungen. Unterklassen dürfen abweichen. ---
+
+## Karamellfaden: true = lässt sich einfangen und wirbeln.
+func snared() -> bool:
+	return not tossed
+
+
+func lasso_kind() -> String:
+	return "" if tossed or held else "enemy"
+
+
+func lasso_point(_from: Vector3) -> Vector3:
+	return global_position + Vector3.UP * tall * 0.6
+
+
+## Ruck am Faden bei einem, der sich nicht einfangen lässt.
+func yanked(_from: Vector3) -> void:
+	pass
+
+
+## Luftstoß aus dem Windbeutel.
+func blown(dir: Vector3, power: float) -> void:
+	if not tossed:
+		toss(5.0 + power * 0.25, dir, power)
+
+
+## Die Bonbonkugel rollt ihn um. true = umgekegelt, false = zu hart, die Kugel prallt ab.
+func bowled(dir: Vector3, power: float) -> bool:
+	if not tossed:
+		toss(9.0, dir, minf(power, 18.0))
+	return true
+
+
+func cream_ready() -> bool:
+	return not tossed and not held
+
+
+func cream_point() -> Vector3:
+	return body.global_position + Vector3.UP * tall * 0.55
+
+
+func cream_radius() -> float:
+	return 0.75
+
+
+## Sahnetreffer: nach dem dritten steckt er fest und dient als Tritt.
+func creamed(_from: Vector3) -> void:
+	if tossed or held:
+		return
+	cream += 1
+	skin.set_instance_shader_parameter("flash", 0.5)
+	create_tween().tween_method(func(v: float) -> void: skin.set_instance_shader_parameter("flash", v), 0.5, 0.0, 0.2)
+	if cream >= Tuning.CREAM_HITS:
+		get_parent().add_child(CreamStatue.new(self))

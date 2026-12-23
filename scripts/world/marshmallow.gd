@@ -5,13 +5,13 @@ extends Walkable
 var radius := 1.4
 var tall := 1.3
 var color := Color(1.0, 0.96, 0.95)
-var _on: JellyIsland
+var _on: Walkable
 var _rest_y := 0.0
 var _squash := Vector2.ZERO
 var _mesh: MeshInstance3D
 
 
-func _init(r := 1.4, h := 1.3, c := Color(1.0, 0.96, 0.95), on: JellyIsland = null) -> void:
+func _init(r := 1.4, h := 1.3, c := Color(1.0, 0.96, 0.95), on: Walkable = null) -> void:
 	radius = r
 	tall = h
 	color = c

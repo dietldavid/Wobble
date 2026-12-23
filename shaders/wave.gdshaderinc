@@ -10,6 +10,7 @@ uniform float wave_time = 0.0;
 uniform vec3 wave_hot = vec3(0.0); // x, z, Helligkeit: hier ist ein Wellensprung möglich
 
 float wave_reach(float wave_y, float base_y) {
+	if (base_y >= 9000.0) { return 1.0; } // Gelände
 	return 1.0 - smoothstep(2.0, 4.0, abs(wave_y - base_y));
 }
 

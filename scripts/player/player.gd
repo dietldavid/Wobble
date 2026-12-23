@@ -7,6 +7,7 @@ signal coins_changed(value: int)
 signal hearts_changed(value: int)
 signal wave_jumped(height: float)
 signal respawned
+signal form_changed
 
 enum Stomp { NONE, WINDUP, FALL }
 
@@ -14,7 +15,7 @@ static var current: Player
 
 var camera_yaw := 0.0
 var coins := 0
-var hearts := Tuning.HEARTS
+var hearts := Tuning.HEARTS ## siehe max_hearts
 var checkpoint := Vector3.ZERO
 
 # Zustand, den Darstellung, Kamera und Tests lesen
@@ -36,6 +37,11 @@ var over_ground := false
 var can_wave_jump := false
 var frozen := false ## keine Eingaben, z. B. in kurzen Szenen
 var sliding := false
+var max_hearts := Tuning.HEARTS
+var form: Form ## Verwandlung, null = Klecks pur
+var rush: Rush
+var snack := Snack.new(self)
+var shape: CollisionShape3D
 
 var visual: PlayerVisual
 
@@ -63,13 +69,13 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = Walkable.LAYER_SOLID
 	floor_snap_length = 0.2
-	var shape := CapsuleShape3D.new()
-	shape.radius = 0.42
-	shape.height = 1.5
-	var col := CollisionShape3D.new()
-	col.shape = shape
-	col.position.y = 0.75
-	add_child(col)
+	shape = CollisionShape3D.new()
+	add_child(shape)
+	normal_body()
+	max_hearts = Balance.of("hearts")
+	hearts = max_hearts
+	rush = Rush.new(self)
+	add_child(rush)
 	visual = PlayerVisual.new(self)
 	add_child(visual)
 	add_child(LandingMarker.new(self))
@@ -93,6 +99,11 @@ func _physics_process(delta: float) -> void:
 	_air_time = 0.0 if grounded else _air_time + delta
 	invincible = maxf(invincible - delta, 0.0)
 	Waves.feet = global_position
+	snack.tick(delta)
+	if _pressed("rush"):
+		rush.start()
+	if form and form.drive(delta):
+		return
 
 	_sense_waves(delta)
 	_move_flat(delta)
@@ -101,7 +112,9 @@ func _physics_process(delta: float) -> void:
 
 	if stomp == Stomp.NONE and _buffer > 0.0 and _coyote > 0.0:
 		_jump()
-	elif _pressed("stomp") and stomp == Stomp.NONE:
+	elif stomp == Stomp.NONE and _pressed("jump") and not grounded and snack.try_air_jump():
+		_air_jump()
+	elif _pressed("stomp") and stomp == Stomp.NONE and not (form and form.stomp()):
 		_start_stomp()
 
 	var before := global_position.y
@@ -109,6 +122,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_resolve_ground(before, fall_speed)
 	_sense_ground(delta)
+	check_sea()
+
+
+func check_sea() -> void:
 	if global_position.y < Tuning.SEA_Y + 0.3:
 		_fell()
 
@@ -121,8 +138,8 @@ func _sense_waves(delta: float) -> void:
 	surfing = false
 	chasing = false
 	if grounded and surface and surface.carries_waves:
-		crest = Waves.crest_near(global_position, (surface as JellyIsland).wave_base(), Tuning.CHASE_RANGE, wish)
-		_feel_spikes(surface as JellyIsland)
+		crest = Waves.crest_near(global_position, surface.wave_base(), Tuning.CHASE_RANGE, wish)
+		_feel_spikes(surface)
 	if crest:
 		var along := wish.normalized().dot(crest.dir) if wish.length() > 0.15 else 0.0
 		var on_crest := absf(crest.offset) < Tuning.RIDE_WINDOW
@@ -148,19 +165,24 @@ func _sense_waves(delta: float) -> void:
 func _move_flat(delta: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var slow := surface.speed_factor if surface else 1.0
-	var target := wish * (Tuning.RUN_SPEED * slow if grounded else _air_speed)
+	var boost := rush.speed() * (form.speed() if form else 1.0)
+	var target := wish * (Tuning.RUN_SPEED * slow if grounded else _air_speed) * boost
 	var accel := Tuning.GROUND_ACCEL if grounded else Tuning.AIR_ACCEL
 	if stomp == Stomp.FALL:
 		target *= Tuning.STOMP_STEER
 	elif grounded and target.dot(flat) < 0.0:
 		accel = Tuning.TURN_ACCEL
+	if grounded and surface:
+		accel *= surface.grip
+	elif form and not grounded:
+		accel *= form.air_grip()
 	if surfing:
 		# Quer zur Welle bleibt die Steuerung frei, längs trägt sie Klecks auf dem Kamm.
 		var sideways := target - crest.dir * target.dot(crest.dir)
 		var carry := crest.wave.speed + clampf(-crest.offset * Tuning.RIDE_PULL, -3.0, 4.0)
 		target = sideways + crest.dir * carry
 	elif chasing:
-		target = wish.normalized() * lerpf(Tuning.RUN_SPEED, Tuning.CHASE_SPEED, clampf(wish.length(), 0, 1)) * lerpf(1.0, slow, 0.35)
+		target = wish.normalized() * lerpf(Tuning.RUN_SPEED, Tuning.CHASE_SPEED, clampf(wish.length(), 0, 1)) * lerpf(1.0, slow, 0.35) * boost
 	sliding = surface is Slide
 	if sliding:
 		flat = (surface as Slide).steer(global_position, flat, wish, delta)
@@ -187,6 +209,9 @@ func _move_vertical(delta: float) -> void:
 			if grounded:
 				velocity.y = 0.0 if surface else -1.0
 				return
+			if form and form.lift(delta):
+				Sfx.loop("hover", false, delta)
+				return
 			var held := Input.is_action_pressed("jump") and not frozen
 			var g := Tuning.GRAVITY
 			if velocity.y > 0.0 and _can_cut and not held:
@@ -196,7 +221,7 @@ func _move_vertical(delta: float) -> void:
 			elif velocity.y < 0.0:
 				g *= Tuning.FALL_GRAVITY
 			velocity.y = maxf(velocity.y - g * delta, -Tuning.MAX_FALL)
-			if held and velocity.y < 0.3 and _hover > 0.0:
+			if held and velocity.y < 0.3 and _hover > 0.0 and not (form and form.plain):
 				_hover -= delta
 				velocity.y = move_toward(velocity.y, Tuning.HOVER_RISE, 90.0 * delta)
 				hovering = true
@@ -235,6 +260,18 @@ func _jump() -> void:
 	_leave_ground()
 
 
+## Zweiter Sprung aus Brausepulver.
+func _air_jump() -> void:
+	_buffer = 0.0
+	velocity.y = sqrt(2.0 * Tuning.GRAVITY * Balance.BRAUSE_HEIGHT)
+	_can_cut = true
+	_hover = Tuning.HOVER_TIME
+	Kit.burst(get_parent(), global_position, Color(0.3, 0.95, 0.8), 24, 6.0, 0.09)
+	Kit.ring(get_parent(), global_position, Color(0.5, 1, 0.9), 1.8, 0.25)
+	Sfx.play("fizz", 1.0, -8.0)
+	visual.jumped(true)
+
+
 func _start_stomp() -> void:
 	stomp = Stomp.WINDUP
 	_can_cut = false
@@ -246,7 +283,9 @@ func _start_stomp() -> void:
 
 func _whirl(delta: float) -> void:
 	_whirl_wait -= delta
-	if _pressed("whirl") and _whirl_wait <= 0.0 and stomp == Stomp.NONE:
+	if _pressed("whirl") and form and form.whirl():
+		pass
+	elif _pressed("whirl") and _whirl_wait <= 0.0 and stomp == Stomp.NONE:
 		whirl_left = Tuning.WHIRL_TIME
 		_whirl_wait = Tuning.WHIRL_TIME + Tuning.WHIRL_COOLDOWN
 		if not grounded and _whirl_lift: # kleiner Rettungshüpfer, einmal pro Sprung
@@ -282,6 +321,9 @@ func hurt(from: Vector3) -> void:
 	if invincible > 0.0 or stomp == Stomp.FALL or dead:
 		return
 	invincible = Tuning.INVINCIBLE_TIME
+	if (form and form.shields(from)) or snack.absorbs():
+		return
+	rush.hit()
 	var away := global_position - from
 	away.y = 0
 	velocity = away.normalized() * 10.0
@@ -366,13 +408,20 @@ func _stomp_landed() -> void:
 	if surface:
 		surface.touched(global_position, 1.0)
 		if surface.carries_waves:
-			Waves.add(global_position, power, true)
+			var wide := Tuning.WAVE_WIDTH
+			if rush.active():
+				power = Balance.RUSH_AMP
+				wide = Balance.RUSH_WIDTH
+			Waves.add(global_position, power, true, Tuning.WAVE_SPEED, wide)
+			snack.stomped(global_position, power)
 	Kit.burst(get_parent(), global_position, Color(1, 0.5, 0.65), 24 + int(power * 8), 7.0 + power * 2.0)
 	Sfx.play("stomp", 1.25 - power * 0.2, -3.0)
 	Juice.freeze(0.035 + power * 0.015)
 	Juice.add_shake(0.15 + power * 0.14)
 	Juice.rumble(0.4, 0.9, 0.2)
 	get_tree().call_group("hittable", "stomped_at", global_position)
+	if form:
+		form.stomped(power)
 
 
 func _sense_ground(delta: float) -> void:
@@ -445,11 +494,13 @@ func place(pos: Vector3) -> void:
 	_ride_memory = 0.0
 	_buffer = 0.0
 	_leave_ground()
+	if form:
+		form.reset()
 	reset_physics_interpolation()
 
 
 func to_checkpoint() -> void:
-	hearts = Tuning.HEARTS
+	hearts = max_hearts
 	hearts_changed.emit(hearts)
 	_safe = checkpoint
 	_come_back()
@@ -458,7 +509,7 @@ func to_checkpoint() -> void:
 func _lose_heart() -> void:
 	hearts -= 1
 	if hearts <= 0:
-		hearts = Tuning.HEARTS
+		hearts = max_hearts
 		_safe = checkpoint
 		if not dead:
 			dead = true
@@ -467,7 +518,7 @@ func _lose_heart() -> void:
 
 
 func heal() -> void:
-	hearts = mini(hearts + 1, Tuning.HEARTS)
+	hearts = mini(hearts + 1, max_hearts)
 	hearts_changed.emit(hearts)
 
 
@@ -476,7 +527,7 @@ func _pressed(action: String) -> bool:
 
 
 ## Stachelige Wellen der Baronesse muss man überspringen.
-func _feel_spikes(on: JellyIsland) -> void:
+func _feel_spikes(on: Walkable) -> void:
 	for w in Waves.active:
 		if not w.harm or w.age < 0.25:
 			continue
@@ -484,3 +535,31 @@ func _feel_spikes(on: JellyIsland) -> void:
 		if absf(d) < 0.75 and w.strength_at(w.age) * Waves.reach(w.origin.y, on.wave_base()) > 0.2:
 			hurt(global_position - Vector3(global_position.x - w.origin.x, 0, global_position.z - w.origin.z).normalized())
 			return
+
+
+# --- Verwandlung ---
+
+func normal_body() -> void:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.42
+	capsule.height = 1.5
+	shape.shape = capsule
+	shape.position = Vector3(0, 0.75, 0)
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+
+
+## Neue Gestalt annehmen; null verwandelt zurück.
+func become(next: Form) -> void:
+	if form:
+		form.leave()
+		form.queue_free()
+		normal_body()
+		visual.basis = Basis.IDENTITY
+	form = next
+	for cam: FollowCamera in get_tree().get_nodes_in_group("follow_camera"):
+		cam.pitch_range = Vector2(-1.25, 0.15)
+		cam.slow = 1.0
+	if form:
+		add_child(form)
+		form.enter()
+	form_changed.emit()

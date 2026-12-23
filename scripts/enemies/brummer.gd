@@ -24,6 +24,7 @@ func _build() -> void:
 		Kit.model(hinge, "brummer_wing", Color.WHITE, Vector3.ZERO, {"glow": 0.8})
 		_wings.append(hinge)
 	burst_color = Color(1, 0.75, 0.1)
+	kind = "honig"
 	touch_radius = 0.95
 	tall = 0.55
 	bounce_power = 17.0

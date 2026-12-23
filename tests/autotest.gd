@@ -44,6 +44,8 @@ func _process(_delta: float) -> void:
 func _run() -> void:
 	var part := _group.get_slice("-", 1).to_int() if "-" in _group else 1
 	seed(4711 * part)
+	Game.data.options.difficulty = 0 # alte Gruppen prüfen das Verhalten von früher
+	Balance.level = 0
 	var key := _group.get_slice("-", 0)
 	await _open(SCENES.get(_group, SCENES.get(key, "test")))
 	await _wait(1.0)

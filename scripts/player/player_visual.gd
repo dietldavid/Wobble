@@ -23,7 +23,7 @@ var _swoosh_mat: StandardMaterial3D
 var _squash := Vector2.ZERO # x = Wert, y = Geschwindigkeit (Feder)
 var _step := 0.0
 var _dent := 0.0
-var _dent_on: JellyIsland
+var _dent_on: Walkable
 var _phase := 0.0
 var _idle := 0.0
 var _cheer := 0.0
@@ -35,6 +35,9 @@ var _last_foot := 0.0
 var _lean := Vector2.ZERO
 var _blink := 2.0
 var _dance := 0.0
+var hand: Node3D ## rechte Hand mit dem Schneebesen, hier bauen Verwandlungen an
+var trunk: Node3D ## Rumpf
+var whisk: Node3D
 
 
 func _init(player: Player) -> void:
@@ -103,6 +106,8 @@ func _physics_process(delta: float) -> void:
 		_lean.y = lerpf(_lean.y, clampf(-turn, -1, 1) * 0.35 * pace, 1.0 - exp(-10.0 * delta))
 	else:
 		_lean.y = lerpf(_lean.y, 0.0, 1.0 - exp(-10.0 * delta))
+	if _p.form and _p.form.facing < INF:
+		_yaw = _p.form.facing
 	_turn.rotation.y = lerp_angle(_turn.rotation.y, _yaw + (0.95 if _p.surfing or _p.sliding else 0.0), 1.0 - exp(-16.0 * delta))
 
 	_phase += speed * delta * 2.3
@@ -173,6 +178,13 @@ func _physics_process(delta: float) -> void:
 			head.z = sin(now * 5.5) * 0.12
 			mood = Mood.HAPPY
 
+	if _p.form:
+		var own := _p.form.pose()
+		arm_l = own.get("arm_l", arm_l)
+		arm_r = own.get("arm_r", arm_r)
+		lean_x = own.get("lean", lean_x)
+		mood = own.get("mood", mood)
+		foot_z = own.get("foot", foot_z)
 	if _dance > 0.0:
 		_dance -= delta
 		var beat := sin(now * 9.0)
@@ -229,7 +241,7 @@ func _pose_arm(arm: Node3D, pose: Vector2, side: float, weight: float) -> void:
 
 ## Füße drücken eine kleine Delle ins Gelee, Shader und Figur sinken gleich tief.
 func _update_dent(delta: float) -> void:
-	var on := _p.surface as JellyIsland
+	var on := _p.surface if _p.surface and _p.surface.soft else null
 	if on != _dent_on and _dent_on:
 		_dent_on.set_dent(global_position, 0.0)
 	_dent_on = on
@@ -278,6 +290,7 @@ func _build() -> void:
 	var white := Color.WHITE
 	var steel := Kit.mat(Color(0.8, 0.82, 0.86), 0.18, 0.0, 1.0)
 	var body := _node(_flip, Vector3.DOWN * HIP)
+	trunk = body
 	Kit.model(body, "klecks_body", white, Vector3.ZERO, lack)
 	_head = _node(body, Vector3(0, 0.85, 0))
 	Kit.model(_head, "klecks_head", white, Vector3.ZERO, lack)
@@ -290,7 +303,8 @@ func _build() -> void:
 		var arm := _node(body, Vector3(x * 0.33, 0.7, 0))
 		Kit.model(arm, "klecks_arm", white, Vector3.ZERO, lack).scale.x = x
 		if x < 0:
-			_whisk(arm, Vector3(-0.075, -0.33, 0.02), steel)
+			hand = arm
+			whisk = _whisk(arm, Vector3(-0.075, -0.33, 0.02), steel)
 		_arms.append(arm)
 		var foot := _node(_flip, Vector3(x * 0.18, 0.12 - HIP, 0.03))
 		Kit.model(foot, "klecks_foot", white, Vector3.ZERO, lack)
@@ -324,8 +338,8 @@ func _build() -> void:
 
 
 ## Schneebesen: Griff und vier Drahtschlaufen in einem Stück, Spitze nach vorne.
-func _whisk(hand: Node3D, at: Vector3, steel: Material) -> void:
-	var w := _node(hand, at)
+func _whisk(arm: Node3D, at: Vector3, steel: Material) -> Node3D:
+	var w := _node(arm, at)
 	Kit.candy(w, Kit.tube(PackedVector3Array([Vector3(0, 0, -0.16), Vector3(0, 0, 0.0), Vector3(0, 0, 0.17)]), 0.04, 12), Color(0.95, 0.6, 0.1), Vector3.ZERO, {"rough": 0.3})
 	for i in 4:
 		var loop := PackedVector3Array()
@@ -336,6 +350,7 @@ func _whisk(hand: Node3D, at: Vector3, steel: Material) -> void:
 			var along := (sin(a) + 1.0) * 0.5
 			loop.append(dir * out * 0.15 * (0.55 + 0.6 * along) + Vector3(0, 0, 0.15 + along * 0.42))
 		Kit.part(w, Kit.tube(loop, 0.011, 6), steel)
+	return w
 
 
 ## Freudentanz am Levelende.

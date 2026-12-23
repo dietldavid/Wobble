@@ -13,6 +13,8 @@ var look_name := "wiese"
 var song := "wiese"
 var spawn := Vector3(0, 0.6, 6)
 var spawn_yaw := 0.0
+var home := "hub" ## dorthin geht es nach dem Ziel und aus dem Pausemenü
+var room := false ## Spielplatz-Raum: Pausemenü wie im Level, aber ohne Spielstand
 
 var player: Player
 var camera: FollowCamera
@@ -52,7 +54,7 @@ func _ready() -> void:
 	hud.konditor_count = _konditoren
 	hud.found = Game.konditoren(id) if id else []
 	add_child(hud)
-	add_child(PauseMenu.new(player, id != ""))
+	add_child(PauseMenu.new(player, id != "" or room, home))
 	look.apply_quality()
 	player.wave_jumped.connect(func(_h: float) -> void: Music.excite(2.5))
 	Music.play(song)
@@ -134,7 +136,7 @@ func complete() -> void:
 
 
 func leave() -> void:
-	Game.goto("hub")
+	Game.goto(home)
 
 
 # --- Bausteine ---
@@ -193,21 +195,21 @@ func mover(a: Vector3, b: Vector3, r := 2.4, travel := 3.0, wait := 1.2) -> Cook
 
 
 ## Block auf einer Insel; at = Stelle relativ zur Inselmitte.
-func block(on: JellyIsland, at: Vector3, r: float, h: float, color := Color(1, 0.95, 0.95)) -> Marshmallow:
+func block(on: Walkable, at: Vector3, r: float, h: float, color := Color(1, 0.95, 0.95)) -> Marshmallow:
 	var m := Marshmallow.new(r, h, color, on)
 	m.position = on.position + at
 	add_child(m)
 	return m
 
 
-func pudding(on: JellyIsland, at: Vector3, power := 17.0, color := Color(1.0, 0.72, 0.08)) -> Gugelhupf:
+func pudding(on: Walkable, at: Vector3, power := 17.0, color := Color(1.0, 0.72, 0.08)) -> Gugelhupf:
 	var g := Gugelhupf.new(power, color, on)
 	g.position = on.position + at
 	add_child(g)
 	return g
 
 
-func thumper(on: JellyIsland, at: Vector3, every := 3.2, amp := 1.4, offset := 0.0) -> Thumper:
+func thumper(on: Walkable, at: Vector3, every := 3.2, amp := 1.4, offset := 0.0) -> Thumper:
 	var t := Thumper.new(on, every, amp, offset)
 	t.position = on.position + at
 	add_child(t)
@@ -257,14 +259,14 @@ func foe(e: Enemy, at: Vector3) -> Enemy:
 	return e
 
 
-func _spill(pos: Vector3, on: JellyIsland, n: int) -> void:
+func _spill(pos: Vector3, on: Walkable, n: int) -> void:
 	for i in n:
 		var a := TAU * i / n
 		var at := pos + Vector3(cos(a), 0.4, sin(a)) * 1.2
 		_drop_coin(at, on if on.edge_distance(at) > 0.0 else null)
 
 
-func jar(on: JellyIsland, at: Vector3, heart := false) -> void:
+func jar(on: Walkable, at: Vector3, heart := false) -> void:
 	var j := Pickups.Jar.new(heart, on)
 	j.position = on.position + at
 	var worth := 0 if heart else 4
@@ -299,7 +301,7 @@ func decorate(on: JellyIsland, kinds: Array[String], n: int, seed_value := 1) ->
 		prop(kinds[i % kinds.size()], on, at, colors[rng.randi() % colors.size()], rng.randf_range(0.8, 1.35), rng.randf_range(-0.7, 0.7) - a + PI / 2)
 
 
-func checkpoint(on: JellyIsland, at: Vector3) -> void:
+func checkpoint(on: Walkable, at: Vector3) -> void:
 	var c := Pickups.Checkpoint.new(on)
 	c.position = on.position + at
 	var index := _checkpoints.size()
@@ -323,7 +325,7 @@ func konditor(pos: Vector3) -> void:
 	add_child(k)
 
 
-func goal(on: JellyIsland, at := Vector3.ZERO) -> void:
+func goal(on: Walkable, at := Vector3.ZERO) -> void:
 	var g := Pickups.CakePart.new(Game.LEVELS.find(id))
 	g.position = on.position + at
 	g.taken.connect(complete)

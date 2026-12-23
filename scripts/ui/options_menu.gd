@@ -13,6 +13,7 @@ var _rows: Array[Button] = []
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_list = Ui.menu(self, "Optionen")
+	_row("Schwierigkeit", "difficulty", 1.0)
 	_row("Musik", "music", 0.1)
 	_row("Effekte", "sfx", 0.1)
 	_row("Grafik", "quality", 1.0)
@@ -57,7 +58,7 @@ func _change(key: String, step: float, wrap: bool) -> void:
 	if o[key] is bool:
 		o[key] = not o[key]
 	else:
-		var top := 2.0 if key in ["quality", "sensitivity"] else 1.0
+		var top := 2.0 if key in ["quality", "sensitivity", "difficulty"] else 1.0
 		var low := 0.2 if key == "sensitivity" else 0.0
 		var v := float(o[key]) + step
 		if wrap and v > top + 0.01:
@@ -77,6 +78,8 @@ func _show(b: Button) -> void:
 		text = "an" if v else "aus"
 	elif key == "quality":
 		text = QUALITY[int(v)]
+	elif key == "difficulty":
+		text = Balance.NAMES[int(v)]
 	else:
 		text = "%d %%" % roundi(float(v) * 100.0)
 	b.text = "%s:   ‹ %s ›" % [b.get_meta("caption"), text]

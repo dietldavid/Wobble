@@ -23,7 +23,6 @@ var stretch := Vector2.ONE
 var bumps := 0.0 ## 0 = rund, 0.1 = deutlich gewellter Umriss
 var depth := 7.0
 var bob := 0.0 ## schwimmt auf und ab (Meter)
-var gain := 1.0
 var material: ShaderMaterial
 
 var _radii := PackedFloat32Array()
@@ -40,6 +39,7 @@ func _init(r := 20.0, top := Color(1.0, 0.25, 0.45), deep := Color(0.6, 0.02, 0.
 func _ready() -> void:
 	_rest_y = global_position.y
 	carries_waves = kind != Kind.CARAMEL
+	soft = true
 	match kind:
 		Kind.CHOCOLATE:
 			gain = 0.85

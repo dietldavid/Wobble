@@ -15,6 +15,7 @@ var _step := 0.0
 func _build() -> void:
 	skin = Kit.model(body, "knacker", Color.WHITE, Vector3.ZERO, {"rough": 0.45, "coat": 0.4})
 	burst_color = Color(0.9, 0.55, 0.25)
+	kind = "keks"
 	touch_radius = 1.15
 	tall = 1.5
 
