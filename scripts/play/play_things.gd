@@ -145,6 +145,19 @@ class Table extends Node3D:
 	func _process(_delta: float) -> void:
 		if Engine.get_process_frames() % 30 == 0:
 			_show()
+		# Zutatenliste nur am nächsten Knopf, sonst liegen die Schilder übereinander
+		var p := Player.current
+		if p == null:
+			return
+		var best := ""
+		var near := 6.0
+		for id: String in _knobs:
+			var d := (_knobs[id] as Node3D).global_position.distance_to(p.global_position)
+			if d < near:
+				near = d
+				best = id
+		for id: String in _knobs:
+			(_plate[id] as Label3D).visible = id == best
 
 	func _show() -> void:
 		var p := Player.current

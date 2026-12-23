@@ -7,8 +7,9 @@ Welt 1 „Der Geleegarten“: Wackelwiese, Puddingbecken, Sirupfälle und der Ka
 ## Starten
 
 - **Spielen:** `build\Wobble.exe` doppelklicken.
+- **Spielplatz:** `Spielplatz.bat` doppelklicken. Lobby mit sieben Toren: sechs Verwandlungen und die Kampfarena. Eigener Spielstand, dein Fortschritt bleibt unberührt.
 - **Im Editor:** Projektordner in Godot 4.8 öffnen und F5 drücken.
-- **Direkt in eine Szene:** `build\Wobble.exe -- --scene=level2` (`title`, `hub`, `level1`, `level2`, `level3`, `boss`, `credits`, `test`)
+- **Direkt in eine Szene:** `build\Wobble.exe -- --scene=level2` (`title`, `hub`, `level1`, `level2`, `level3`, `boss`, `credits`, `test`, `spielplatz`, `raum_kugel`, `raum_glocke`, `raum_lasso`, `raum_wind`, `raum_lampe`, `raum_sahne`, `raum_arena`)
 
 Der Spielstand wird automatisch gespeichert: `%APPDATA%\Godot\app_userdata\Wobble\spielstand.json`. Datei löschen = von vorn anfangen.
 
@@ -20,16 +21,24 @@ Der Spielstand wird automatisch gespeichert: `%APPDATA%\Godot\app_userdata\Wobbl
 | Springen, halten zum Schweben | Leertaste | A |
 | Stampfen | Shift | X |
 | Schneebesen-Wirbel | linke Maustaste oder E | B |
+| Zuckerrausch bei voller Leiste | Q | Y |
+| Verwandlung: Hauptaktion | linke Maustaste | B (Spritzbeutel: RT) |
+| Spritzbeutel: zielen | rechte Maustaste | LT |
 | Kamera | Maus | rechter Stick |
 | Pause | Esc | Start |
 
 **Wellensprung:** stampfen, der Welle nachlaufen, abspringen, sobald ihr Kamm golden leuchtet. Aus größerer Höhe gestampft wird die Welle stärker.
+
+**Schwierigkeit:** Gemütlich, Normal (Voreinstellung) oder Meisterbäcker, im Pausemenü unter Optionen und in der Arena.
 
 ## Aufbau
 
 - `scripts/core/tuning.gd` – **alle Spielwerte** (Tempo, Sprunghöhen, Wellen, Zeitfenster, Kamera)
 - `scripts/core/waves.gd` und `shaders/wave.gdshaderinc` – dieselbe Wellenformel für Logik und Bild
 - `scripts/core/` – außerdem Spielstand und Szenenwechsel (`game.gd`), Eingaben, Musik, Töne, Netze und Effekte (`kit.gd`)
+- `scripts/core/balance.gd` – Schwierigkeitsgrade, Zuckerrausch, Zutaten und Rezepte
+- `scripts/forms/` – die sechs Verwandlungen, je ein Baustein auf Grundlage von `form.gd`
+- `scripts/play/` – Spielplatz: Lobby, Testräume, Arena
 - `scripts/player/`, `scripts/enemies/`, `scripts/world/` – Klecks, Gegner, Bausteine der Welt
 - `scripts/levels/` – `level.gd` ist die Grundlage, darauf bauen Level 1 bis 3, Boss, Backstube, Vorgeschichte, Titelbild und Abspann auf
 - `scripts/ui/` – Anzeige, Pausemenü, Optionen
@@ -37,6 +46,6 @@ Der Spielstand wird automatisch gespeichert: `%APPDATA%\Godot\app_userdata\Wobbl
 
 ## Testen und bauen
 
-`powershell -ExecutionPolicy Bypass -File tests\run.ps1` prüft alles (etwa vier Minuten): Bewegung, Gegner, Speichern, Menüs, komplette Durchläufe aller Level, Bilder nach `shots/` und Bildraten. Einzelne Gruppen: `... run.ps1 level1 boss`. Die Bildraten am Netzteil messen; auf Akku kann der Grafiktreiber auf 30 FPS begrenzen.
+`powershell -ExecutionPolicy Bypass -File tests\run.ps1` prüft alles (mehrere Minuten): Bewegung, Gegner, Speichern, Menüs, komplette Durchläufe aller Level, Bilder nach `shots/` und Bildraten. Einzelne Gruppen: `... run.ps1 level1 boss`. Spielplatz: `raum_kugel-fahrt`, `raum_arena-klug-1-0` (automatischer Spieler, Grad 1), `raum_kugel-tempo` (Bildrate); mit `-bild` am Ende entstehen Bilder aus der Bewegung. Die Bildraten am Netzteil messen; auf Akku kann der Grafiktreiber auf 30 FPS begrenzen.
 
 Neu bauen: `godot --headless --path . --export-release "Windows" build/Wobble.exe` (braucht die offiziellen Export-Vorlagen für 4.8).

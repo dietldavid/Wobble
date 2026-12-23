@@ -9,7 +9,7 @@ const SHOTS := {
 	"raum_wind": [[Vector3(0, 1, -4), 0.0], [Vector3(0, 22, -46), 0.0], [Vector3(-3, 20, -88), 0.0]],
 	"raum_lampe": [[Vector3(0, 13, 46), 0.0], [Vector3(0, 13, 18), 0.0], [Vector3(0, 13, -9), 0.0], [Vector3(0, 13, -52), 0.0]],
 	"raum_sahne": [[Vector3(0, 1, 22), 0.0], [Vector3(0, 1, -34), 0.0], [Vector3(0, 12, -62), 0.0], [Vector3(0, 13, -98), 0.0]],
-	"raum_arena": [[Vector3(0, 1, 34), 0.0], [Vector3(-4, 1, 32), 1.2], [Vector3(0, 1, 6), 0.0]],
+	"raum_arena": [[Vector3(0, 1, 34), 0.0], [Vector3(6, 1, 33), -0.7], [Vector3(0, 1, 6), 0.0]],
 	"spielplatz": [[Vector3(0, 1, 6), 0.0]],
 }
 
