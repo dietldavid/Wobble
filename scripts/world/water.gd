@@ -74,10 +74,10 @@ func _process(_delta: float) -> void:
 	var env := look.env
 	if under:
 		_saved = {"fog_light_color": env.fog_light_color, "fog_depth_begin": env.fog_depth_begin, "fog_depth_end": env.fog_depth_end, "fog_density": env.fog_density, "fog_sky_affect": env.fog_sky_affect}
-		env.fog_light_color = tone.lerp(Color(1.0, 0.62, 0.3), 0.35)
-		env.fog_depth_begin = 4.0
-		env.fog_depth_end = 62.0
-		env.fog_density = 0.96
+		env.fog_light_color = tone.lerp(Color(0.95, 0.72, 0.2), 0.3)
+		env.fog_depth_begin = 10.0
+		env.fog_depth_end = 95.0
+		env.fog_density = 0.85
 		env.fog_sky_affect = 1.0
 	else:
 		for key: String in _saved:

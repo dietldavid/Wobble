@@ -11,11 +11,13 @@ $logic = 'bewegung', 'wellensprung', 'mensch-1', 'mensch-2', 'mensch-3', 'mensch
 $visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1-0', 'ansicht-1-1', 'ansicht-2-0', 'ansicht-2-1', 'ansicht-3-0', 'ansicht-3-1', 'ansicht-4', 'ansicht-5', 'ansicht-6', 'ansicht-7'   # brauchen ein Fenster
 if (-not $Groups) { $Groups = @('lint', 'klang') + $logic + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5') }
 
+function Test-Window($n) { ($visual -contains $n) -or ($n -like '*-views') }
+
 function Start-Group($name) {
     $a = @('--path', "`"$root`"", '--log-file', "`"$logs\$name.godot.log`"")
     if ($name -in 'lint', 'klang') { $a += '--headless', '--script', "tests/$name.gd" }
     elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
-    elseif ($name -like 'ansicht-*') { $a += '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
+    elseif ($name -like 'ansicht-*' -or $name -like '*-views') { $a += '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($visual -contains $name) { $a += '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     else { $a += '--headless', '--fixed-fps', $(if ($name -eq 'anzeige') { '100' } else { '120' }), '--', '--test', "--group=$name" }
     $p = Start-Process $godot.FullName $a -PassThru -NoNewWindow -RedirectStandardOutput "$logs\$name.txt" -RedirectStandardError "$logs\$name.err.txt"
@@ -37,9 +39,9 @@ function Invoke-Groups($names, $slots, $windows) {
     $running = @()
     while ($waiting.Count -or $running.Count) {
         foreach ($name in @($waiting)) {
-            $open = @($running | Where-Object { $visual -contains $_.Name }).Count
+            $open = @($running | Where-Object { Test-Window $_.Name }).Count
             if ($running.Count -ge $slots) { break }
-            if ($visual -contains $name -and $open -ge $windows) { continue }
+            if ((Test-Window $name) -and $open -ge $windows) { continue }
             $waiting.Remove($name)
             $running += Start-Group $name
         }

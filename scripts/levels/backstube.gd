@@ -18,11 +18,13 @@ class Door extends Node3D:
 	var _portal: MeshInstance3D
 	var _tone := Color.WHITE
 	var _used := false
+	var _name := "" ## eigener Name statt eines Levels
 
-	func _init(id: String, tone: Color) -> void:
+	func _init(id: String, tone: Color, caption := "") -> void:
 		target = id
 		_tone = tone
-		open = Game.is_open(id)
+		_name = caption
+		open = caption != "" or Game.is_open(id)
 
 	func _ready() -> void:
 		var tone := _tone if open else Color(0.45, 0.4, 0.45)
@@ -45,12 +47,12 @@ class Door extends Node3D:
 		_portal = Kit.part(self, quad, m, Vector3(0, 1.7, 0))
 		_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sign_text := Label3D.new()
-		var d: Dictionary = Game.level_data(target)
-		sign_text.text = NAMES[target]
+		sign_text.text = _name if _name else NAMES[target]
 		var extra := ""
 		if not open:
 			extra = "noch verschlossen"
-		elif target != "boss" and d.done:
+		elif not _name and target != "boss" and Game.is_done(target):
+			var d: Dictionary = Game.level_data(target)
 			extra = "Taler %d/%d  ·  Konditoren %d/5" % [d.coins, d.total, (d.konditoren as Array).size()]
 		_write(sign_text, 92, 4.85, Ui.GOLD if open else Color(0.85, 0.8, 0.85))
 		if extra:

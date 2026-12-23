@@ -8,6 +8,7 @@ signal hearts_changed(value: int)
 signal wave_jumped(height: float)
 signal respawned
 signal form_changed
+signal defeated ## alle Herzen verloren
 
 enum Stomp { NONE, WINDUP, FALL }
 
@@ -509,6 +510,7 @@ func to_checkpoint() -> void:
 func _lose_heart() -> void:
 	hearts -= 1
 	if hearts <= 0:
+		defeated.emit()
 		hearts = max_hearts
 		_safe = checkpoint
 		if not dead:

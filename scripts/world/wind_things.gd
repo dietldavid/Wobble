@@ -143,13 +143,13 @@ class Cloud extends Walkable:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(position)
 		var n := int(9 + radius * 3.0)
-		var tones: Array[Color] = [Color(1, 0.8, 0.9), Color(1, 0.94, 0.96), Color(0.85, 0.88, 1.0)]
+		var tones: Array[Color] = [Color(1, 0.6, 0.78), Color(1, 0.8, 0.86), Color(0.7, 0.75, 1.0)]
 		for i in n:
 			var a := i * 2.399
 			var d := radius * sqrt((i + 0.5) / n) * 0.94
 			var s := radius * lerpf(0.42, 0.26, d / radius) * rng.randf_range(0.9, 1.2)
 			var pos := Vector3(cos(a) * d, -s * 0.86, sin(a) * d)
-			var puff := Kit.candy(self, Kit.sphere(1.0), tones[i % 3], pos, {"rough": 1.0, "coat": 0.0, "glow": 0.7, "sugar_amount": 0.35})
+			var puff := Kit.candy(self, Kit.sphere(1.0), tones[i % 3], pos, {"rough": 1.0, "coat": 0.0, "glow": 0.12, "sugar_amount": 0.35})
 			puff.scale = Vector3(s, s * 0.86, s)
 			_puffs.append(puff)
 			_rest.append(pos)

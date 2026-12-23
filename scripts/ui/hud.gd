@@ -39,8 +39,7 @@ func _init(player: Player) -> void:
 
 func _ready() -> void:
 	current = self
-	for i in _player.max_hearts:
-		_hearts.append(_dot(Vector2(40 + i * 50, 34), 40))
+	_make_hearts()
 	_coins = Ui.label(self, 42, Ui.GOLD)
 	_coins.position = Vector2(40, 82)
 	_coins.visible = total > 0
@@ -67,6 +66,21 @@ func _ready() -> void:
 		update())
 	_player.hearts_changed.connect(func(_v: int) -> void: update())
 	Controls.device_changed.connect(func(_pad: bool) -> void: _hint_label.text = keys(_hint_raw))
+	update()
+
+
+func _make_hearts() -> void:
+	for h in _hearts:
+		h.queue_free()
+	_hearts.clear()
+	for i in _player.max_hearts:
+		_hearts.append(_dot(Vector2(40 + i * 50, 34), 40))
+
+
+## Die Schwierigkeit hat sich geändert.
+func rebuild_hearts() -> void:
+	_make_hearts()
+	_heart_seen = _player.hearts
 	update()
 
 

@@ -47,15 +47,32 @@ func _run() -> void:
 	Game.data.options.difficulty = 0 # alte Gruppen prüfen das Verhalten von früher
 	Balance.level = 0
 	var key := _group.get_slice("-", 0)
-	await _open(SCENES.get(_group, SCENES.get(key, "test")))
+	var groups_done := false
+	await _open(key if key.begins_with("raum_") or key == "spielplatz" else SCENES.get(_group, SCENES.get(key, "test")))
 	await _wait(1.0)
+	if key.begins_with("raum_") or key == "spielplatz":
+		var proben := Proben.new()
+		proben.t = self
+		proben.level = _level
+		proben.p = _p
+		add_child(proben)
+		var what := _group.get_slice("-", 1)
+		if what == _group:
+			what = "views"
+		if what == "views":
+			await proben.views(key)
+		else:
+			await proben.call(what)
+		groups_done = true
 	var groups := {
 		"formel": _test_formula, "level1": _test_level, "level2": _test_level, "level3": _test_level, "boss": _test_boss,
 		"arten": _test_kinds, "verstecke": _test_secrets, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ansicht": _views, "tempo": _level_fps, "profil": _profile, "rechenzeit": _cpu_profile, "musik": _music_heard, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
 		"mensch": _test_human, "route": _test_route, "gegner": _test_enemies,
 		"fehler": _test_failure, "zufall": _test_random, "anzeige": _test_display, "kamera": _test_camera, "bilder": _shots, "fps": _fps,
 	}
-	if groups.has(key):
+	if groups_done:
+		pass
+	elif groups.has(key):
 		await (groups[key] as Callable).call()
 	else:
 		_check("Gruppe bekannt", false, _group)
@@ -1079,7 +1096,10 @@ func _test_menus() -> void:
 	_check("Titelbild hat einen gewählten Punkt", _focus() == "Spielen", _focus())
 	await _press("ui_down")
 	await _press("ui_accept")
-	_check("Optionen öffnen per Tastatur", _focus().begins_with("Musik"), _focus())
+	_check("Optionen öffnen per Tastatur", _focus().begins_with("Schwierigkeit"), _focus())
+	await _press("ui_right")
+	_check("Schwierigkeit umschalten wirkt sofort", int(Game.data.options.difficulty) == 1 and Balance.level == 1, Game.data.options.difficulty)
+	await _press("ui_down")
 	var old := float(Game.data.options.music)
 	await _press("ui_left")
 	_check("Musik leiser mit Pfeil links", float(Game.data.options.music) < old, Game.data.options.music)

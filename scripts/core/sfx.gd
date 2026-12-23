@@ -188,6 +188,7 @@ func _build_sounds() -> void:
 		"select": _bell(880.0, 0.12),
 		"ok": _arpeggio([659.25, 880.0], 0.05, 0.2),
 		"laugh": _laugh(),
+		"gong": _bell(196.0, 1.3),
 		"boom": _tone(120, 28, 0.8, 0.55),
 		"charge": _tone(140, 700, 0.8, 0.1),
 		"storm": _tone(200, 90, 2.4, 0.95),

@@ -152,6 +152,7 @@ class Fish extends Node3D:
 			_mm.set_instance_color(i, [Color(1, 0.25, 0.3), Color(1, 0.7, 0.1), Color(0.3, 0.8, 0.3)][i % 3])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = _mm
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		mi.material_override = m
 		mi.custom_aabb = AABB(Vector3.ONE * -14, Vector3.ONE * 28)
 		add_child(mi)

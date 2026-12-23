@@ -31,6 +31,27 @@ const PALETTES := {
 		"jelly": [[Color(1.0, 0.62, 0.3), Color(0.62, 0.2, 0.05)]],
 		"grass": [Color(0.55, 0.9, 0.4), Color(0.95, 0.95, 0.45), Color(1.0, 0.6, 0.75)],
 	},
+	"himmel": {
+		"top": Color(0.12, 0.4, 0.95), "horizon": Color(0.62, 0.8, 1.0), "cloud": Color(1, 0.97, 1.0), "shade": Color(0.95, 0.72, 0.9),
+		"sun": Color(1.0, 0.95, 0.88), "sun_angle": Vector3(-48, -25, 0), "energy": 1.1, "ambient": 0.6,
+		"sea": [Color(0.4, 0.5, 0.9), Color(0.7, 0.75, 0.98), Color(1, 1, 1)],
+		"jelly": [[Color(0.98, 0.55, 0.8), Color(0.5, 0.1, 0.4)]],
+		"grass": [Color(1.0, 0.8, 0.9), Color(0.85, 0.85, 1.0), Color(1, 1, 1)],
+	},
+	"mine": {
+		"top": Color(0.015, 0.01, 0.03), "horizon": Color(0.05, 0.03, 0.08), "cloud": Color(0.03, 0.02, 0.05), "shade": Color(0.02, 0.01, 0.03),
+		"sun": Color(0.6, 0.6, 1.0), "sun_angle": Vector3(-60, 20, 0), "energy": 0.06, "ambient": 0.3,
+		"sea": [Color(0.02, 0.01, 0.03), Color(0.08, 0.03, 0.12), Color(0.25, 0.1, 0.35)],
+		"jelly": [[Color(0.3, 0.12, 0.45), Color(0.06, 0.01, 0.12)]],
+		"grass": [Color(0.4, 0.25, 0.6), Color(0.3, 0.2, 0.5), Color(0.5, 0.3, 0.7)],
+	},
+	"eis": {
+		"top": Color(0.1, 0.4, 0.85), "horizon": Color(0.55, 0.78, 0.98), "cloud": Color(1, 1, 1), "shade": Color(0.7, 0.82, 0.98),
+		"sun": Color(1.0, 0.95, 0.9), "sun_angle": Vector3(-38, -40, 0), "energy": 1.3, "ambient": 0.8,
+		"sea": [Color(0.3, 0.6, 0.85), Color(0.55, 0.82, 0.96), Color(1, 1, 1)],
+		"jelly": [[Color(0.45, 0.8, 0.98), Color(0.08, 0.3, 0.65)], [Color(0.95, 0.6, 0.78), Color(0.45, 0.08, 0.3)]],
+		"grass": [Color(0.85, 0.95, 1.0), Color(0.7, 0.9, 1.0), Color(1, 1, 1)],
+	},
 	"boss": {
 		"top": Color(0.1, 0.05, 0.36), "horizon": Color(0.52, 0.2, 0.6), "cloud": Color(0.95, 0.6, 0.85), "shade": Color(0.4, 0.15, 0.55),
 		"sun": Color(1.0, 0.82, 0.85), "sun_angle": Vector3(-48, 25, 0), "energy": 1.35, "ambient": 0.9,

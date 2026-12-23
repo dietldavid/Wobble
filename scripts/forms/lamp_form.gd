@@ -12,6 +12,7 @@ var _glow: OmniLight3D
 var _jar: MeshInstance3D
 var _sparks: CPUParticles3D
 var _rod: Node3D
+var _beam: Node3D
 
 
 func enter() -> void:
@@ -34,12 +35,15 @@ func enter() -> void:
 	_spot.spot_angle_attenuation = 0.7
 	_spot.shadow_enabled = true
 	_spot.rotation = Vector3(-0.18, PI, 0)
-	_rod.add_child(_spot)
+	_beam = Node3D.new()
+	add_child(_beam)
+	_spot.position = Vector3(0.4, 1.2, 0.5)
+	_beam.add_child(_spot)
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(1.0, 0.75, 0.45)
 	_glow.omni_range = 6.5
-	_glow.position = Vector3(-0.2, 0.7, 0.4)
-	_rod.add_child(_glow)
+	_glow.position = Vector3(0.2, 1.7, 0.7)
+	_beam.add_child(_glow)
 
 
 func leave() -> void:
@@ -56,6 +60,7 @@ func reset() -> void:
 
 func drive(delta: float) -> bool:
 	flash = maxf(flash - delta, 0.0)
+	_beam.rotation.y = p.visual._turn.rotation.y + p.visual.rotation.y
 	var burn := 1.0 + 0.12 * sin(Waves.time * 23.0) * sin(Waves.time * 7.3)
 	var k := flash / Tuning.LAMP_FLASH
 	_spot.light_energy = (5.0 + k * 10.0) * burn

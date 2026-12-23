@@ -4,6 +4,7 @@ extends Node3D
 ## Unterklassen überschreiben _behave() und bei Bedarf wave_hit(), whirled(), stomped_at().
 
 signal popped(pos: Vector3)
+signal split(child: Enemy) ## ein starker hat sich geteilt
 
 var island: Walkable
 var tossed := false
@@ -17,11 +18,13 @@ var kind := "gummi" ## Zutat und Art, siehe balance.gd
 var strong := false ## starke Variante mit neuem Verhalten
 var held := false ## hängt am Karamellfaden
 var cream := 0 ## Sahnetreffer aus dem Spritzbeutel
+var small := false ## Teilstück eines starken Gegners
 
 var _vy := 0.0
 var _dir := Vector3.ZERO
 var _fling := 0.0
 var _home := Vector3.ZERO
+var _alert := 0.0
 
 
 func _init(on: Walkable = null) -> void:
@@ -37,10 +40,31 @@ func _ready() -> void:
 	body = Node3D.new()
 	add_child(body)
 	_build()
+	if strong:
+		_crown()
 
 
 func _build() -> void:
 	pass
+
+
+## Starke Varianten: größer und mit Zuckerkrone, von Weitem erkennbar.
+func _crown() -> void:
+	body.scale = Vector3.ONE
+	skin.scale = Vector3.ONE * 1.3
+	touch_radius *= 1.2
+	var gold := {"rough": 0.15, "glow": 1.0}
+	var ring := PackedVector3Array()
+	for k in 24:
+		ring.append(Vector3(cos(TAU * k / 24.0) * 0.36, 0, sin(TAU * k / 24.0) * 0.36))
+	var hat := Node3D.new()
+	skin.add_child(hat)
+	hat.position.y = tall * 0.92
+	Kit.candy(hat, Kit.tube(ring, 0.08, 8, true), Color(1, 0.75, 0.15), Vector3.ZERO, gold)
+	for k in 5:
+		var a := TAU * k / 5.0
+		Kit.candy(hat, Kit.cyl(0.0, 0.11, 0.42), Color(1, 0.75, 0.15), Vector3(cos(a) * 0.36, 0.2, sin(a) * 0.36), gold)
+		Kit.candy(hat, Kit.sphere(0.07), Color(1, 0.2, 0.4), Vector3(cos(a) * 0.36, 0.44, sin(a) * 0.36), gold)
 
 
 func _behave(_delta: float, _player: Player) -> void:
@@ -59,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	# Weit weg schläft der Gegner
 	if absf(player.global_position.x - global_position.x) + absf(player.global_position.z - global_position.z) > 60.0:
 		return
+	_watch_out(delta, player)
 	_behave(delta, player)
 	if not tossed and not is_queued_for_deletion() and not player.dead:
 		_contact(player)
@@ -82,6 +107,29 @@ func _fly(delta: float) -> void:
 
 func feels_wave(limit := 0.45) -> bool:
 	return Waves.lift(global_position.x, global_position.z, island.wave_base(), true) * island.gain > limit
+
+
+## Wer frontal angerannt kommt, wird durchschaut: der Gegner weicht aus und kontert.
+## Nach einem Angriff oder mit einer Welle ist er dagegen offen.
+func _watch_out(delta: float, player: Player) -> void:
+	_alert -= delta
+	if _alert > 0.0 or player.form or not player.grounded or not _can_dodge():
+		return
+	var to := _to(player)
+	var flat := Vector3(player.velocity.x, 0, player.velocity.z)
+	if to.length() > 4.2 or flat.length() < 4.0 or flat.normalized().dot(-to.normalized()) < 0.8:
+		return
+	_alert = 1.6
+	if Brawl.roll("dodge"):
+		_dodge(player, -to.normalized())
+
+
+func _can_dodge() -> bool:
+	return false
+
+
+func _dodge(_player: Player, _away_dir: Vector3) -> void:
+	pass
 
 
 func _contact(player: Player) -> void:

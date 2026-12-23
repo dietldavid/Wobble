@@ -54,7 +54,7 @@ class Wall extends Node3D:
 		var h := size.y
 		var face := Kit.cached("lwall%.1f_%.1f" % [w, h], func() -> Mesh:
 			return Kit.surface(int(w * 3), int(h * 3), func(u: float, v: float) -> Vector3:
-				var x := (u - 0.5) * w
+				var x := (0.5 - u) * w
 				var y := (0.5 - v) * h
 				var rim := smoothstep(0.0, 0.06, u) * smoothstep(1.0, 0.94, u) * smoothstep(0.0, 0.03, v) * smoothstep(1.0, 0.97, v)
 				return Vector3(x, y, -1.5 * (1.0 - rim) + rim * (0.1 * sin(x * 2.1 + sin(y * 0.7)) + 0.08 * sin(y * 1.3)))))
