@@ -171,6 +171,12 @@ func orbit(center: Vector3, want: float, delta: float, opt := {}) -> void:
 	if free < _dist:
 		_dist = minf(_dist, free + 0.1)
 	var pos := focus + back * _dist
+	if opt.get("near_ground", false): # beim Hochzielen heranrücken statt in den Boden zu tauchen
+		for w in Walkable.all:
+			for i in 6:
+				if not w.soft or w.edge_distance(pos) < -0.5 or pos.y > w.height(pos) + 0.35 or focus.y < w.height(pos):
+					break
+				pos = pos.lerp(focus, 0.25)
 	if opt.get("ground", true):
 		for w in Walkable.all:
 			if w.soft and w.edge_distance(pos) > -0.5:

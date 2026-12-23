@@ -164,5 +164,5 @@ func camera(cam: FollowCamera, delta: float) -> bool:
 	if not aiming:
 		return false
 	var at := p.get_global_transform_interpolated().origin
-	cam.orbit(at + Vector3.UP * 1.5, 3.7, delta, {"wide": Tuning.AIM_FOV + 6.0, "side": 0.95, "quick": 26.0, "ground": false})
+	cam.orbit(at + Vector3.UP * 1.5, 3.7, delta, {"wide": Tuning.AIM_FOV + 6.0, "side": 0.95, "quick": 26.0, "ground": false, "near_ground": true})
 	return true

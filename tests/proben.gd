@@ -960,7 +960,7 @@ func _fight(clever: bool) -> void:
 	var grade: int = t._group.get_slice("-", 2).to_int()
 	seed(97 * (t._group.get_slice("-", 3).to_int() + 1))
 	room._choose(grade)
-	var games := 3
+	var games := 1 if t._group.ends_with("-bild") else 3
 	var wins := 0
 	var info := ""
 	for g in games:
@@ -1169,3 +1169,44 @@ class Fighter:
 			if e != me and e.global_position.distance_to(o.p.global_position) < 5.0:
 				return true
 		return false
+
+
+# --- Bilder aus der Bewegung und Bildrate ---
+
+## Gruppe raum_x-<test>-bild: fotografiert die Spielkamera, während der Test läuft.
+func film(every := 1.6, most := 10) -> void:
+	for i in most:
+		await t._wait(every)
+		await t._shot("film_%s_%02d" % [t._group.get_slice("-", 1), i])
+
+
+func tempo() -> void:
+	var room := level as Room
+	if room and room.form_kind:
+		p.become(room.form_kind.new(p))
+	if level is RoomArena:
+		(level as RoomArena).wave = 2
+		(level as RoomArena)._send()
+		p.place(Vector3(0, 1, 5))
+	var spots: Array = SHOTS[t._group.get_slice("-", 0)]
+	var times: Array[float] = []
+	for spot: Array in spots:
+		p.place(spot[0])
+		level.camera.yaw = spot[1]
+		level.camera.snap()
+		await t._wait(0.3)
+		var last := Time.get_ticks_usec()
+		for i in 160:
+			p.invincible = 1.0
+			t._go(Vector3.FORWARD.rotated(Vector3.UP, i * 0.05) * 0.6)
+			if i == 20:
+				t._tap("stomp", 0.05)
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			times.append((now - last) / 1000.0)
+			last = now
+	t._go(Vector3.ZERO)
+	times.sort()
+	var mean: float = times.reduce(func(a: float, b: float) -> float: return a + b) / times.size()
+	var slow := times[int(times.size() * 0.98)]
+	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms" % [1000.0 / mean, slow])

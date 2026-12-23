@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode cull_back;
 // Lakritzfels: fast schwarz, bis ein Echo darüberläuft und Zuckeradern aufleuchten lässt.
 #include "wave.gdshaderinc"
-uniform vec3 color_top : source_color = vec3(0.16, 0.1, 0.2);
-uniform vec3 color_deep : source_color = vec3(0.05, 0.03, 0.08);
+uniform vec3 color_top : source_color = vec3(0.42, 0.3, 0.5);
+uniform vec3 color_deep : source_color = vec3(0.16, 0.1, 0.24);
 uniform vec3 vein : source_color = vec3(0.35, 0.95, 1.0);
 uniform float base_y = 0.0;
 uniform float gain = 1.0;

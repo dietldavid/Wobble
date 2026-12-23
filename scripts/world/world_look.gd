@@ -40,7 +40,7 @@ const PALETTES := {
 	},
 	"mine": {
 		"top": Color(0.015, 0.01, 0.03), "horizon": Color(0.05, 0.03, 0.08), "cloud": Color(0.03, 0.02, 0.05), "shade": Color(0.02, 0.01, 0.03),
-		"sun": Color(0.6, 0.6, 1.0), "sun_angle": Vector3(-60, 20, 0), "energy": 0.06, "ambient": 0.3,
+		"sun": Color(0.6, 0.6, 1.0), "sun_angle": Vector3(-60, 20, 0), "energy": 0.06, "ambient": 0.55, "fill": Color(0.62, 0.5, 0.95),
 		"sea": [Color(0.02, 0.01, 0.03), Color(0.08, 0.03, 0.12), Color(0.25, 0.1, 0.35)],
 		"jelly": [[Color(0.3, 0.12, 0.45), Color(0.06, 0.01, 0.12)]],
 		"grass": [Color(0.4, 0.25, 0.6), Color(0.3, 0.2, 0.5), Color(0.5, 0.3, 0.7)],
@@ -91,6 +91,9 @@ func _ready() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = palette.ambient
+	if palette.has("fill"): # unter Tage gibt der Himmel kein Licht
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = palette.fill
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.92
 	env.tonemap_white = 5.0

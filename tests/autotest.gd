@@ -62,6 +62,8 @@ func _run() -> void:
 		if what == "views":
 			await proben.views(key)
 		else:
+			if _group.ends_with("-bild"):
+				proben.film()
 			await proben.call(what)
 		groups_done = true
 	var groups := {
@@ -76,8 +78,9 @@ func _run() -> void:
 		await (groups[key] as Callable).call()
 	else:
 		_check("Gruppe bekannt", false, _group)
-	if FileAccess.file_exists(Game.save_path):
-		DirAccess.remove_absolute(Game.save_path)
+	for f in DirAccess.get_files_at("user://"): # auch der eigene Spielstand des Spielplatzes
+		if f.begins_with("test_%d" % OS.get_process_id()):
+			DirAccess.remove_absolute("user://" + f)
 	_check("keine Fehler oder Warnungen", _log.lines.is_empty(), "\n".join(_log.lines))
 	OS.remove_logger(_log)
 	print("GRUPPE %s: %s" % [_group, "OK" if _failed == 0 else "%d FEHLER" % _failed])
@@ -1072,6 +1075,15 @@ func _test_save() -> void:
 	f.close()
 	Game.load_save()
 	_check("beschädigter Spielstand wird aufgefangen", Game.data.levels is Dictionary and Game.data.options.has("quality"), "")
+	# Spielstand aus der ersten Fassung: ohne Zutaten, Leckerei und Schwierigkeit
+	f = FileAccess.open(Game.save_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "levels": {"level1": {"done": true, "coins": 60, "total": 128, "konditoren": [1, 3]}, "level2": {"done": true, "coins": 58, "total": 130, "konditoren": []}},
+		"intro": true, "ending": false, "resume": {}, "options": {"music": 0.4, "sfx": 0.5, "quality": 1, "fullscreen": false, "sensitivity": 1.2, "invert_y": true, "calm_camera": false}}))
+	f.close()
+	Game.load_save()
+	_check("alter Spielstand: Fortschritt bleibt", Game.is_done("level2") and Game.is_open("level3") and Game.konditoren("level1") == [1, 3] and Game.data.intro, Game.data.levels)
+	_check("alter Spielstand: Optionen bleiben, Schwierigkeit wird Normal", Game.data.options.invert_y and is_equal_approx(float(Game.data.options.music), 0.4) and int(Game.data.options.difficulty) == 1, Game.data.options)
+	_check("alter Spielstand: Vorrat ist leer da", Game.data.pantry == {} and Game.data.snack == "", "")
 
 
 func _press(action: String, pad := false) -> void:

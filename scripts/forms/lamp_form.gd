@@ -30,7 +30,7 @@ func enter() -> void:
 	_rod.add_child(_sparks)
 	_spot = SpotLight3D.new()
 	_spot.light_color = Color(1.0, 0.86, 0.6)
-	_spot.spot_range = Tuning.LAMP_RANGE + 4.0
+	_spot.spot_range = Tuning.LAMP_RANGE + 9.0
 	_spot.spot_angle = Tuning.LAMP_ANGLE + 6.0
 	_spot.spot_angle_attenuation = 0.7
 	_spot.shadow_enabled = true
@@ -63,8 +63,8 @@ func drive(delta: float) -> bool:
 	_beam.rotation.y = p.visual._turn.rotation.y + p.visual.rotation.y
 	var burn := 1.0 + 0.12 * sin(Waves.time * 23.0) * sin(Waves.time * 7.3)
 	var k := flash / Tuning.LAMP_FLASH
-	_spot.light_energy = (5.0 + k * 10.0) * burn
-	_glow.light_energy = (1.1 + k * 9.0) * burn
+	_spot.light_energy = (9.0 + k * 14.0) * burn
+	_glow.light_energy = (1.8 + k * 9.0) * burn
 	_glow.omni_range = 6.5 + k * 9.0
 	if cart:
 		cart.drive(p, delta)

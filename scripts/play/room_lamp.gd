@@ -29,7 +29,7 @@ func _init() -> void:
 
 func hall(pos: Vector3, area: Vector2) -> Hills:
 	var h := Hills.new(area, func(x: float, z: float) -> float:
-		return 0.25 * sin(x * 0.5) * cos(z * 0.4), Color(0.17, 0.11, 0.22), Color(0.05, 0.03, 0.08))
+		return 0.25 * sin(x * 0.5) * cos(z * 0.4), Color(0.42, 0.3, 0.5), Color(0.16, 0.1, 0.24))
 	h.shader = preload("res://shaders/cave.gdshader")
 	h.gain = 0.55
 	h.position = pos
