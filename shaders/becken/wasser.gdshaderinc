@@ -32,5 +32,5 @@ vec3 kaustik(vec3 p, vec3 n) {
 	float a = kaustik_netz(q / 9.7, t + 23.0);
 	float b = kaustik_netz(vec2(0.8 * q.x + 0.6 * q.y, 0.8 * q.y - 0.6 * q.x) / 6.3, t * 1.17);
 	float licht = min(min(a, b) * 2.2 + a * b * 1.2, 1.6);
-	return vec3(1.0, 0.95, 0.72) * licht * hell * smoothstep(0.0, 0.8, tief) * exp(-tief * 0.05) * puls_kraft.w;
+	return vec3(1.0, 0.95, 0.72) * licht * hell * smoothstep(0.0, 0.8, tief) * exp(-tief * 0.028) * puls_kraft.w;
 }

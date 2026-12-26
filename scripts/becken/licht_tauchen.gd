@@ -15,6 +15,7 @@ var _drops := ColorRect.new()
 var _drop_mat := ShaderMaterial.new()
 var _dry := 9.0 ## Sekunden seit dem Auftauchen
 var _was_under := false
+var _last_eye := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -63,7 +64,7 @@ func _ready() -> void:
 
 
 func apply_quality(q: int) -> void:
-	_mat.set_shader_parameter("steps", [0, 5, 9][q])
+	_mat.set_shader_parameter("steps", [0, 7, 13][q])
 	_motes.multimesh.visible_instance_count = [120, 320, COUNT][q]
 
 
@@ -85,10 +86,11 @@ func follow(cam: Camera3D, sea: Sea, gone: float, delta: float) -> void:
 	if wet:
 		_mote_mat.set_shader_parameter("wave_time", Waves.time)
 		_mote_mat.set_shader_parameter("level", sea.level(eye))
-	if _was_under and not wet:
+	if _was_under and not wet and eye.distance_to(_last_eye) < 3.0: # kein Schnitt
 		_dry = 0.0
 		_drop_mat.set_shader_parameter("roll", randf() * 50.0)
 	_was_under = wet
+	_last_eye = eye
 	_dry += delta / maxf(Engine.time_scale, 0.05)
 	_lens.visible = _dry < 2.6 and not wet and WorldLook.quality > 0
 	if _lens.visible:

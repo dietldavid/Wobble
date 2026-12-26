@@ -9,7 +9,7 @@ const GAP := 9.0 ## halbe Breite des Ausgusses der oberen Schüssel
 const LIP := -8.5 ## so tief liegt sein Boden unter dem Pegel
 const LAYER := 1 | 2
 const RAISE := 470.0 ## Rückblick: so hoch steigt die obere Schüssel
-const GROW := 0.5
+const GROW := 1.0
 
 var _porcelain := {} ## Anzahl der Musterkacheln -> Material
 var _high := Node3D.new()
@@ -71,7 +71,7 @@ static func _spout(a: float) -> float:
 
 func _rim_high(a: float) -> float:
 	var x := absf(wrapf(a, -PI, PI)) * Karte.BOWL_HIGH_R
-	var h := 9.0 + 1.5 * absf(cos(a * 20.0)) + 3.6 * exp(-pow((x - 15.5) / 4.2, 2.0)) # Schnörkel neben dem Ausguss
+	var h := 12.5 + 1.8 * absf(cos(a * 20.0)) + 3.6 * exp(-pow((x - 15.5) / 4.2, 2.0)) # Schnörkel neben dem Ausguss
 	return lerpf(h, LIP, _spout(a))
 
 
@@ -95,9 +95,9 @@ func _cut(r: float, deep: float, h: float, open: float) -> PackedVector2Array:
 	var thick := 1.0 + r * 0.004
 	for o: Vector2 in [Vector2(0.35, 0.34), Vector2(0.9, 0.5), Vector2(1.5, 0.3), Vector2(1.75, -0.3), Vector2(1.5, -1.0)]:
 		list.append(Vector2(wall + flare, h) + o * thick)
-	for t: float in [1.0, 0.985, 0.95, 0.9, 0.82, 0.7, 0.55, 0.4, 0.28]:
-		var y := -(deep + 5.0) * (1.0 - pow(t, 7.0))
-		list.append(Vector2((r + 2.4 * thick) * t, minf(y, h - 1.6 * thick)))
+	for t: float in [1.0, 0.985, 0.965, 0.94, 0.9, 0.84, 0.76, 0.65, 0.5, 0.3]:
+		var y := -deep * (1.0 - pow(t, 10.0)) - 2.0 - 4.0 * smoothstep(1.0, 0.94, t) # immer unter dem Innenboden
+		list.append(Vector2(wall * t + 2.6 * thick, minf(y, h - 1.6 * thick)))
 	return list
 
 
@@ -123,7 +123,7 @@ func _bowl(parent: Node3D, middle: Vector3, r: float, deep: float, rim: Callable
 				walk += cut[i].distance_to(cut[i - 1])
 			verts.append(_dir(a) * cut[i].x + Vector3.UP * cut[i].y)
 			uvs.append(Vector2(a / TAU, walk))
-			colors.append(Color(smoothstep(0.93, 0.8, float(cut[i].x) / r) if i <= INNER else 0.0, 0, 0, 1))
+			colors.append(Color(smoothstep(0.985, 0.9, float(cut[i].x) / r) if i <= INNER else 0.0, _spout(a) if high else 0.0, 0, 1))
 	for s in turns.size() - 1:
 		for i in rows - 1:
 			var p := s * rows + i
@@ -236,6 +236,8 @@ func _distant(mesh: Mesh, pos: Vector3, size: float, tint := Color.WHITE) -> Mes
 static func _cake(tiers: Array, icing: Color, dough: Color, filling: Color) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blob: Array[Vector2] = [Vector2(1.0, 0), Vector2(1.05, 0.3), Vector2(0.72, 0.62), Vector2(0.78, 0.8), Vector2(0.4, 1.2), Vector2(0.42, 1.3), Vector2(0.0, 1.9)]
+	var dab := Kit.lathe(blob, 14, Vector2(7.0, 0.09)) # wenige Dreiecke, davon stehen Hunderte in der Ferne
 	var y := 0.0
 	var top := 0.0
 	for tier: Vector2 in tiers: # Radius, Höhe
@@ -258,7 +260,7 @@ static func _cake(tiers: Array, icing: Color, dough: Color, filling: Color) -> A
 		top = r
 		for i in 12:
 			var a := TAU * i / 12.0
-			st.append_from(Kit.swirl(r * 0.13, r * 0.2), 0, Transform3D(Basis.IDENTITY, Vector3(cos(a) * r * 0.86, y + h * 0.03, sin(a) * r * 0.86)))
+			st.append_from(dab, 0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * r * 0.13), Vector3(cos(a) * r * 0.86, y + h * 0.03, sin(a) * r * 0.86)))
 	var cherry: Array[Vector2] = []
 	var red: Array[Color] = []
 	for i in 9:
@@ -276,7 +278,7 @@ func _far_cakes() -> void:
 		_cake([Vector2(1.0, 0.5), Vector2(0.78, 0.5), Vector2(0.56, 0.5), Vector2(0.34, 0.5)], Color(0.62, 0.9, 0.8), Color(1.0, 0.9, 0.7), Color(1.0, 0.6, 0.35))]
 	# x, z, Größe, Art (3 = Sahnegipfel); immer weit neben dem Weg
 	for f: Array in [[-1250, -520, 230, 0], [1350, -900, 260, 1], [-980, 420, 170, 2], [1050, 480, 200, 0], [-2100, -1500, 420, 1], [2200, -300, 380, 3], [-2400, -350, 420, 3],
-			[1900, -1750, 330, 2], [-1500, -2350, 300, 0], [1450, -2650, 330, 1], [0, -4100, 420, 2], [-1050, -3500, 380, 3], [900, -3650, 300, 3], [2600, -3100, 480, 0], [-2700, -3300, 460, 2],
+			[1900, -1750, 330, 2], [-1500, -2350, 300, 0], [1450, -2650, 330, 1], [-700, -4300, 420, 2], [-1050, -3500, 380, 3], [1150, -3650, 300, 3], [2600, -3100, 480, 0], [-2700, -3300, 460, 2],
 			[-600, 1500, 330, 1], [700, 1700, 360, 3], [2300, 1100, 330, 2], [-2100, 1000, 380, 0], [-1700, -5000, 480, 1], [1600, -5200, 520, 0]]:
 		var where := Vector3(f[0], -45.0, f[1])
 		if int(f[3]) == 3:
@@ -294,7 +296,7 @@ func _fly_balloons() -> void:
 		var tone := tones[i % tones.size()]
 		var skin := func(u: float, v: float) -> Vector3:
 			var a := u * TAU
-			var r := pow(sin(PI * minf(v * 0.93 + 0.07, 1.0)), 0.8) * (0.62 + 0.4 * v) * (1.0 + 0.035 * absf(cos(a * 6.0)))
+			var r := pow(maxf(sin(PI * minf(v * 0.93 + 0.07, 1.0)), 0.0), 0.8) * (0.62 + 0.4 * v) * (1.0 + 0.035 * absf(cos(a * 6.0)))
 			return Vector3(cos(a) * r, v * 2.3, -sin(a) * r)
 		var stripes := func(u: float, _v: float) -> Color: return tone if int(floorf(u * 11.999)) % 2 == 0 else Color(1.0, 0.95, 0.88)
 		var st := SurfaceTool.new()
@@ -319,7 +321,7 @@ func _waterfall() -> void:
 	var to := Vector3(0, Karte.LOW, -1030.0)
 	var sheet := func(u: float, v: float) -> Vector3:
 		var k := v
-		var wide := lerpf(13.5, 20.0, k)
+		var wide := lerpf(18.0, 27.0, k)
 		return Vector3((u * 2.0 - 1.0) * wide, lerpf(from.y, to.y, k * k), lerpf(from.z, to.z, k))
 	var mesh := Kit.surface(8, 60, sheet)
 	var arrays := mesh.surface_get_arrays(0)
@@ -330,6 +332,7 @@ func _waterfall() -> void:
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_fall = Meer.flow_band(self, out, 22.0, 6.5)
+	(_fall as Meer.Band).mats[0].set_shader_parameter("milky", 1.0)
 	_fall.visible = false
 
 

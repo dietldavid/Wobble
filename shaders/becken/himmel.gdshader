@@ -37,7 +37,7 @@ void sky() {
 		float a = textureLod(h_clouds, wolken_uv(d), 0.0).a;
 		col = himmel(d, 0.0);
 		float s = dot(d, h_dir);
-		float free = 1.0 - a * 0.9;
+		float free = (1.0 - a) * (1.0 - a);
 		col += h_sun * smoothstep(0.99925, 0.99965, s) * 2.4 * free * step(-0.02, h_dir.y) * (1.0 - h_stars);
 		if (h_stars > 0.01 && d.y > 0.0) {
 			vec3 lane = normalize(vec3(0.55, 0.42, 0.72));
@@ -46,7 +46,7 @@ void sky() {
 			float milky = band * smoothstep(0.32, 0.8, cloudy);
 			float shine = star_layer(d, 70.0, 0.03) * 1.5 + star_layer(d, 130.0, 0.03 + band * 0.06) + star_layer(d, 230.0, 0.02 + band * 0.1) * 0.6;
 			vec3 tint = mix(vec3(1.0, 0.86, 0.68), vec3(0.72, 0.86, 1.0), hash1(floor(d * 70.0)));
-			col += (tint * shine * 1.5 + vec3(0.42, 0.3, 0.62) * milky * 0.6 + vec3(0.15, 0.32, 0.5) * milky * milky) * h_stars * free * smoothstep(0.02, 0.3, d.y);
+			col += (tint * shine * 1.5 + vec3(0.34, 0.2, 0.6) * milky * 0.4 + vec3(0.12, 0.3, 0.5) * milky * milky * 0.55) * h_stars * free * smoothstep(0.02, 0.3, d.y);
 		}
 		if (moon > 0.01) { // Vanillekipferl mit Zucker
 			vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), moon_dir));

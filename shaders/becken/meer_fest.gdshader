@@ -45,11 +45,11 @@ void fragment() {
 
 	// Kippen: hinter der Grenze erst glatter Karamellspiegel, dann schießen Falten heraus
 	float s = behind(p);
-	float fresh = front.w > 0.5 ? exp(-max(s, 0.0) / 24.0) * step(front.z, 3000.0) : 0.0;
+	float fresh = front.w > 0.5 ? exp(-max(s, 0.0) / 42.0) * step(front.z, 3000.0) : 0.0;
 	wrinkle = mix(wrinkle, 0.05, smoothstep(0.55, 0.95, fresh)) + 2.2 * smoothstep(0.75, 0.45, fresh) * smoothstep(0.0, 0.3, fresh);
 	Pudding pud = pudding(p, wrinkle, far);
 	vec3 col = pud.col;
-	col = mix(col, vec3(0.86, 0.33, 0.03), fresh * 0.85);
+	col = mix(col, vec3(0.72, 0.24, 0.02), smoothstep(0.1, 0.85, fresh) * 0.9);
 	col = mix(col, vec3(1.0, 0.95, 0.8), pud.bubble * fresh * 0.8);
 	col = mix(col, fold * vec3(0.5, 0.42, 0.6), shadow * 0.62);
 	col = mix(col, skin, tight * 0.25);
@@ -79,16 +79,16 @@ void fragment() {
 		if (distance(p, thin[i].xy) > thin[i].z * 1.4) { continue; }
 		float wob = (texture(t_cream, p / 11.0).b - 0.5) * 0.7;
 		float r = distance(p, thin[i].xy) / max(thin[i].z, 0.1) + wob;
-		float g = smoothstep(1.02, 0.72, r);
+		float g = smoothstep(1.0, 0.93, r);
 		vec2 c = crack_star(p, thin[i]);
 		vec2 below = p + wv.xz / max(wv.y, 0.25) * -0.7; // Tiefe vortäuschen
 		float veins = texture(t_water, below / 5.0 + wave_time * 0.01).a;
-		float dots = texture(t_skin, below / 6.0 + vec2(0.0, wave_time * 0.03)).a;
-		vec3 ice = mix(deep, tone, 0.45 + 0.55 * smoothstep(0.9, 0.0, r)) + vec3(0.7, 1.0, 0.9) * (veins * 0.35 + dots * 0.4);
-		col = mix(col, ice * 0.55, g);
-		float rim = smoothstep(0.7, 0.95, r) * g;
-		col = mix(col, milk, rim * 0.55);
-		glow += ice * g * 0.4 * (0.8 + 0.2 * sin(wave_time * 2.0)) + vec3(1.0, 0.97, 0.72) * c.x * g * 1.7;
+		float dots = texture(t_skin, below / 2.6 + vec2(0.0, wave_time * 0.03)).a;
+		vec3 ice = mix(deep, tone, 0.45 + 0.55 * smoothstep(0.9, 0.0, r)) + vec3(0.7, 1.0, 0.9) * (veins * 0.1 + dots * 0.35);
+		col = mix(col, ice * 0.6, g);
+		float rim = smoothstep(0.5, 0.92, r + (texture(t_water, p / 4.0).b - 0.3) * 0.35) * g; // Reif wächst vom Rand herein
+		col = mix(col, vec3(0.92, 1.0, 0.98), rim * 0.7);
+		glow += ice * g * (1.0 - rim) * 0.34 * (0.8 + 0.2 * sin(wave_time * 2.0)) + vec3(1.0, 0.96, 0.75) * c.x * g * 2.4;
 		slope = mix(slope, slope * 0.25, g);
 		glass = max(glass, g);
 	}
@@ -100,7 +100,7 @@ void fragment() {
 	if (front.w < 0.5) { crackle = max(crackle, cracks(p, smoothstep(-26.0, -2.0, s) * 1.1) * step(front.z, 3000.0)); }
 	float bands = smoothstep(0.1, 0.0, abs(fract(lift * 1.25 + 0.5) - 0.5)) * smoothstep(0.25, 0.7, abs(lift)) * aim;
 	glow += vec3(1.0, 0.62, 0.12) * crackle * 1.7 + vec3(0.35, 1.0, 0.95) * (aim_ring(p) * 1.2 + bands);
-	glow += vec3(1.0, 0.8, 0.42) * seam_glow(p) * 2.6;
+	glow += vec3(1.0, 0.68, 0.24) * seam_glow(p) * 2.2;
 
 	// Lochrand: dick, hell, wie gebrochener Pudding
 	col = mix(col, milk, smoothstep(0.32, 0.06, gap));

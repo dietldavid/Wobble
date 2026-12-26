@@ -6,15 +6,17 @@ uniform float light = 1.0; // Tageshelligkeit im Wasser
 uniform vec4 fog_deep = vec4(0.0, 0.1, 0.3, 0.0); // Nebelfarbe unter Wasser (linear)
 uniform vec2 fog_range = vec2(10.0, 110.0);
 
-vec2 ripple(vec2 p, float t) { // Steigung kleiner Wellen
+vec2 ripple(vec2 p, float t, float far) { // Steigung kleiner Wellen
 	vec2 a = texture(t_water, p / 17.0 + vec2(t * 0.021, t * 0.013)).rg - 0.5;
 	vec2 b = texture(t_water, p.yx / 6.1 + vec2(-t * 0.043, t * 0.031)).gr - 0.5;
-	return a * 0.42 + b * 0.24;
+	vec2 c = texture(t_water, vec2(p.y * 0.8 + p.x * 0.6, p.x * 0.8 - p.y * 0.6) / 83.0 + t * 0.006).rg - 0.5;
+	float close = smoothstep(150.0, 15.0, far); // fern nur noch lange Dünung, sonst flimmert es
+	return (a * 0.42 + b * 0.24) * (0.06 + 0.94 * close) + c * 0.16;
 }
 
-vec3 bottle(vec3 bed, float thick) { // Licht, das durch thick Meter Limonade kommt
-	vec3 pass = exp(-thick * vec3(0.3, 0.055, 0.05));
-	vec3 body = mix(mix(tone, vec3(0.75, 1.0, 0.55), 0.3 * exp(-thick * 0.5)), deep, 1.0 - exp(-thick * 0.055)) * light;
+vec3 bottle(vec3 bed, float thick, float far) { // Licht, das durch thick Meter Limonade kommt
+	vec3 pass = exp(-thick * vec3(0.24, 0.035, 0.035));
+	vec3 body = mix(mix(tone, vec3(0.75, 1.0, 0.55), 0.2 * exp(-thick * 0.35)), deep, mix(0.76, 0.25, smoothstep(80.0, 700.0, far)) * (1.0 - exp(-thick * 0.03))) * light;
 	return bed * pass + body * (1.0 - exp(-thick * 0.16));
 }
 
@@ -27,13 +29,13 @@ vec3 lemonade_top(vec3 n, vec3 v, vec3 vertex, vec2 uv, mat4 from_clip, mat4 to_
 	vec4 q2 = from_clip * vec4((uv + bend) * 2.0 - 1.0, textureLod(depth_tex, uv + bend, 0.0).r, 1.0);
 	float thick2 = vertex.z - q2.z / q2.w;
 	if (thick2 < 0.05) { bend = vec2(0.0); } else { thick = thick2; }
-	vec3 col = bottle(textureLod(screen_tex, uv + bend, 0.0).rgb, min(thick, 90.0) * length(vertex) / far);
+	vec3 col = bottle(textureLod(screen_tex, uv + bend, 0.0).rgb, min(thick, 90.0) * length(vertex) / far, far);
 	// Himmel im Spiegel, Glitzer aus vielen kleinen Flächen statt eines grellen Flecks
 	float facing = clamp(dot(n, v), 0.0, 1.0);
 	float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
 	vec3 r = reflect(-v, n);
 	r.y = abs(r.y) + 0.02;
-	col = mix(col, himmel(normalize(r), 2.0), min(fres, 0.72));
+	col = mix(col, himmel(normalize(r), 2.0), min(fres, mix(0.7, 0.26, smoothstep(40.0, 500.0, far))));
 	vec2 fine = (texture(t_water, p / 2.3 + t * 0.05).rg + texture(t_water, p.yx / 3.7 - t * 0.04).gr - 1.0) * smoothstep(90.0, 10.0, far);
 	vec3 spark_n = normalize(n + vec3(fine.x, 0.0, fine.y) * 0.8);
 	float spark = pow(max(dot(reflect(-v, spark_n), h_dir), 0.0), 420.0);
@@ -58,12 +60,12 @@ vec3 lemonade_below(vec3 n, vec3 v, vec3 vertex, vec2 uv, mat4 from_clip, mat4 t
 	float open = smoothstep(0.655, 0.72, facing);
 	vec3 r = reflect(-v, down);
 	vec3 mirror = water_far(r) * 1.05;
-	float net = texture(t_water, p / 9.0 + t * 0.02).a * texture(t_water, p.yx / 7.0 - t * 0.017).a;
-	mirror += (tone * 0.5 + vec3(0.35, 0.4, 0.2)) * net * 1.5 * light;
+	float net = texture(t_water, p / 15.0 + t * 0.012).a * texture(t_water, p.yx / 11.0 - t * 0.011).a;
+	mirror += (tone * 0.5 + vec3(0.35, 0.4, 0.2)) * net * 0.95 * light;
 	vec3 sky_col = vec3(0.0);
 	if (open > 0.0) {
 		sky_col = himmel(normalize(out_dir + vec3(0.0, 0.04, 0.0)), 1.0) * 1.05;
-		sky_col += h_sun * light * (pow(max(dot(out_dir, h_dir), 0.0), 60.0) * 1.4 + net * 0.5);
+		sky_col += h_sun * light * (pow(max(dot(out_dir, h_dir), 0.0), 60.0) * 1.4 + net * 0.12);
 		vec2 shift = uv + (to_view * vec4(n.x, 0.0, n.z, 0.0)).xy * 0.12;
 		float raw = textureLod(depth_tex, shift, 0.0).r;
 		vec4 q = from_clip * vec4(shift * 2.0 - 1.0, raw, 1.0);

@@ -17,6 +17,7 @@ var _dash_dir := Vector3.FORWARD
 var _nose := Vector3.FORWARD
 var _bell: MeshInstance3D
 var _trail: CPUParticles3D
+var jet := 0.0 ## > 0: eine Fontäne trägt Klecks, er kann sie von oben einfrieren
 var held := false ## ein Ritt oder eine Szene führt Klecks
 var _zone: ViewZone
 var _kept := Vector3.ZERO ## Richtung von vor dem Kamerawechsel, gilt bis man loslässt
@@ -99,6 +100,7 @@ func drive(delta: float) -> bool:
 	_pulse_wait -= delta
 	_since += delta
 	_out -= delta
+	jet -= delta
 	var pool := Water.here(p.global_position, 0.6 if not swimming else 0.0)
 	if pool == null or _out > 0.0:
 		if swimming:
@@ -221,6 +223,11 @@ func _leap() -> void:
 	Sfx.play("splash", 1.6, -9.0)
 
 
+## Auf dem Strahl einer Fontäne heißt Stampfen: einfrieren.
+func stomp() -> bool:
+	return jet > 0.0
+
+
 func _pulse() -> void:
 	_pulse_wait = Tuning.PULSE_WAIT
 	_since = 0.0
@@ -279,7 +286,7 @@ func _tip(delta: float) -> void:
 		_stop_aim()
 		return
 	var here := Sea.near(p.global_position)
-	if here == null or _hold < 0.2 or _cork or not (swimming or p.grounded and p.stomp == Player.Stomp.NONE):
+	if here == null or _hold < 0.2 or _cork or not (swimming or jet > 0.0 or p.grounded and p.stomp == Player.Stomp.NONE):
 		_stop_aim()
 		return
 	charging = true
@@ -336,7 +343,7 @@ func _room_above(sea: Sea) -> bool:
 
 
 func _flip(sea: Sea) -> void:
-	var up := swimming and not sea.solid
+	var up := (swimming or jet > 0.0) and not sea.solid
 	if up and not _room_above(sea):
 		Sfx.play("bonk", 0.7, -5.0)
 		Juice.add_shake(0.2)

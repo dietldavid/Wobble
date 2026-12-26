@@ -99,6 +99,12 @@ class Geyser extends Walkable:
 			return
 		var up := global_position.y + tall - p.global_position.y
 		var form := p.form as DiveForm
+		if form and form.swimming:
+			if tall > 1.0 and up > 0.0 and p.global_position.y > global_position.y - 2.6 and not form.charging:
+				form._leap()
+			return
+		if form and up > -1.6:
+			form.jet = 0.25
 		if up > 0.0 and p.global_position.y > global_position.y - 0.5 and not (form and form.swimming):
 			p.velocity.y = maxf(p.velocity.y, minf(sqrt(2.0 * Tuning.GRAVITY * up + 4.0), 16.0))
 			p._can_cut = false

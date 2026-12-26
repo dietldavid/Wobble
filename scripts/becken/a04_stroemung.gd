@@ -83,6 +83,6 @@ func _hurdle(kind: String, at_s: float) -> void:
 
 func _physics_process(_delta: float) -> void:
 	var p := level.player
-	if p and not p.dead and not fluss.on and p.global_position.z < -398.0 and p.global_position.z > -420.0 and p.form:
+	if p and not p.dead and not fluss.on and p.global_position.y < Karte.HIGH + 3.0 and p.global_position.z < -398.0 and p.global_position.z > -420.0 and p.form:
 		fluss.reset_hurdles()
 		fluss.begin(p)

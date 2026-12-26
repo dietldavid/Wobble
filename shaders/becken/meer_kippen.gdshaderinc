@@ -9,14 +9,14 @@ float behind(vec2 p) { return front.z - distance(p, front.xy); } // Meter hinter
 float seam_glow(vec2 p) {
 	if (front.z > 3000.0) { return 0.0; }
 	float s = behind(p);
-	float wide = 1.2 + front.z * 0.012;
-	return exp(-pow(s / wide, 2.0)) + 0.4 * exp(-abs(s) / (wide * 3.0));
+	float spread = 0.55 + front.z * 0.012;
+	return exp(-pow(s / spread, 2.0)) + 0.16 * exp(-abs(s) / (spread * 4.0));
 }
 
 // Gezackte Risse: feines Netz, dessen Linien von 0 an wachsen
 float cracks(vec2 p, float k) {
 	float net = texture(t_water, p / 21.0).b * 0.75 + texture(t_water, p.yx / 8.3 + 0.3).b * 0.35;
-	return smoothstep(1.0 - 0.72 * k, 1.12 - 0.72 * k, net);
+	return smoothstep(1.0 - 0.6 * k, 1.09 - 0.6 * k, net);
 }
 
 // Umkreis beim Zielen, wächst mit aim

@@ -11,9 +11,11 @@ uniform float level = 0.0;
 uniform float rod = 0.0; // 1 = Säule
 varying vec3 at;
 varying vec3 up_n;
+varying float own_y;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	own_y = VERTEX.y;
 	up_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -23,22 +25,33 @@ void fragment() {
 	float band = inner ? bands.x : bands.y;
 	float v = (abs(s) - band * (inner ? 0.2 : 0.16)) / band;
 	vec2 uv = vec2(UV.x * (inner ? counts.x : counts.y), v);
-	if (rod > 0.5) { v = fract(UV.y * 7.0); uv = vec2(UV.x * 6.0, v); }
+	bool under = !inner && rod < 0.5 && s > band * 1.55;
+	if (under) { // zweiter Kranz auf der Unterseite
+		v = (s - band * 1.8) / (band * 1.4);
+		uv = vec2(UV.x * floor(counts.y * 0.6), v);
+	}
+	if (rod > 0.5) { // Säule: jedes dritte Feld bemalt
+		float field = -own_y / 25.0;
+		v = mod(floor(field), 3.0) < 0.5 ? fract(field) : -1.0;
+		uv = vec2(UV.x * 5.0, fract(field));
+	}
 	vec2 d = textureGrad(t_onion, uv, dFdx(uv), dFdy(uv)).rg;
 	float w = max(max(fwidth(d.x), fwidth(d.y)), 0.02);
-	float on = step(0.0, v) * step(v, 1.0);
+	float on = step(0.0, v) * step(v, 1.0) * (1.0 - smoothstep(0.02, 0.2, COLOR.g) * (1.0 - rod));
 	float line = smoothstep(0.5 - w, 0.5 + w, d.x) * on;
 	float leaf = smoothstep(0.5 - w, 0.5 + w, d.y) * on;
 	float core = smoothstep(0.55, 0.8, d.y) * on;
-	vec3 col = vec3(0.93, 0.945, 0.97);
+	vec3 col = vec3(0.97, 0.975, 0.99);
 	float wash = 0.75 + 0.25 * sin(uv.x * 40.0 + d.y * 9.0);
 	col = mix(col, mix(vec3(0.05, 0.13, 0.52), vec3(0.2, 0.36, 0.8), core) * wash, leaf);
 	col = mix(col, vec3(0.03, 0.08, 0.4), line);
+	float tiny = smoothstep(0.05, 0.22, max(fwidth(uv.x), fwidth(uv.y))); // weit weg nur noch der Farbton
+	col = mix(col, vec3(0.62, 0.7, 0.9) * on + col * (1.0 - on), tiny * 0.8);
 	float sand = COLOR.r;
 	if (rod > 0.5) { sand = 0.0; }
 	float unit = bands.x / 7.0;
-	float gold = rod > 0.5 ? smoothstep(0.03, 0.0, abs(v - 0.02)) : smoothstep(1.0, 0.9, abs(s - 0.4 * unit) / (0.95 * unit));
-	gold = max(gold, rod > 0.5 ? 0.0 : smoothstep(0.16 * unit, 0.1 * unit, abs(abs(s) - band * 0.17 - (inner ? 0.0 : band * 0.0))));
+	float gold = rod > 0.5 ? smoothstep(0.05, 0.03, abs(v - 0.5) < 0.6 ? min(abs(v), abs(v - 1.0)) : 1.0) : smoothstep(1.0, 0.9, abs(s - 0.4 * unit) / (0.95 * unit));
+	gold = max(gold, rod > 0.5 ? 0.0 : smoothstep(0.16 * unit, 0.1 * unit, min(abs(abs(s) - band * 0.17), inner ? 99.0 : abs(s - band * 1.5) * 0.4)));
 	float far = length(VERTEX);
 	vec3 wv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n = normalize(up_n);
@@ -50,7 +63,7 @@ void fragment() {
 		col = mix(col, grain, sand);
 		vec2 tilt = ((a.rg - 0.5) * 0.35 + (b.rg - 0.5) * 0.3) * sand * smoothstep(160.0, 20.0, far);
 		n = normalize(n - vec3(tilt.x, 0.0, tilt.y));
-		rough = mix(rough, 0.85, sand);
+		rough = mix(rough, 0.9, smoothstep(0.0, 0.25, sand));
 	}
 	col = mix(col, vec3(1.0, 0.66, 0.2), gold);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n * (FRONT_FACING ? 1.0 : 1.0), 0.0)).xyz);
@@ -58,7 +71,9 @@ void fragment() {
 	ALBEDO = col;
 	METALLIC = gold;
 	ROUGHNESS = mix(rough, 0.24, gold);
-	SPECULAR = 0.5;
+	SPECULAR = 0.5 * exp(-max(wasser_hoehe - at.y, 0.0) * wasser_klar * 0.12);
+	float under_w = max(wasser_hoehe - at.y, 0.0) * wasser_klar;
+	ALBEDO *= exp(-under_w * vec3(0.055, 0.012, 0.01)); // Wasser schluckt Rot
 	float high = at.y - level;
-	EMISSION = col * (kaustik(at, n) * 0.9 + abglanz.rgb * 0.45 * exp(-max(high, 0.0) * 0.12) * step(-1.0, high) * (1.0 - gold)) + sugar(at, wv, far) * sand * 0.4;
+	EMISSION = ALBEDO * (kaustik(at, n) * mix(0.9, 1.9, sand) + abglanz.rgb * 0.45 * exp(-max(high, 0.0) * 0.12) * step(-1.0, high) * (1.0 - gold)) + sugar(at, wv, far) * sand * 0.4;
 }

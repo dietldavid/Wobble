@@ -34,7 +34,10 @@ void vertex() {
 	float s = state(w.xz);
 	float h = surface_height(w.xz, s);
 	float e = 0.15;
-	vec3 n = normalize(vec3(h - surface_height(w.xz + vec2(e, 0.0), s), e, h - surface_height(w.xz + vec2(0.0, e), s)));
+	float calm = (1.0 - s) * smoothstep(32.0, 62.0, distance(w.xz, CAMERA_POSITION_WORLD.xz)); // grobes Netz: Seegang nicht in die Normale, sonst Streifen
+	float rest = calm * sway_lift(w.xz);
+	vec3 n = normalize(vec3(h - rest - surface_height(w.xz + vec2(e, 0.0), s) + calm * sway_lift(w.xz + vec2(e, 0.0)), e,
+		h - rest - surface_height(w.xz + vec2(0.0, e), s) + calm * sway_lift(w.xz + vec2(0.0, e))));
 	lift = h;
 	at = w + vec3(0.0, VERTEX.y < -0.01 ? 0.0 : h, 0.0); // Seitenwände: unterer Rand bleibt stehen
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;

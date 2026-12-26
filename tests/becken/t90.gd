@@ -38,7 +38,7 @@ func sets() -> Array:
 		],
 		[ # 2: Wasser von allen Seiten
 			{"name": "a1", "at": Vector3(0, 90.5, 14), "solid": true, "mood": "1"},
-			{"name": "a2", "cam": Vector3(3, 91.6, -30), "look": Vector3(-3, 90.0, -46), "near": Vector3(0, 90.5, -36), "solid": true, "mood": "1"},
+			{"name": "a2", "cam": Vector3(3, 91.6, -30), "look": Vector3(-3, 90.0, -46), "near": Vector3(0, 90.5, -36), "solid": true, "mood": "1", "with": "fels"},
 			{"name": "a3", "at": Vector3(0, 90.5, 14), "pitch": -0.2, "solid": false, "mood": "1", "dive": true},
 			{"name": "a4", "at": Vector3(0, 80, -40), "pitch": 0.1, "solid": false, "mood": "2", "dive": true},
 			{"name": "a5", "cam": Vector3(0, 80, -40), "look": Vector3(-4, 92, -54), "near": Vector3(0, 81, -46), "solid": false, "mood": "2", "dive": true},
@@ -67,6 +67,7 @@ func sets() -> Array:
 			{"name": "k4", "at": Vector3(0, 90.5, -30), "solid": false, "mood": "1", "dive": true, "tip": 0.55},
 			{"name": "k5", "at": Vector3(0, 82, -30), "pitch": 0.2, "solid": false, "mood": "2", "dive": true, "aim": 0.85},
 			{"name": "k6", "at": Vector3(0, 90.5, -30), "solid": false, "mood": "1", "dive": true, "lens": 0.5},
+			{"name": "k7", "at": Vector3(0, 90.5, -30), "solid": true, "mood": "1", "waves": true},
 		],
 	]
 
@@ -89,6 +90,9 @@ func _extra(what: String) -> void:
 		n.queue_free()
 	_extras.clear()
 	match what:
+		"fels":
+			_extras.append(Kit.candy(b, Kit.sphere(1.1), Color(0.95, 0.3, 0.45), Vector3(2.2, 90.2, -36.5)))
+			_extras.append(Kit.candy(b, Kit.sphere(0.5), Color(0.3, 0.75, 0.6), Vector3(-1.8, 90.1, -35.0)))
 		"buckel":
 			sea.bumps.append(Vector4(1.0, -44.0, 9.0, 3.4))
 			sea.bump_speed.append(Vector3(3, 0, 6))
@@ -139,6 +143,10 @@ func _shoot(list: Array) -> void:
 		if s.has("tip"):
 			Meer.tip_world(not sea.solid, p.global_position)
 			await t._wait(s.tip)
+		if s.has("waves"):
+			Waves.add(p.global_position + Vector3(0, -0.5, -1), 1.3, true)
+			Waves.add(p.global_position + Vector3(7, -0.5, -14), 1.3, false)
+			await t._wait(0.55)
 		sea.aim = s.get("aim", 0.0)
 		if s.has("lens"):
 			look.dive._dry = s.lens
@@ -287,6 +295,11 @@ func kosten() -> void:
 		"Meer": func(on: bool) -> void:
 			b.sea_high.visible = on
 			b.sea_low.visible = on,
+		"Welt": func(on: bool) -> void:
+			for n in b.get_children():
+				if n is Etagere:
+					n.set_process(on)
+					(n as Etagere).visible = on,
 		"Himmel": func(on: bool) -> void: env.background_mode = Environment.BG_SKY if on else Environment.BG_COLOR,
 		"MSAA": func(on: bool) -> void: get_viewport().msaa_3d = Viewport.MSAA_4X if on else Viewport.MSAA_DISABLED,
 	}
@@ -295,6 +308,9 @@ func kosten() -> void:
 		var ms := await gpu_time()
 		print("  ohne %s: %.2f ms, kostet %.2f ms" % [key, ms, full - ms])
 		tests[key].call(true)
+	for key: String in ["Meer", "Welt", "SSAO", "Leuchten", "MSAA", "Schatten", "Himmel"]: # nacheinander alles weg
+		tests[key].call(false)
+		print("  dann auch ohne %s: %.2f ms" % [key, await gpu_time()])
 
 # --- Backen ---
 

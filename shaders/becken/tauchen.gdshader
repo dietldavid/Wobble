@@ -62,9 +62,9 @@ void fragment() {
 					vec3 p = eye + dir * s;
 					float below = plane.x - p.y;
 					vec2 u = p.xz + slant * below;
-					float a = textureLod(t_water, u / 43.0 + vec2(wave_time * 0.006, 0.0), 1.0).a;
-					float b = textureLod(t_water, u.yx / 27.0 - vec2(wave_time * 0.009, 0.0), 1.0).a;
-					sum += smoothstep(0.16, 0.6, a * b * 1.6) * exp(-below * 0.035 - s * 0.03) * smoothstep(0.0, 1.0, below);
+					float a = textureLod(t_water, u / 43.0 + vec2(wave_time * 0.006, 0.0), 3.0).a;
+					float b = textureLod(t_water, u.yx / 27.0 - vec2(wave_time * 0.009, 0.0), 3.0).a;
+					sum += smoothstep(0.14, 0.55, a * b * 1.6) * exp(-below * 0.035 - s * 0.03) * smoothstep(0.0, 1.0, below);
 				}
 				float ahead = 0.35 + 0.9 * pow(max(dot(dir, normalize(vec3(h_dir.x, h_dir.y * 0.7, h_dir.z))), 0.0), 3.0);
 				add += mix(h_sun, tone, 0.35) * sum * step_len * 0.045 * ahead * rays * light;

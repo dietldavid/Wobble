@@ -38,7 +38,7 @@ void fragment() {
 	p_gloss = clamp(pud.gloss + 0.3, 0.0, 1.0);
 	ALBEDO = col;
 	float crackle = front.w < 0.5 ? cracks(UV, smoothstep(-26.0, -2.0, s) * 1.1) * step(front.z, 3000.0) : 0.0;
-	EMISSION = vec3(1.0, 0.62, 0.12) * crackle * 1.7 + vec3(1.0, 0.8, 0.42) * seam_glow(at.xz) * 2.4;
+	EMISSION = vec3(1.0, 0.62, 0.12) * crackle * 1.7 + vec3(1.0, 0.68, 0.24) * seam_glow(at.xz) * 2.4;
 	if (!FRONT_FACING) { EMISSION += skin * 0.35; }
 	ROUGHNESS = 0.18;
 	SPECULAR = 0.45;

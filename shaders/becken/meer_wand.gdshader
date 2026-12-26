@@ -20,9 +20,9 @@ void fragment() {
 	} else {
 		vec2 bend = (texture(t_water, side / 7.0 + wave_time * 0.02).rg - 0.5) * 0.03;
 		vec3 behind_col = textureLod(screen_tex, SCREEN_UV + bend, 0.0).rgb;
-		vec3 col = bottle(behind_col, 2.0 + down * 0.4);
+		vec3 col = bottle(behind_col, 5.0 + down * 0.7, 10.0);
 		float ray = texture(t_water, vec2(side.x / 13.0 + side.y * 0.02, wave_time * 0.01)).a;
-		ALBEDO = col + tone * ray * 0.25 * exp(-down * 0.3) * light + vec3(0.8, 1.0, 0.95) * exp(-down * 14.0) * 0.5;
+		ALBEDO = col + tone * ray * 0.4 * exp(-down * 0.3) * light + vec3(0.8, 1.0, 0.95) * exp(-down * 14.0) * 0.5;
 	}
 	ALPHA = 1.0;
 }

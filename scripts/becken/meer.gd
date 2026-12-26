@@ -29,6 +29,7 @@ var _bottom := 0.0 ## Zimmer: Boden und Decke bleiben stehen, wenn der Pegel wan
 var _top := 0.0
 var _since := 99.0 ## echte Sekunden seit dem Kippen
 var _still := true ## die Farbgrenze ist durch: nur noch eine Fläche zeichnen
+var _drawn := 0 ## Bilder seit dem Aufstellen
 var _grow := 1.0 ## Maßstab des Netzes unter der Kamera
 
 static var _flows: Array[WeakRef] = [] ## Materialien aus flow_materials()
@@ -281,7 +282,7 @@ static func flow_materials() -> Array[ShaderMaterial]:
 		dress(m, shader)
 		pair.append(m)
 		_flows.append(weakref(m))
-	pair[0].render_priority = -20
+	pair[0].render_priority = -19 # nach dem Meer
 	return pair
 
 
@@ -402,9 +403,10 @@ func _follow(eye: Vector3) -> void:
 
 
 func upload() -> void:
-	var open := not (holes.is_empty() and round_holes.is_empty())
+	_drawn += 1
+	var open := not (holes.is_empty() and round_holes.is_empty()) or _drawn < 5 # am Anfang alles einmal zeichnen, dann ruckelt das erste Kippen nicht
 	_faces[0].visible = not (_still and solid) or open
-	_faces[1].visible = not (_still and not solid)
+	_faces[1].visible = not (_still and not solid) or _drawn < 5
 	_faces[2].visible = _faces[1].visible and WorldLook.quality > 0 and _grow <= 1.0
 	var back := 0.0 if solid else (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second * Engine.time_scale
 	var list := PackedVector4Array()
@@ -467,11 +469,18 @@ func upload() -> void:
 
 
 func _upload_flows() -> void:
+	var pools := PackedVector4Array()
+	for w in Water.all:
+		var sea := w as Meer
+		if sea and sea.radius > 0.0 and pools.size() < 2:
+			pools.append(Vector4(sea.global_position.x, sea.global_position.z, sea.radius, sea.global_position.y))
+	pools.resize(2)
 	for i in range(_flows.size() - 1, -1, -1):
 		var m := _flows[i].get_ref() as ShaderMaterial
 		if m == null:
 			_flows.remove_at(i)
 			continue
+		m.set_shader_parameter("pool", pools)
 		m.set_shader_parameter("front", _front)
 		m.set_shader_parameter("since", _since)
 		m.set_shader_parameter("wave_time", Waves.time)

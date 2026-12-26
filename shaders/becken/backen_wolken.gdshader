@@ -37,8 +37,7 @@ float cloud_gap(vec3 p, float layer) {
 	float n = 9.0 + layer * 6.0;
 	float a = atan(p.x, p.z) / TAU * n;
 	float c = floor(a);
-	float best = 9.0;
-	float base = 0.0;
+	float all = 9.0;
 	for (int i = -1; i <= 1; i++) {
 		float id = mod(c + float(i), n);
 		vec3 h = hash3(vec3(id, layer * 7.0 + 1.0, 3.0));
@@ -47,6 +46,7 @@ float cloud_gap(vec3 p, float layer) {
 		float ang = (c + float(i) + 0.5 + (h.z - 0.5) * 0.5) / n * TAU;
 		vec3 mid = vec3(sin(ang), 0.0, cos(ang)) * 6.0;
 		mid.y = mix(0.75, 0.05, layer * 0.5) + (hash3(vec3(id, layer, 9.0)).x - 0.3) * (1.6 - layer * 0.7);
+		float best = 9.0;
 		vec3 side = vec3(cos(ang), 0.0, -sin(ang));
 		for (int k = 0; k < 9; k++) {
 			vec3 r = hash3(vec3(id * 3.1 + layer * 40.0, float(k) + 0.5, 6.0));
@@ -59,9 +59,10 @@ float cloud_gap(vec3 p, float layer) {
 			float m = max(k2 - abs(best - d), 0.0) / k2;
 			best = min(best, d) - m * m * k2 * 0.25;
 		}
-		best = max(best, (mid.y - 0.06 * size - p.y) * 1.0 + min(best, 0.0) * 0.0);
+		best = max(best, mid.y - 0.06 * size - p.y); // flacher Boden je Wolke
+		all = min(all, best);
 	}
-	return best;
+	return all;
 }
 
 float dens(vec3 p, float layer, bool fine) {
