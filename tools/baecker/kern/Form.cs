@@ -123,7 +123,7 @@ public abstract partial class Form
 		Vector3 Back(Vector3 p)
 		{
 			float x = r - p.X, a = MathF.Atan2(p.Y, x * MathF.Sign(r)) * MathF.Sign(r);
-			return new Vector3(r - MathF.Sign(r) * MathF.Sqrt(x * x + p.Y * p.Y), a * r * 1f, p.Z);
+			return new Vector3(r - MathF.Sign(r) * MathF.Sqrt(x * x + p.Y * p.Y), a * r, p.Z);
 		}
 		Vector3 Forth(Vector3 p)
 		{

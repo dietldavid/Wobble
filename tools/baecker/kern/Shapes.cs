@@ -269,7 +269,7 @@ sealed class Facets : Form
 	readonly Plane3[] _p; readonly float _k;
 	public Facets(List<Plane3> p, float bevel)
 	{
-		_p = p.ToArray(); _k = bevel;
+		_p = p.ToArray(); _k = bevel; Lip = 1.3f;
 		// Kasten: Ecken aus je drei Ebenen
 		Box = Box3.Nothing;
 		for (int i = 0; i < _p.Length; i++)
@@ -285,7 +285,7 @@ sealed class Facets : Form
 					if (inside) Box = Box.With(v);
 				}
 	}
-	Facets(Plane3[] p, Facets o) { _p = p; _k = o._k; Box = o.Box; }
+	Facets(Plane3[] p, Facets o) { _p = p; _k = o._k; Box = o.Box; Lip = o.Lip; }
 	public override float D(Vector3 p)
 	{
 		float d = -1e9f;

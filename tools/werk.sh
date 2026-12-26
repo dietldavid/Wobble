@@ -7,6 +7,8 @@
 #   tempo gruppe           Bildrate bei 1920x1080, allein (mit Schloss)
 #   bogen ziel bild ...    bis zu 6 Bilder aus shots/ zu shots/ziel.png zusammensetzen
 #   skript datei [args]    Godot-Skript ohne Fenster ausführen (tools/...)
+#   backen bereich [name]  Modelle aus tools/baecker/modelle/<bereich>.cs nach models/becken/ backen (siehe tools/baecker/LIESMICH.md)
+#   schau name ...         gebackene Modelle im Spiellicht nach shots/schau.png; bild=x wasser land=name kamera=x,y,z blick=x,y,z
 # Volle Ausgabe eines Laufs: build/werk/<gruppe>.txt
 root="$(cd "$(dirname "$0")/.." && pwd)"
 G="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/GodotEngine*/*_console.exe 2>/dev/null | tail -1)"
@@ -74,6 +76,27 @@ many() { # höchstzahl, godot-angaben, --, gruppen
 }
 
 polite="nice -n 8" # das Spiel des Benutzers geht vor
+bake() { # bereich, namen: Kern nur bei Änderung bauen (mit Schloss, je Stand ein eigener Ordner), dann backen und einlesen
+	[ -z "$1" ] && { echo "Bereiche: stoffe $(ls tools/baecker/modelle/*.cs | xargs -n1 basename | sed 's/\.cs$//' | tr '\n' ' ')"; return 1; }
+	export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+	local base; base="$(cygpath -m "$root")"
+	local kern="$base/build/baecker/kern_$(cat tools/baecker/kern/*.cs tools/baecker/kern/kern.csproj | md5sum | cut -c1-10)"
+	if [ ! -f "$kern/fertig" ]; then
+		lock baecker 120 || return 1
+		if [ ! -f "$kern/fertig" ]; then
+			dotnet build tools/baecker/kern/kern.csproj -c Release -o "$kern" -p:BaseIntermediateOutputPath="$base/build/baecker/obj/" >"$log/baecker.txt" 2>&1 && touch "$kern/fertig"
+		fi
+		rmdir "$log/baecker.lock" 2>/dev/null; trap - EXIT
+		[ -f "$kern/fertig" ] || { grep -E "error" "$log/baecker.txt" | sort -u | head -10; return 1; }
+	fi
+	timeout 170 dotnet "$kern/baecker.dll" "$base" "$@"
+	local bad=$?
+	mkdir -p build/leser models/becken
+	[ -f build/leser/project.godot ] || printf 'config_version=5\n\n[application]\n\nconfig/name="Leser"\n' >build/leser/project.godot
+	timeout 90 "$G" --headless --path build/leser --script "$base/tools/netze_einlesen.gd" -- "$base" "$1" 2>&1 | quiet
+	return $bad
+}
+
 cmd="$1"; shift
 case "$cmd" in
 	import) lock import 90 && timeout 90 "$G" --headless --path . --import 2>&1 | grep -E "ERROR|error" | head -20 ;;
@@ -83,5 +106,7 @@ case "$cmd" in
 	tempo) polite=""; lock tempo 240 && one "$1" --disable-vsync --resolution 1920x1080 --position 0,0 --audio-driver Dummy; grep -E "FPS|ms" "$log/$1.txt" ;;
 	bogen) out="$1"; shift; powershell -ExecutionPolicy Bypass -File tools/contact.ps1 "$out.png" "$@"; echo "shots/$out.png" ;;
 	skript) f="$1"; shift; timeout 300 "$G" --headless --path . --script "$f" -- "$@" 2>&1 | grep -v "^Godot\|^$" ;;
-	*) sed -n '2,11p' "$0" ;;
+	backen) bake "$@" ;;
+	schau) timeout 60 "$G" --path . --disable-vsync --resolution 1600x900 --position 4000,4000 --audio-driver Dummy --script tools/schau.gd -- "$@" 2>&1 | quiet ;;
+	*) sed -n '2,12p' "$0" ;;
 esac

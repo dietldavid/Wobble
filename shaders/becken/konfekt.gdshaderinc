@@ -12,13 +12,13 @@ instance uniform float flash = 0.0;
 const vec4 OBERFLAECHE[16] = {
 	vec4(0.30, 0.50, 0.70, 0.10), vec4(0.18, 0.50, 0.90, 0.06), vec4(0.55, 0.45, 0.00, 0.30), vec4(0.58, 0.32, 0.10, 0.38),
 	vec4(0.90, 0.18, 0.00, 0.50), vec4(0.78, 0.28, 0.00, 0.50), vec4(0.62, 0.34, 0.10, 0.40), vec4(0.34, 0.50, 0.50, 0.17),
-	vec4(0.09, 0.70, 0.80, 0.04), vec4(0.10, 0.60, 1.00, 0.04), vec4(0.24, 0.60, 0.30, 0.12), vec4(0.14, 0.50, 1.00, 0.05),
+	vec4(0.09, 0.48, 0.80, 0.04), vec4(0.10, 0.60, 1.00, 0.04), vec4(0.24, 0.60, 0.30, 0.12), vec4(0.14, 0.50, 1.00, 0.05),
 	vec4(0.88, 0.25, 0.00, 0.50), vec4(0.80, 0.25, 0.00, 0.50), vec4(0.30, 0.50, 0.70, 0.12), vec4(0.60, 0.30, 0.00, 0.50)};
 //                              Kacheln/m Relief Farbe in Poren  helle Kanten
 const vec4 RELIEF[16] = {
 	vec4(0.60, 0.10, 0.05, 0.10), vec4(0.80, 0.12, 0.04, 0.08), vec4(0.85, 0.75, 0.30, 0.25), vec4(0.55, 0.20, 0.14, 0.10),
 	vec4(0.70, 0.75, 0.85, 0.16), vec4(0.65, 0.65, 0.60, 0.28), vec4(0.60, 0.40, 0.45, 0.30), vec4(0.55, 0.12, 0.12, 0.30),
-	vec4(0.60, 0.16, 0.05, 0.75), vec4(0.45, 0.14, 0.04, 0.25), vec4(0.70, 0.12, 0.15, 0.35), vec4(0.40, 0.04, 0.00, 0.12),
+	vec4(0.50, 0.05, 0.00, 0.60), vec4(0.45, 0.14, 0.04, 0.25), vec4(0.70, 0.12, 0.15, 0.35), vec4(0.40, 0.04, 0.00, 0.12),
 	vec4(0.60, 0.55, 0.30, 0.10), vec4(0.80, 0.42, 0.35, 0.22), vec4(0.70, 0.20, 0.15, 0.10), vec4(0.50, 0.05, 0.00, 0.00)};
 //                              weicher Schatten, Durchleuchten, Glitzer, frei
 const vec4 LICHT[16] = {
@@ -43,6 +43,7 @@ varying vec3 quer; // Normale im Modell
 varying vec3 welt;
 varying vec3 form; // Verdeckung, Krümmung, Dicke
 varying vec4 fuers_licht; // Lack, Lackrauheit, weicher Schatten, Durchleuchten
+varying float funkel; // Glitzer, nur im direkten Licht
 varying vec3 kern_farbe; // Farbe des durchscheinenden Lichts
 
 #ifdef LEBENDIG
@@ -120,7 +121,7 @@ void fragment() {
 		if (smoothstep(fade * 0.45, fade, weit) < raster) { discard; }
 	}
 #endif
-	vec3 n = normalize(quer);
+	vec3 n = normalize(quer + vec3(0.0, 1e-5, 0.0));
 	vec3 blick_w = normalize(CAMERA_POSITION_WORLD - welt);
 	vec3 blick = vec3(dot(blick_w, achse_x), dot(blick_w, achse_y), dot(blick_w, achse_z));
 	float ao = form.x;
@@ -162,7 +163,7 @@ void fragment() {
 	if (s >= 4 && s <= 6) { // Gebackenes: ungleichmäßig gebräunt
 		col *= mix(vec3(0.80, 0.62, 0.45), vec3(1.08, 1.07, 1.05), smoothstep(0.15, 0.7, zusatz));
 	}
-	float kante = smoothstep(0.1, 0.65, form.y);
+	float kante = s == 8 ? smoothstep(0.35, 0.8, form.y) : smoothstep(0.1, 0.65, form.y);
 	float rille = smoothstep(0.0, -0.55, form.y);
 	col = mix(col, col * 1.25 + vec3(0.10, 0.095, 0.08), kante * re.w);
 	col *= mix(vec3(1.0), mix(TIEF[s], vec3(0.9), 0.35), rille * 0.6);
@@ -179,22 +180,31 @@ void fragment() {
 		col = mix(col * 1.08, satt, dick * (0.35 + 0.45 * facing));
 		leucht += col * (1.0 - dick) * 0.10 + col * rand * 0.18;
 		if (s != 2) { col += col * zusatz * 0.12 * facing; } // Bläschen
-	} else if (s == 8) { // Kandis: Blick ins Innere, dort Sprünge und Rückseiten
-		vec3 r = refract(-blick, nd, 0.68);
-		vec3 q = (ort + r * (0.10 + 0.45 * dick)) * 0.9;
-		float innen = textureGrad(struktur, vec3(q[ma.y], q[ma.z], 8.0), vec2(dx[ma.y], dx[ma.z]) * 1.5, vec2(dy[ma.y], dy[ma.z]) * 1.5).a;
-		vec3 tief = col * col * 0.75;
-		col = mix(tief, col * 1.2 + 0.05, clamp(innen * 1.15 + rand * 0.5 + (1.0 - dick) * 0.3, 0.0, 1.0));
+	} else if (s == 8) { // Kandis: klar. Gebrochener Blick, dahinter Facetten, die beim Bewegen aufleuchten
+		vec3 r = refract(-blick, nd, 0.66);
+		vec3 q = (ort + r * (0.08 + 0.5 * dick)) * 0.5;
+		float id = textureGrad(struktur, vec3(q[ma.y], q[ma.z], 8.0), vec2(dx[ma.y], dx[ma.z]) * 1.5, vec2(dy[ma.y], dy[ma.z]) * 1.5).a;
+		float blitz = abs(fract(id * 4.0 + dot(r, vec3(0.9, 1.3, 0.7))) * 2.0 - 1.0);
 		vec3 rw = achse_x * r.x + achse_y * r.y + achse_z * r.z;
-		float bund = pow(clamp(dot(rw, sonne_richtung), 0.0, 1.0), 5.0);
-		leucht += col * (0.10 + bund * 0.9 * (0.4 + innen)) * mix(0.35, 1.0, ao);
+		float himmel = smoothstep(-0.95, 0.5, rw.y + n.y * 0.5); // von oben fällt Licht hinein
+		float bund = pow(clamp(dot(rw, sonne_richtung), 0.0, 1.0), 4.0);
+		vec3 tief = pow(max(col, 0.0), vec3(1.7)) * mix(0.95, 0.7, dick); // im Dicken satt, im Dünnen hell und gelblich
+		vec3 hell = pow(max(col, 0.0), vec3(0.85)) * 1.3;
+		vec3 innen = mix(tief, hell, clamp(himmel * 0.55 + blitz * blitz * 0.28 + (1.0 - dick) * 0.25, 0.0, 1.0));
+		leucht += innen * (0.55 + bund * 0.8) * mix(0.3, 1.0, ao);
+		col = mix(innen * 0.5, vec3(1.0), rand * 0.25);
+	} else if (s == 3) { // Sahne: warm in den Schatten
+		leucht += col * vec3(0.13, 0.095, 0.05) * mix(0.5, 1.0, ao);
+	} else if (s == 10) {
+		leucht += col * vec3(0.16, 0.09, 0.03) * ao;
 	} else if (s == 15) {
 		leucht += col * 1.6;
 		col *= 0.4;
 	}
-	if (li.z > 0.0 && nah > 0.0) { // Glitzer: jedes Korn blitzt bei einem anderen Blickwinkel
+	funkel = 0.0;
+	if (li.z > 0.0 && weit < 45.0) { // Glitzer: jedes Korn blitzt bei einem anderen Blickwinkel
 		float f = sin(zusatz * 91.0 + dot(blick_w, vec3(37.0, 23.0, 31.0)) + hang.x * 5.0);
-		leucht += vec3(1.0, 0.97, 0.9) * smoothstep(0.955, 1.0, f) * li.z * nah * nah * (s == 8 ? 0.12 : 0.55) * (0.3 + 0.7 * ao);
+		funkel = smoothstep(0.955, 1.0, f) * li.z * (1.0 - smoothstep(12.0, 45.0, weit)) * (s == 8 ? 0.15 : 0.7);
 	}
 
 	// Nasser Saum über der Wasserlinie, Lichtlinien darunter
@@ -253,5 +263,6 @@ void light() {
 	float vis = 0.25 / max(lh * lh * (ROUGHNESS + 0.5), 0.05);
 	vec3 glanz = f * min(ggx(nh, max(ROUGHNESS, 0.06)), 60.0) * vis;
 	glanz += (0.04 + 0.96 * fr) * fuers_licht.x * min(ggx(nh, max(fuers_licht.y, 0.055)), 60.0) * 0.25 / max(lh * lh, 0.1);
+	SPECULAR_LIGHT += LIGHT_COLOR * funkel * vorn * ATTENUATION;
 	SPECULAR_LIGHT += min(glanz * vorn * ATTENUATION, vec3(6.0)) * LIGHT_COLOR;
 }

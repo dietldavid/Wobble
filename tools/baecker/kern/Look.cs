@@ -31,7 +31,7 @@ public readonly struct Look
 	public Look(string hex, Stoff stoff) : this(Hex(hex), stoff) { }
 
 	/// <summary>Einfärbbar: Im Spiel gilt tint × shade.</summary>
-	public static Look Tint(Stoff stoff, float shade = 1) => new(new Vector3(shade), stoff, 0);
+	public static Look Tint(Stoff stoff, float shade = 1) => new(new Vector3(shade), 0, stoff, HashCode(Vector3.One, stoff, 0)); // shade darf verlaufen
 
 	static int HashCode(Vector3 c, Stoff s, float solid)
 	{
@@ -84,7 +84,7 @@ public static class Farbe
 		Koralle = new("#FF7D8F", Stoff.Gummi), Tuerkis = new("#2FD0C4", Stoff.Gummi), Apfel = new("#8FD63C", Stoff.Gummi),
 		Bernstein = new("#FFA338", Stoff.Kandis), KandisRosa = new("#FF86B4", Stoff.Kandis), KandisEis = new("#BDEBFF", Stoff.Kandis),
 		KandisWeiss = new("#FFF3E4", Stoff.Kandis), KandisFlieder = new("#C9A4FF", Stoff.Kandis),
-		Karamell = new("#D9831F", Stoff.Karamell), Messing = new("#F2BF5E", Stoff.Metall), Silber = new("#E6E9F0", Stoff.Metall),
+		Karamell = new("#D9831F", Stoff.Karamell), Messing = new("#FFC870", Stoff.Metall), Silber = new("#E6E9F0", Stoff.Metall),
 		Porzellan = new("#FFFAF2", Stoff.Porzellan), PorzellanBlau = new("#3E7BD6", Stoff.Porzellan),
 		Sand = new("#FFE3B0", Stoff.Sand), Baiser = new("#FFF6EA", Stoff.Baiser), Tinte = new("#1C1024", Stoff.Haut);
 
