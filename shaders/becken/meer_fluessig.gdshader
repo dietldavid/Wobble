@@ -1,12 +1,11 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_disabled; // sonst steht die Sonne als greller Fleck im Bild
-// Das Meer, solange es flüssig ist: klar und glänzend.
+render_mode blend_mix, cull_disabled, skip_vertex_transform, depth_draw_opaque, specular_disabled; // sonst steht die Sonne als greller Fleck im Bild
+// Das Meer, solange es flüssig ist: klar und glänzend. In Löchern der festen Haut sieht man es auch.
 #include "meer.gdshaderinc"
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 void fragment() {
-	if (distance(at.xz, bowl.xy) > bowl.z) { discard; }
-	if (state(at.xz) > 0.5) { discard; }
+	if (is_dry(at.xz) || state(at.xz) > 0.5 && hole_gap(at.xz) > 0.0) { discard; }
 	float edge = abs(distance(at.xz, front.xy) - front.z);
 	float line = smoothstep(1.6, 0.0, edge) * step(front.z, 200.0);
 

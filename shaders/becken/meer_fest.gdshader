@@ -1,11 +1,10 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, skip_vertex_transform, diffuse_burley, specular_schlick_ggx;
 // Das Meer, solange es fest ist: Puddinghaut mit weichen Runzeln.
 #include "meer.gdshaderinc"
 
 void fragment() {
-	if (distance(at.xz, bowl.xy) > bowl.z) { discard; }
-	if (state(at.xz) <= 0.5) { discard; }
+	if (state(at.xz) <= 0.5 || hole_gap(at.xz) < 0.0 || is_dry(at.xz)) { discard; }
 	vec3 wv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float far = length(VERTEX);
 	float edge = abs(distance(at.xz, front.xy) - front.z);
@@ -22,6 +21,13 @@ void fragment() {
 	dry = mix(dry, vec3(1.0, 0.35, 0.45), crest.x * 0.75);
 	dry = mix(dry, vec3(0.45, 0.15, 1.0), crest.y * 0.7);
 	vec3 dry_e = vec3(1.0, 0.35, 0.45) * crest.x * (0.1 + hot * 1.4);
+	for (int i = 0; i < thin_count; i++) {
+		vec2 c = crack_star(at.xz, thin[i]);
+		dry = mix(dry, tone, c.y * 0.8);
+		dry_e += tone * c.y * 0.35 + vec3(1.0, 0.98, 0.8) * c.x * 1.6;
+	}
+	float gap = hole_gap(at.xz);
+	dry = mix(dry, vec3(1.0, 0.96, 0.86), smoothstep(0.25, 0.0, gap));
 	NORMAL = normalize(NORMAL - vec3(dFdx(f), dFdy(f), 0.0) * 9.0 * smoothstep(40.0, 8.0, far));
 
 	float bands = smoothstep(0.1, 0.0, abs(fract(lift * 1.25 + 0.5) - 0.5)) * smoothstep(0.25, 0.7, abs(lift));
@@ -31,6 +37,5 @@ void fragment() {
 	SPECULAR = 0.45;
 	CLEARCOAT = 0.6;
 	CLEARCOAT_ROUGHNESS = 0.2;
-	SSS_STRENGTH = 0.25;
 	BACKLIGHT = dry * 0.25;
 }
