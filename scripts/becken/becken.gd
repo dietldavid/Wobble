@@ -20,6 +20,7 @@ var sea_low: Meer
 var rasts: Array[Rast] = []
 var last: Rast ## zuletzt erreichter Rückkehrpunkt
 var in_scene := false
+var warming := false ## wird gerade vorab gezeichnet: Kippen zählt nicht
 var _scene_time := 0.0
 
 
@@ -46,7 +47,10 @@ func build() -> void:
 	sea_low = Meer.new(Karte.BOWL_LOW_R, solid)
 	sea_low.position = Karte.BOWL_LOW
 	add_child(sea_low)
-	sea_high.tipped.connect(func(now: bool) -> void: tipped.emit(now))
+	add_child(Etagere.new())
+	sea_high.tipped.connect(func(now: bool) -> void:
+		if not warming:
+			tipped.emit(now))
 	for nr: int in FILES:
 		var file := "res://scripts/becken/%s.gd" % FILES[nr]
 		if not (only.is_empty() or nr in only) or not ResourceLoader.exists(file):
@@ -183,6 +187,7 @@ func prewarm_views() -> void:
 	add_child(scout)
 	scout.make_current()
 	var start := is_solid()
+	warming = true
 	for nr: int in sections:
 		var s: Abschnitt = sections[nr]
 		var was := s.active
@@ -200,5 +205,6 @@ func prewarm_views() -> void:
 				await get_tree().process_frame
 		s.active = was
 	settle(start)
+	warming = false
 	camera.make_current()
 	scout.queue_free()

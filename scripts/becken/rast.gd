@@ -7,7 +7,7 @@ var nr := 0 ## Abschnitt
 var yaw := 0.0
 var state := Karte.ANY
 var stand := Vector3.ZERO ## hier kommt Klecks zurück (Füße, Welt)
-var _look_node: Node3D
+var wide := 0.0 ## > 0: gilt für jeden, der auf dieser Breite vorbeikommt, egal in welcher Höhe
 
 
 func _init(at: Vector3, back_at: Vector3, turn: float, sea_state: int) -> void:
@@ -27,7 +27,10 @@ func _physics_process(_delta: float) -> void:
 		_flame.scale = Vector3(0.9, 1.5 + sin(Waves.time * 13.0) * 0.18, 0.9)
 		return
 	var p := Player.current
-	if p and not p.dead and p.global_position.distance_to(global_position) < 5.0:
+	if p == null or p.dead:
+		return
+	var d := p.global_position - global_position
+	if d.length() < 5.0 or absf(d.x) < wide and absf(d.z) < 4.0 and absf(d.y) < 30.0:
 		light(true)
 		p.checkpoint = stand
 		p.heal()

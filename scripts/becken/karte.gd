@@ -17,7 +17,7 @@ enum { ANY, SOLID, LIQUID }
 ## Je Abschnitt: Startpunkt (Füße), Blickrichtung (rad), Zustand des Meers, mit Glocke?
 const SEAMS := {
 	1: [Vector3(0, HIGH, 14), 0.0, SOLID, false],
-	2: [Vector3(0, HIGH, -104), 0.0, SOLID, false],
+	2: [Vector3(0, HIGH + 1, -101), 0.0, SOLID, false],
 	3: [Vector3(0, HIGH - 6, -217), 0.0, LIQUID, true],
 	4: [Vector3(0, HIGH - 2, -402), 0.0, LIQUID, true],
 	5: [Vector3(0, LOW - 6, -965), 0.0, LIQUID, true],

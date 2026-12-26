@@ -33,8 +33,40 @@ func sets() -> Array:
 			{"name": "loch", "at": Vector3(0, 90.5, -30), "solid": true, "mood": "1", "with": "loch"},
 			{"name": "zimmer", "cam": Vector3(12, 93, -26), "look": Vector3(0, 88, -40), "near": Vector3(0, 90.5, -30), "solid": false, "mood": "1", "with": "zimmer"},
 			{"name": "zimmer_fest", "cam": Vector3(12, 93, -26), "look": Vector3(0, 88, -40), "near": Vector3(0, 90.5, -30), "solid": true, "mood": "1", "with": "zimmer"},
-			{"name": "band", "cam": Vector3(12, 97, -20), "look": Vector3(0, 91, -40), "near": Vector3(0, 90.5, -10), "solid": false, "mood": "1", "with": "band"},
-			{"name": "band_fest", "cam": Vector3(12, 97, -20), "look": Vector3(0, 91, -40), "near": Vector3(0, 90.5, -10), "solid": true, "mood": "1", "with": "band"},
+			{"name": "band", "cam": Vector3(6, 101, -26), "look": Vector3(0, 94, -40), "near": Vector3(0, 90.5, -10), "solid": false, "mood": "1", "with": "band"},
+			{"name": "band_fest", "cam": Vector3(6, 101, -26), "look": Vector3(0, 94, -40), "near": Vector3(0, 90.5, -10), "solid": true, "mood": "1", "with": "band"},
+		],
+		[ # 2: Wasser von allen Seiten
+			{"name": "a1", "at": Vector3(0, 90.5, 14), "solid": true, "mood": "1"},
+			{"name": "a2", "cam": Vector3(3, 91.6, -30), "look": Vector3(-3, 90.0, -46), "near": Vector3(0, 90.5, -36), "solid": true, "mood": "1"},
+			{"name": "a3", "at": Vector3(0, 90.5, 14), "pitch": -0.2, "solid": false, "mood": "1", "dive": true},
+			{"name": "a4", "at": Vector3(0, 80, -40), "pitch": 0.1, "solid": false, "mood": "2", "dive": true},
+			{"name": "a5", "cam": Vector3(0, 80, -40), "look": Vector3(-4, 92, -54), "near": Vector3(0, 81, -46), "solid": false, "mood": "2", "dive": true},
+			{"name": "a6", "cam": Vector3(0, 90.02, -40), "look": Vector3(-1, 89.8, -56), "near": Vector3(0, 88.5, -46), "solid": false, "mood": "3", "dive": true},
+		],
+		[ # 3: Stimmungen
+			{"name": "m4", "cam": Vector3(8, 93, -350), "look": Vector3(0, 88, -420), "near": Vector3(0, 90, -360), "solid": false, "mood": "4", "dive": true},
+			{"name": "m5", "at": Vector3(0, 34, -1000), "pitch": 0.05, "solid": false, "mood": "5", "dive": true},
+			{"name": "m7", "at": Vector3(0, 34, -1100), "pitch": 0.15, "solid": false, "mood": "7", "dive": true},
+			{"name": "m8", "cam": Vector3(0, 47, -1400), "look": Vector3(0, 46, -1460), "near": Vector3(0, 42, -1412), "solid": false, "mood": "8"},
+			{"name": "m9", "cam": Vector3(0, 60, -1900), "look": Vector3(0, 62, -1960), "near": Vector3(0, 41, -1910), "solid": true, "mood": "9"},
+			{"name": "m10", "cam": Vector3(0, 48, -1985), "look": Vector3(6, 54, -2040), "near": Vector3(0, 41, -1996), "solid": false, "mood": "10"},
+		],
+		[ # 4: große Welt, die drei Pflichtblicke zuerst
+			{"name": "w1", "cam": Vector3(0, 96, 24), "look": Vector3(0, 93, -100), "near": Vector3(0, 90.5, 14), "solid": true, "mood": "1"},
+			{"name": "w2", "cam": Vector3(0, 95, -398), "look": Vector3(0, 60, -700), "near": Vector3(0, 90.5, -390), "solid": false, "mood": "4", "dive": true},
+			{"name": "w3", "cam": Vector3(0, 68, -1985), "look": Vector3(0, 260, -1100), "near": Vector3(0, 41, -1990), "solid": false, "mood": "9"},
+			{"name": "w4", "cam": Vector3(-26, 101, -366), "look": Vector3(4, 88, -412), "near": Vector3(0, 90.5, -380), "solid": true, "mood": "3"},
+			{"name": "w5", "cam": Vector3(-420, 170, -560), "look": Vector3(60, 60, -240), "near": Vector3(0, 90.5, -330), "solid": true, "mood": "3"},
+			{"name": "w6", "cam": Vector3(0, 74, -30), "look": Vector3(70, 72, -120), "near": Vector3(0, 74, -40), "solid": false, "mood": "2", "dive": true},
+		],
+		[ # 5: Kippen und Auftauchen
+			{"name": "k1", "at": Vector3(0, 90.5, -30), "solid": true, "mood": "1", "tip": 0.18},
+			{"name": "k2", "at": Vector3(0, 90.5, -30), "solid": true, "mood": "1", "aim": 0.85},
+			{"name": "k3", "at": Vector3(0, 90.5, -30), "solid": false, "mood": "1", "dive": true, "tip": 0.2},
+			{"name": "k4", "at": Vector3(0, 90.5, -30), "solid": false, "mood": "1", "dive": true, "tip": 0.55},
+			{"name": "k5", "at": Vector3(0, 82, -30), "pitch": 0.2, "solid": false, "mood": "2", "dive": true, "aim": 0.85},
+			{"name": "k6", "at": Vector3(0, 90.5, -30), "solid": false, "mood": "1", "dive": true, "lens": 0.5},
 		],
 	]
 
@@ -103,6 +135,13 @@ func satz() -> void:
 func _shoot(list: Array) -> void:
 	for s: Dictionary in list:
 		await _set_up(s)
+		var sea := b.sea_high if b.sea_high.global_position.distance_to(p.global_position) < 260.0 else b.sea_low
+		if s.has("tip"):
+			Meer.tip_world(not sea.solid, p.global_position)
+			await t._wait(s.tip)
+		sea.aim = s.get("aim", 0.0)
+		if s.has("lens"):
+			look.dive._dry = s.lens
 		await t._shot("b90_%s" % s.name)
 		b.camera.stage = Callable()
 

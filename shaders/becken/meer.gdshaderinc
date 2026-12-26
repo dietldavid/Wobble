@@ -4,8 +4,6 @@
 
 uniform vec3 tone : source_color = vec3(0.15, 0.85, 0.8);
 uniform vec3 deep : source_color = vec3(0.02, 0.36, 0.6);
-uniform vec3 skin : source_color = vec3(1.0, 0.8, 0.34);
-uniform vec3 fold : source_color = vec3(1.0, 0.6, 0.2);
 uniform vec3 bowl = vec3(0.0, 0.0, 1e6); // Mitte (x, z) und Radius der Schüssel
 uniform vec4 front = vec4(0.0, 0.0, 99999.0, 0.0); // x, z, Radius, neuer Zustand (1 = fest)
 uniform float since = 99.0; // Sekunden seit dem Kippen
@@ -38,7 +36,7 @@ void vertex() {
 	float e = 0.15;
 	vec3 n = normalize(vec3(h - surface_height(w.xz + vec2(e, 0.0), s), e, h - surface_height(w.xz + vec2(0.0, e), s)));
 	lift = h;
-	at = w + vec3(0.0, h, 0.0);
+	at = w + vec3(0.0, VERTEX.y < -0.01 ? 0.0 : h, 0.0); // Seitenwände: unterer Rand bleibt stehen
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
@@ -82,21 +80,6 @@ float hole_gap(vec2 p) {
 bool is_dry(vec2 p) {
 	for (int i = 0; i < dry_count; i++) { if (box_gap(p, dry_rect[i]) < 0.0) { return true; } }
 	return false;
-}
-
-// Puddinghaut: weiche, kurze Runzeln, die sich an Wogen und Rand stauchen. Nur ein Höhenrelief, keine Linien.
-float folds(vec2 p) {
-	vec2 warp = vec2(soft_noise(p * 0.35), soft_noise(p * 0.35 + 7.3)) * 1.6;
-	float patches = smoothstep(0.35, 0.8, soft_noise(p * 0.13 + 3.0));
-	float a = soft_noise(p * vec2(0.9, 2.4) + warp * 2.0);
-	float b = soft_noise(p.yx * vec2(1.1, 3.1) + warp.yx * 2.4 + 5.0);
-	return (a * 0.6 + b * 0.4) * (0.25 + 0.75 * patches);
-}
-
-// Sahnelinien: auf dem flüssigen Meer treiben sie, im festen sind sie eingefroren (t = 0).
-float cream_net(vec2 p, float t) {
-	vec2 q = p * 0.5;
-	return abs(sin(q.x + sin(q.y * 1.3 + t * 0.8)) * sin(q.y * 1.1 + sin(q.x * 0.9 - t * 0.6)));
 }
 
 // Gezackte Risse, die von der Mitte einer Stelle nach außen laufen: x = Riss, y = Lage im Fleck (1 Mitte, 0 Rand)

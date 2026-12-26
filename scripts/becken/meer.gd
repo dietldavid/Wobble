@@ -29,6 +29,7 @@ var _bottom := 0.0 ## Zimmer: Boden und Decke bleiben stehen, wenn der Pegel wan
 var _top := 0.0
 var _since := 99.0 ## echte Sekunden seit dem Kippen
 var _still := true ## die Farbgrenze ist durch: nur noch eine Fläche zeichnen
+var _grow := 1.0 ## Maßstab des Netzes unter der Kamera
 
 static var _flows: Array[WeakRef] = [] ## Materialien aus flow_materials()
 static var _flow_frame := -1
@@ -57,7 +58,7 @@ func _ready() -> void:
 	var mesh := _grid() if radius > 0.0 else _sheet()
 	for shader: Shader in [preload("res://shaders/becken/meer_fluessig.gdshader"), preload("res://shaders/becken/meer_fest.gdshader")]:
 		var m := ShaderMaterial.new()
-		m.shader = shader
+		dress(m, shader)
 		m.set_shader_parameter("swell_width", Tuning.SWELL_WIDTH)
 		m.set_shader_parameter("bowl", Vector3(global_position.x, global_position.z, radius if radius > 0.0 else 1e6))
 		_mats.append(m)
@@ -69,6 +70,7 @@ func _ready() -> void:
 		Waves.bind(mi, m)
 		_faces.append(mi)
 	_mats[0].render_priority = -20 # vor allem anderen Durchsichtigen, sonst deckt das Meer es zu
+	_add_extras(mesh)
 	skin = Decke.new(self)
 	add_child(skin)
 	var body := StaticBody3D.new()
@@ -276,7 +278,7 @@ static func flow_materials() -> Array[ShaderMaterial]:
 	var pair: Array[ShaderMaterial] = []
 	for shader: Shader in [preload("res://shaders/becken/meer_strom.gdshader"), preload("res://shaders/becken/meer_bahn.gdshader")]:
 		var m := ShaderMaterial.new()
-		m.shader = shader
+		dress(m, shader)
 		pair.append(m)
 		_flows.append(weakref(m))
 	pair[0].render_priority = -20
@@ -311,6 +313,63 @@ class Band extends Node3D:
 
 # --- Zeichnen ---
 
+const CREAM := preload("res://models/becken/welt_sahne.res")
+const SKIN := preload("res://models/becken/welt_haut.res")
+const WATER := preload("res://models/becken/welt_wellen.res")
+
+
+## Texturen und Farben an ein Material des Meers hängen; Lichtwelt hält die Farben aktuell.
+static func dress(m: ShaderMaterial, shader: Shader) -> void:
+	m.shader = shader
+	m.set_shader_parameter("t_cream", CREAM)
+	m.set_shader_parameter("t_skin", SKIN)
+	m.set_shader_parameter("t_skin2", SKIN)
+	m.set_shader_parameter("t_water", WATER)
+	Lichtwelt.paint(m)
+
+
+## Saum, mit dem sich die Haut an Felsen und Füßen hochwölbt, und bei Zimmern die Seiten des Wasserkörpers.
+func _add_extras(mesh: ArrayMesh) -> void:
+	var line := PackedFloat32Array()
+	for i in range(-55, 56):
+		line.append(i * FINE)
+	var pieces: Array = [[_net(line, line) if radius > 0.0 else mesh, preload("res://shaders/becken/meer_saum.gdshader")]]
+	if radius <= 0.0:
+		pieces.append([_sides(), preload("res://shaders/becken/meer_wand.gdshader")])
+	for piece: Array in pieces:
+		var m := ShaderMaterial.new()
+		dress(m, piece[1])
+		m.set_shader_parameter("swell_width", Tuning.SWELL_WIDTH)
+		m.set_shader_parameter("bowl", _mats[0].get_shader_parameter("bowl"))
+		m.render_priority = -19
+		_mats.append(m)
+		var mi := Kit.part(self, piece[0], m)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.custom_aabb = _faces[0].custom_aabb
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		Waves.bind(mi, m)
+		_faces.append(mi)
+
+
+## Vier Seitenwände des Wasserkörpers; oben folgen sie der Oberfläche.
+func _sides() -> ArrayMesh:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := size.x / 2.0
+	var l := size.z / 2.0
+	var corners: Array[Vector3] = [Vector3(-w, 0, -l), Vector3(w, 0, -l), Vector3(w, 0, l), Vector3(-w, 0, l), Vector3(-w, 0, -l)]
+	var down := Vector3.DOWN * size.y
+	for i in 4:
+		var n := maxi(int(corners[i].distance_to(corners[i + 1]) / 0.4), 1)
+		for k in n:
+			var a := corners[i].lerp(corners[i + 1], float(k) / n)
+			var c := corners[i].lerp(corners[i + 1], float(k + 1) / n)
+			for v: Vector3 in [a, c, c + down, a, c + down, a + down]:
+				s.set_normal(Vector3.UP)
+				s.add_vertex(v)
+	return s.commit()
+
+
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.05)
 	_since += real
@@ -335,6 +394,7 @@ func _follow(eye: Vector3) -> void:
 	var grow := 1.0
 	while away > 45.0 * grow and grow < 16.0:
 		grow *= 2.0
+	_grow = grow
 	var grid := FINE * 2.0 * grow
 	var at := middle + off.limit_length(radius)
 	for mi in _faces:
@@ -345,6 +405,7 @@ func upload() -> void:
 	var open := not (holes.is_empty() and round_holes.is_empty())
 	_faces[0].visible = not (_still and solid) or open
 	_faces[1].visible = not (_still and not solid)
+	_faces[2].visible = _faces[1].visible and WorldLook.quality > 0 and _grow <= 1.0
 	var back := 0.0 if solid else (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second * Engine.time_scale
 	var list := PackedVector4Array()
 	list.resize(SWELLS)
@@ -381,7 +442,7 @@ func upload() -> void:
 		if n_dry < HOLES and box.position.y < global_position.y and box.end.y > global_position.y - 0.1:
 			dries[n_dry] = Vector4(box.position.x, box.position.z, box.end.x, box.end.z)
 			n_dry += 1
-	for i in 2:
+	for i in _faces.size():
 		if not _faces[i].visible:
 			continue
 		var m := _mats[i]
