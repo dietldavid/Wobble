@@ -18,24 +18,21 @@ Der vollständige Auftrag steht in `AUFTRAG2.md`.
 3b. **Das Meer kippt, Probe** – Urteil: Mechaniken gut, aber ein Showcase und kein Level. Neue Leitidee fürs Puddingbecken (Plan in `PLAN_PUDDINGBECKEN.md`):
    flüssig oder fest, jederzeit. Szene `raum_kipp` mit vier Becken: durchbrechen, Fontänen, Fischzug, eigene Woge.
 
-3c. **Der Hafen in der Schüssel** – spielbar, wartet auf das Urteil. Ein Ort statt eines Korridors, Szene `raum_hafen`:
-   Dorf, das auf das Kippen reagiert, fünf Aufgaben in freier Reihenfolge (drei reichen), Abend zieht mit den Laternen auf,
-   eigene Musik, Finale mit eingefrorenem Wal und Fest. Automatische Spieler schaffen alle Aufgaben und den ganzen Ablauf.
+3c. **Der Hafen** – verworfen. Urteil: falsche Richtung, gewünscht ist ein lineares, verspieltes Level wie bei Astro Bot, ohne Quests und Dorf.
+
+## In Arbeit
+
+3d. **Puddingbecken, das ganze Level** in Endqualität: zehn Abschnitte, Drehbuch in `PLAN_PUDDINGBECKEN.md`, Szene `raum_puddingbecken`.
+   Rahmen steht. Es wird erst vorgelegt, wenn alles fertig und geprüft ist; danach ersetzt es Level 2.
 
 ## Offen
 
-3d. Hafen nach dem Urteil ausbauen (Wal von innen, Baron Blubber, mehr Verstecke), danach ersetzt er Level 2
 4. übrige Level umbauen: Verwandlungen, Arenen, Zwischenbosse in Level 2, 4 und 6, goldene Gegner
 5. Finale gegen Baronesse Baiser, Ausbau der Backstube, Meisterprüfungen, Kostüme, Verstecke
 6. Feinschliff, Bericht
 
-## Als Nächstes
-
-Urteil zum Hafen abwarten (Atmosphäre, gibt es genug zu tun?), dann 3d.
-
 ## Bekannt
 
-- Hafen: Der Fortschritt (Laternen) wird noch nicht gespeichert, beim Verlassen fängt er neu an. Das Tor zurück verlangt deshalb kurzes Stehenbleiben.
 - Klügere Gegner, Schwierigkeit, Zuckerrausch und Zutaten wirken schon in den alten Leveln. Dort gibt es aber noch keinen Backtisch und keine Arenen.
 - Automatische Spieler in der Arena (je 3 Kämpfe pro Lauf): Der sture verliert auf allen drei Graden, auch auf Gemütlich. Der reagierende gewinnt auf Gemütlich und Normal immer, auf Meisterbäcker meistens (mit Zuckerguss gestartet).
 - Streichreihenfolge bei Zeitnot: Kostüme, Meisterprüfungen, einzelne Rezepte.
