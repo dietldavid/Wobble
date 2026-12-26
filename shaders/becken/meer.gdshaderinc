@@ -8,6 +8,7 @@ uniform vec3 bowl = vec3(0.0, 0.0, 1e6); // Mitte (x, z) und Radius der Schüsse
 uniform vec4 front = vec4(0.0, 0.0, 99999.0, 0.0); // x, z, Radius, neuer Zustand (1 = fest)
 uniform float since = 99.0; // Sekunden seit dem Kippen
 uniform float aim = 0.0; // 0..1, während der Spieler zielt
+uniform float eye_over = 0.0; // 1 = Kamera über der Oberfläche: Rückseiten von Wellen nie zeichnen
 
 uniform vec4 thin[8]; // x, z, Radius, Risse
 uniform int thin_count = 0;

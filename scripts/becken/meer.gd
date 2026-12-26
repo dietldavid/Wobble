@@ -444,6 +444,8 @@ func upload() -> void:
 		if n_dry < HOLES and box.position.y < global_position.y and box.end.y > global_position.y - 0.1:
 			dries[n_dry] = Vector4(box.position.x, box.position.z, box.end.x, box.end.z)
 			n_dry += 1
+	var cam := get_viewport().get_camera_3d()
+	var over := 1.0 if cam and cam.global_position.y > level(cam.global_position) + 0.3 else 0.0
 	for i in _faces.size():
 		if not _faces[i].visible:
 			continue
@@ -466,6 +468,7 @@ func upload() -> void:
 		m.set_shader_parameter("front", _front)
 		m.set_shader_parameter("since", _since)
 		m.set_shader_parameter("aim", aim)
+		m.set_shader_parameter("eye_over", over)
 
 
 func _upload_flows() -> void:

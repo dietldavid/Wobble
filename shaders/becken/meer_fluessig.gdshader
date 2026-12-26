@@ -8,7 +8,7 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_opaque, s
 void fragment() {
 	vec2 p = at.xz;
 	float s_now = state(p);
-	if (is_dry(p) || s_now > 0.5 && hole_gap(p) > 0.0 || -VERTEX.z < 0.55) { discard; } // ganz nah zeichnet tauchen.gdshader die Wasserlinie
+	if (is_dry(p) || s_now > 0.5 && hole_gap(p) > 0.0 || -VERTEX.z < 0.55 || !FRONT_FACING && eye_over > 0.5) { discard; } // ganz nah zeichnet tauchen.gdshader die Wasserlinie
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (n.y < 0.0) { n = -n; }
