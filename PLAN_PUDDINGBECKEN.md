@@ -215,3 +215,23 @@ Alles über `bash tools/werk.sh …` (Hilfe ohne Angaben). Ein Schloss sorgt daf
 - Bot je Abschnitt in `tests/becken/`: läuft ohne Versetzen von der Naht zur nächsten, auf allen drei Graden.
 - Bilder aus der Spielkamera, kritisch ansehen, verbessern, wiederholen. Mindestens drei Runden je Abschnitt.
 - Bildrate zuletzt und allein.
+
+## 8. Einen Abschnitt bauen
+
+Datei `scripts/becken/aNN_name.gd`, `extends Abschnitt`, ohne `class_name`. `Becken` lädt sie von selbst, ruft einmal `build()` und danach `enter()/leave()` (Klecks kommt, geht), `wake()/sleep()` (sichtbar oder nicht), `restart()` (alle Herzen verloren). Alles in Weltkoordinaten. Wiederkehrende Dinge als eigene Klassen in `scripts/becken/` (Dateiname sagt, was es ist), Innenleben eines Abschnitts als innere Klassen.
+
+**Was schon da ist und benutzt wird**
+- `Abschnitt`: `lay_path(punkte)` (führt Kamera, Fischschwarm und Tests), `fern` (Knoten, der immer sichtbar bleibt: Gelände, Silhouetten), `coin`, `coins`, `spill`, `rast` (Rückkehrpunkt), `konditor`, `wall` (unsichtbarer Kasten), `guide_yaw`.
+- `Becken` (als `level`): `player`, `camera`, `hud`, `look` (`Lichtwelt`), `sea_high`, `sea_low`, `is_solid()`, Signal `tipped(solid)`, `play_scene(sekunden, kamera, opt)` für kurze Szenen, `show_key(aktion, art)` für das Tastenbild, `settle(solid)`.
+- `Meer`: kippt immer die ganze Welt. `Meer.tip_world(solid, von)` für Dinge, die selbst kippen (der Wal). `swells` (eigene Wogen im Flüssigen), `skin` (begehbare Haut, trägt Wellen und Gegner), `bumps` (wandernde Buckel), `thin` und `round_holes` (dünne Haut, Löcher), `dry` (hier ist kein Meer), `Meer.room(größe, fest)` (Zimmer unter Wasser mit eigenem Pegel). Was im Meer steckt und erstarren soll: Gruppe `tippy`, Eigenschaft `sea`, Funktionen `tip(solid)` und `cork_to(pos)`, Vorbild `scripts/world/tip_things.gd`.
+- `Fahrt` (führt Klecks, `begin/finish/drive/pose`), `Bahn` (Raumkurve mit Querneigung), `Fluss` (Doppelspur-Fahrt).
+- `Wal`: Schnittstelle in `scripts/becken/wal.gd`, wird von einem eigenen Helfer schön gemacht.
+- Kamera: `level.camera.stage` (freie Regie je Bild), `ViewZone` (Seitenansicht, von oben, Blick auf etwas).
+- Getestete Vorlagen aus früheren Räumen, zum Übernehmen und Verbessern, nicht zum Ändern: `tip_things.gd` (Fontäne, Fischzug), `pudding_things.gd` (Beere, Perle, Glocke …), `dive_things.gd` (Muschel, Blase, Strömung, Schwarm), `hafen_wal.gd` (eingefrorener Walsprung, begehbar, Spritzkrone), `room_kipp.gd`, `room_becken.gd`, `room_hafen.gd`, `pirat.gd`, `brawl.gd`, `blubber.gd` und die Testspieler in `tests/proben.gd`.
+
+**Zwei Runden.** *Runde 1, Spiel:* der ganze Ablauf spielbar mit einfachen Formen (`Kit`), richtigen Maßen, Regeln, Kamera, Szenen, vorhandenen Tönen, Testspieler. Erst wenn es Spaß macht und lesbar ist, kommt *Runde 2, Gestalt:* modelliertes Gelände und Figuren (`Konfekt`, `tools/baecker`), Material, Licht, Effekte, neue Töne (`tools/klang/LIESMICH.md`), Musik, Spielereien, Feinschliff.
+
+**Gemeinsame Dateien** (`player.gd`, `dive_form.gd`, `follow_camera.gd`, `hud.gd`, `becken.gd`, `abschnitt.gd`, `karte.gd`, `meer.gd`, `fluss.gd`, `probe.gd` …) ändert nur, wer sie besitzt. Wer etwas braucht, schreibt der Bauleitung (SendMessage an `main`) und arbeitet inzwischen an etwas anderem weiter.
+
+**Tests je Abschnitt** in `tests/becken/tNN.gd` (`extends BeckenProbe`, siehe `probe.gd`): `weg` mit Grad 0 bis 2 läuft mit echten Tasten ohne Versetzen von der Naht bis zur nächsten; `ahnungslos` drückt sinnvoll, aber ohne Wissen, und darf nicht stecken bleiben; `wild` drückt zufällig und darf nichts kaputt machen; dazu gezielte Prüfungen der Mechaniken. `spots()` für Bilder und Bildrate.
+Aufrufe: `werk.sh bot b03-weg-1`, `werk.sh bild b03-views b03-weg-1-bild`, `werk.sh tempo b03-tempo`, `werk.sh bogen name bild1 …`.
