@@ -41,10 +41,21 @@ slot() { # wartet auf einen von 5 Plätzen, damit alle Helfer zusammen den Rechn
 
 one() { # gruppe, godot-angaben ...
 	local g="$1"; shift
-	local place; place="$(slot)"
-	$polite timeout 95 "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" >"$log/$g.txt" 2>&1
-	local r=$?
-	rmdir "$place" 2>/dev/null
+	local r try place broken file was
+	for try in 1 2 3; do
+		place="$(slot)"
+		$polite timeout 95 "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" >"$log/$g.txt" 2>&1
+		r=$?
+		rmdir "$place" 2>/dev/null
+		# Speichert gerade jemand anderes eine halbfertige Datei, kurz warten und noch einmal
+		broken="$(grep -m1 -A3 "SCRIPT ERROR: Parse Error" "$log/$g.txt" | grep -om1 "res://[^)]*")"
+		[ -z "$broken" ] && break
+		case "$broken" in *a${g:1:2}_*|*/t${g:1:2}.gd*) break ;; esac
+		[ $try -eq 3 ] && break
+		echo "[$g] $broken läuft gerade nicht (Datei in Arbeit?), neuer Versuch"
+		file="${broken#res://}"; file="${file%%:*}"; was="$(stat -c %Y "$file" 2>/dev/null)"
+		for i in $(seq 25); do sleep 1; [ "$(stat -c %Y "$file" 2>/dev/null)" != "$was" ] && { sleep 2; break; }; done
+	done
 	quiet <"$log/$g.txt" | sed "s/^/[$g] /"
 	[ $r -eq 124 ] && echo "[$g] ABGEBROCHEN (95 s)"
 	return $r

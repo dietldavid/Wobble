@@ -31,6 +31,7 @@ var _hold := 0.0 ## echte Sekunden
 var _aimed := 0.0
 var _sea: Sea
 var _cork: Sea ## schießt gerade nach oben
+var _in: Sea ## hier schwimmt Klecks
 var _cork_from := 0.0
 var _halo: MeshInstance3D
 var _spot: MeshInstance3D ## hier kommt die Glocke heraus
@@ -76,6 +77,7 @@ func reset() -> void:
 	_stop_aim()
 	_may = false
 	_cork = null
+	_in = null
 	_leave_water() # auch den Schwimmmodus des Körpers, sonst gilt fester Boden als Luft
 	_dash = 0.0
 	_ride = 0.0
@@ -88,6 +90,8 @@ func drive(delta: float) -> bool:
 		_trail.emitting = true
 		return true
 	_tip(delta)
+	if swimming and not _cork and is_instance_valid(_in) and _in.solid: # jemand anderes hat das Meer fest gemacht
+		cork(_in)
 	if _cork:
 		_rise(delta)
 		return true
@@ -103,6 +107,7 @@ func drive(delta: float) -> bool:
 		return false
 	if not swimming:
 		_splash(pool)
+	_in = pool as Sea
 	_swim(pool, delta)
 	return true
 
@@ -347,17 +352,22 @@ func _flip(sea: Sea) -> void:
 	Juice.rumble(0.8, 1.0, 0.3)
 	Kit.burst(p.get_parent(), p.global_position + Vector3.UP * 0.5, TipThings.VANILLA if sea.solid else sea.tone, 40, 9.0, 0.13)
 	if up:
-		_cork = sea
-		_cork_from = p.global_position.y
-		bubble = null
-		_dash = 0.0
-		_ride = 0.0
+		cork(sea)
 	elif stood and not sea.solid: # einbrechen
 		p.velocity.y = -7.0
 		p._leave_ground()
 
 
-## Festes Meer drückt die Glocke wie einen Korken nach oben.
+## Wie ein Korken aus dem festen Meer nach oben.
+func cork(sea: Sea) -> void:
+	_cork = sea
+	_cork_from = p.global_position.y
+	bubble = null
+	_dash = 0.0
+	_ride = 0.0
+
+
+## Festes Meer drückt die Glocke nach oben.
 func _rise(delta: float) -> void:
 	var goal: float = _cork.skin.height(p.global_position)
 	for n: Node in p.get_tree().get_nodes_in_group("tippy"):

@@ -29,6 +29,7 @@ func _init() -> void:
 	title = "Puddingbecken"
 	subtitle = "Fest oder flüssig?"
 	song = ""
+	title_later = first == 1 and ResourceLoader.exists("res://scripts/becken/%s.gd" % FILES[1])
 
 
 func make_look() -> WorldLook:

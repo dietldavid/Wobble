@@ -15,6 +15,7 @@ var spawn := Vector3(0, 0.6, 6)
 var spawn_yaw := 0.0
 var home := "hub" ## dorthin geht es nach dem Ziel und aus dem Pausemenü
 var room := false ## Spielplatz-Raum: Pausemenü wie im Level, aber ohne Spielstand
+var title_later := false ## der Titel kommt in der Auftaktszene, nicht sofort
 
 var player: Player
 var camera: FollowCamera
@@ -60,7 +61,7 @@ func _ready() -> void:
 	if song:
 		Music.play(song)
 	started()
-	if title:
+	if title and not title_later:
 		hud.show_title(title, subtitle)
 
 
