@@ -29,7 +29,7 @@ const MOODS := {
 		"energy": 1.4, "shade": Color(0.6, 0.38, 0.72), "glow": 0.65, "evening": 0.5, "stars": 0.0, "moon": 0.0, "fill": Color(0.86, 0.68, 0.94), "ambient": 0.62,
 		"tone": Color(0.62, 0.3, 0.6), "deep": Color(0.26, 0.05, 0.24), "fog_near": 4.0, "fog_far": 90.0, "day": 0.8, "rays": 0.8, "net": 0.7},
 	"7": {"top": Color(0.2, 0.03, 0.3), "mid": Color(0.42, 0.07, 0.4), "low": Color(0.72, 0.17, 0.44), "sun": Color(1.0, 0.62, 0.78), "sun_angle": Vector3(-68, -160, 0),
-		"energy": 0.8, "shade": Color(0.36, 0.1, 0.5), "glow": 0.3, "evening": 0.5, "stars": 0.0, "moon": 0.0, "fill": Color(0.92, 0.46, 0.86), "ambient": 0.8,
+		"energy": 0.0, "shade": Color(0.36, 0.1, 0.5), "glow": 0.3, "evening": 0.5, "stars": 0.0, "moon": 0.0, "fill": Color(0.62, 0.42, 0.95), "ambient": 0.5,
 		"tone": Color(0.32, 0.76, 0.82), "deep": Color(0.42, 0.08, 0.45), "fog_near": 4.0, "fog_far": 80.0, "day": 0.75, "rays": 0.6, "net": 0.7},
 	"8": {"top": Color(0.18, 0.17, 0.56), "mid": Color(0.84, 0.4, 0.56), "low": Color(1.0, 0.6, 0.28), "sun": Color(1.0, 0.63, 0.32), "sun_angle": Vector3(-12, -185, 0),
 		"energy": 1.65, "shade": Color(0.5, 0.26, 0.6), "glow": 1.0, "evening": 1.0, "stars": 0.0, "moon": 0.0, "fill": Color(0.8, 0.6, 1.0), "ambient": 0.66,

@@ -65,7 +65,7 @@ func _ready() -> void:
 		_mats.append(m)
 		var mi := Kit.part(self, mesh, m)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var reach := maxf(radius * 4.0, size.x)
+		var reach := maxf(radius * 4.0, maxf(size.x, size.z))
 		mi.custom_aabb = AABB(Vector3(-reach, -8, -reach), Vector3(reach * 2, 20, reach * 2))
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		Waves.bind(mi, m)

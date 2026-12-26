@@ -12,6 +12,7 @@ var middle := Vector3.ZERO ## Mitte der Arena
 var radius := 15.0
 var mode := HOP
 var crown := false ## Anführer: hält einen Treffer aus
+var rubber := true ## federt den Schneebesen ab, solange er hüpft
 var _slide := Vector3.ZERO
 var _free_in := 0.0
 var _ring: MeshInstance3D
@@ -164,7 +165,7 @@ func whirled(from: Vector3) -> void:
 		SUNK:
 			_slide = _away(from) * 7.0
 		HOP: # Gummi: Draufhauen lässt ihn nur zurückfedern
-			if Balance.level == Balance.EASY and not crown:
+			if not rubber or Balance.level == Balance.EASY and not crown:
 				super(from)
 				return
 			mode = HOP

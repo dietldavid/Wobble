@@ -83,8 +83,8 @@ class Masse:
 		custom.append(int(clampf(edge * 0.5 + 0.5, 0, 1) * 255))
 		custom.append(int(clampf(thick, 0, 1) * 255))
 
-	## Fläche aus einem Raster: at(i, j) -> Ort. light(i, j) dunkelt Ecken ab. flip dreht die Vorderseite.
-	func sheet(nu: int, nv: int, at: Callable, color: Color, stoff: int, light := Callable(), flip := false) -> void:
+	## Fläche aus einem Raster: at(i, j) -> Ort. light(i, j) dunkelt Ecken ab. paint(i, j) -> Farbe je Punkt. flip dreht die Vorderseite.
+	func sheet(nu: int, nv: int, at: Callable, color: Color, stoff: int, light := Callable(), flip := false, paint := Callable()) -> void:
 		var from := verts.size()
 		var here := PackedVector3Array()
 		for j in nv + 1:
@@ -108,7 +108,7 @@ class Masse:
 				var k := j * w + i
 				verts.append(here[k])
 				normals.append(ns[k].normalized())
-				colors.append(Color(color, 1.0))
+				colors.append(Color(paint.call(i, j) as Color if paint.is_valid() else color, 1.0))
 				_note(stoff, light.call(i, j) if light.is_valid() else 1.0, 0.0, 0.6)
 
 	func mesh() -> ArrayMesh:
