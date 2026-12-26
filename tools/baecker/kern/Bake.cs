@@ -50,9 +50,10 @@ static class Bakery
 		var mesh = Finish(net, s);
 		Levels(mesh, null, size * 0.05f, s.Attr, f);
 		var b = new Baked { Name = name, Note = $"roh {raw}, Löcher {Gaps(net, 1)}, Mehrfachkanten {Gaps(net, 3)}, Abweichung {Off(f, mesh.P, mesh.I) * 1000:0} mm, LOD {string.Join("/", mesh.Lods.Select(x => $"{x.error * 1000:0}"))} mm", Tint = m.Tint };
+		if (Environment.GetEnvironmentVariable("BAECKER_SUCHE") != null) Console.WriteLine("  " + Where(net, f, mesh));
 		if (m.Collide != Collide.None)
 		{
-			var walk = Simple(net, null, m.Collide == Collide.Hull ? 90 : Math.Min(700, m.Tris / 2), size * 0.03f, cell * 0.4f);
+			var walk = Simple(net, null, m.Collide == Collide.Hull ? 90 : Math.Min(m.Walk, m.Tris / 2), size * 0.03f, cell * 0.4f);
 			if (m.Collide == Collide.Mesh) b.Walk.Add(Soup(walk, -m.Pivot));
 			b.Hull = Simple(net, null, 90, size * 0.1f, 0).P.Select(p => p - m.Pivot).ToArray();
 		}
@@ -502,6 +503,17 @@ static class Bakery
 			var part = ix.ToArray();
 			m.Lods.Add((MathF.Max(MathF.Max(d.Worst, Off(f, m.P, part)), 1e-4f), part));
 		}
+	}
+
+	/// <summary>Fehlersuche (BAECKER_SUCHE=1): Lage der Löcher und der größten Abweichungen.</summary>
+	static string Where(Net n, Form f, Mesh m)
+	{
+		var c = new Dictionary<(int, int), int>();
+		for (int i = 0; i < n.T.Length; i++) { int a = n.T[i], b = n.T[i - i % 3 + (i + 1) % 3]; var k = a < b ? (a, b) : (b, a); c[k] = c.GetValueOrDefault(k) + 1; }
+		var holes = c.Where(k => k.Value == 1).Select(k => n.P[k.Key.Item1]).ToList();
+		var off = Enumerable.Range(0, m.I.Length / 3).Select(t => (m.P[m.I[t * 3]] + m.P[m.I[t * 3 + 1]] + m.P[m.I[t * 3 + 2]]) / 3).OrderByDescending(p => MathF.Abs(f.D(p))).ToList();
+		string S(Vector3 p) => $"({p.X:0.0} {p.Y:0.0} {p.Z:0.0})";
+		return "Löcher bei " + string.Join(" ", holes.Where((_, i) => i % Math.Max(1, holes.Count / 8) == 0).Select(S)) + "  weit weg bei " + string.Join(" ", off.Where((_, i) => i % 40 == 0).Take(12).Select(p => S(p) + $"={f.D(p):0.00}"));
 	}
 
 	/// <summary>Abstand des Netzes zur Form: 98 % der Dreiecks- und Kantenmitten liegen näher.</summary>

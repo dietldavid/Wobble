@@ -91,13 +91,10 @@ class Trommel extends Walkable:
 
 	func _ready() -> void:
 		add_to_group("hittable")
-		Kit.candy(self, Kit.cyl(radius, radius, tall), tone, Vector3(0, tall / 2, 0), {"rough": 0.2, "coat": 1.0})
-		for y: float in [0.08, tall - 0.06]:
-			var hoop := PackedVector3Array()
-			for k in 32:
-				hoop.append(Vector3(cos(TAU * k / 32.0) * radius, y, sin(TAU * k / 32.0) * radius))
-			Kit.candy(self, Kit.tube(hoop, 0.09, 8, true), Color(1, 0.78, 0.2), Vector3.ZERO, {"rough": 0.15})
-		_lid = Kit.candy(self, Kit.pillow(radius * 0.96, 0.1, 0.05), Color(1, 0.95, 0.88), Vector3(0, tall - 0.04, 0), {"rough": 0.4})
+		var size := Vector3(radius / 1.1, tall / 0.9, radius / 1.1)
+		Konfekt.model(self, "haut_trommel", Vector3.ZERO, {"tint": tone, "turn": note * 0.7}).scale = size
+		_lid = Konfekt.model(self, "haut_trommelfell", Vector3(0, tall, 0))
+		_lid.scale = size
 		var shape := CylinderShape3D.new()
 		shape.radius = radius * 0.98
 		shape.height = tall - 0.35
@@ -108,7 +105,7 @@ class Trommel extends Walkable:
 			position.y = on.height(global_position)
 		_dent.y += (-_dent.x * 500.0 - _dent.y * 9.0) * delta
 		_dent.x += _dent.y * delta
-		_lid.position.y = tall - 0.04 - _dent.x
+		_lid.position.y = tall - _dent.x
 
 	func edge_distance(pos: Vector3) -> float:
 		return radius - flat_distance(pos)

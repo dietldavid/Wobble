@@ -44,9 +44,9 @@ Konfekt.body(self, "muffin", Vector3(4, 2, 0), {"scale": 2.0, "hull": true})  # 
 var top := Konfekt.point("muffin", "oben")                                    # Transform3D im Modell
 ```
 
-## Formen (Mitte im Ursprung, volle Maße)
+## Formen (Mitte im Ursprung; r = Halbmesser, sonst volle Maße)
 
-`Ball(r)` `Egg(x,y,z)` `Box(x,y,z,rund)` `Cyl(r,h,rund)` `Cone(unten,oben,h,rund)` `Cap(a,b,ra,rb)` `Ring(R,r)` `Prism(n,r,h,fase)`
+`Ball(r)` `Egg(rx,ry,rz)` (drei Halbmesser!) `Box(x,y,z,rund)` `Cyl(r,h,rund)` `Cone(unten,oben,h,rund)` `Cap(a,b,ra,rb)` `Ring(R,r)` `Prism(n,r,h,fase)`
 `Tube(kurve, r | t=>r, lappen, tiefe, drall)` `Sweep(umriss,kurve,drall,größe)` `Lathe(glatt, punkte…)` (Punkt doppelt = Ecke) `Extrude(umriss,h,rund)`
 `Crystal(r,h,seed)` `CrystalCluster(n,r,h,seed,look,spreizung)` (stehen auf y = 0) `Dollop(r,h,windungen)` `CreamRope(kurve,r)` `Sprinkle(l)` `Sprinkles(auf,n,l,seed,wo)`
 `Hills((x,z)=>höhe,min,max)` `Fn(p=>abstand,min,max)` `Join(k, …)` `Each(n, i=>form, k)`
@@ -95,4 +95,5 @@ Grobe Formen gehören ins Gelände (Zellen um 0,3 m), alles Feine und Scharfkant
 
 - `Fn` und starkes `Warp`/`Bump` überschätzen den Abstand: Löcher oder Stufen. Ergebnis mit 0.6 bis 0.8 malnehmen.
 - `Fn`-Kasten zu klein: Die Form wird gerade abgeschnitten.
+- Löcher, die man nicht versteht: `BAECKER_SUCHE=1 bash tools/werk.sh backen …` nennt die Orte.
 - Form steckt halb im Boden: `Sit()` vergessen.

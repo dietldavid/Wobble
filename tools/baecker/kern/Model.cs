@@ -43,6 +43,7 @@ public sealed class Model
 	public float Thick; // ab dieser Dicke (m) scheint kein Licht mehr durch, 0 = halbe mittlere Größe
 	public bool Ground = true; // steht auf dem Boden: unten dunkler
 	public Collide Collide = Collide.Mesh;
+	public int Walk = 700; // Obergrenze für das Kollisionsnetz
 	public string Tint; // "#RRGGBB": Farbe der einfärbbaren Stellen, solange im Spiel keine andere gesetzt wird
 	public Vector3 Pivot; // dieser Ort wird Ursprung (Drehpunkt beweglicher Teile)
 	public readonly Dictionary<string, Place> Points = new(); // benannte Stellen, in Koordinaten vor Pivot

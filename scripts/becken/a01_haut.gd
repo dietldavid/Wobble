@@ -29,7 +29,7 @@ var _biscuits: Array[Spielerei.Wackel] = []
 
 
 func build() -> void:
-	song = "pudding"
+	song = "becken"
 	skin = level.sea_high.skin
 	lay_path([Vector3(0, 90, 18), Vector3(2, 90, 4), Vector3(-2, 90, -10), Vector3(1, 90, -26), Vector3(0, 90, -44), Vector3(0, 90, -60), Vector3(1, 90, -78), Vector3(0, 90, -96), Vector3(0, 91, -108)])
 	_shore()
@@ -50,21 +50,24 @@ func _wide(z: float) -> float:
 
 
 func _shore() -> void:
+	Konfekt.land(fern, "ufer", {"pos": Vector3(0, 90, 0), "solid": false})
+	var shore := Node3D.new()
+	shore.position.y = 90.0
+	fern.add_child(shore)
+	Konfekt.scatter(shore, "sahne_tupfen", Konfekt.spots("ufer", "tupfen"))
+	Konfekt.scatter(shore, "kirsche", Konfekt.spots("ufer", "kirschen"))
+	Konfekt.scatter(shore, "donut", Konfekt.spots("ufer", "donuts"), {"tints": [Color("#f0386b"), Color("#35c7a6"), Color("#8a4a22")]})
+	Konfekt.scatter(shore, "macaron", Konfekt.spots("ufer", "macarons"), {"tints": [Color("#35c7a6"), Color("#ff8fb0"), Color("#b58cff"), Color("#ffd36b")]})
+	Konfekt.scatter(shore, "toertchen", Konfekt.spots("ufer", "toertchen"))
+	Konfekt.scatter(shore, "zuckerstange", Konfekt.spots("ufer", "stangen"))
+	Konfekt.scatter(shore, "kandis_gross", Konfekt.spots("ufer", "kandis"), {"tints": [Color("#ffb04a"), Color("#ff7fb0")]})
+	Konfekt.scatter(shore, "streusel", Konfekt.spots("ufer", "streusel"), {"tints": [Color("#f0386b"), Color("#35c7a6"), Color("#ffd36b"), Color("#7a5cff"), Color("#ff9a4d")], "far": 60.0, "shadow": false})
 	for side: float in [-1.0, 1.0]:
 		var line := PackedVector3Array()
 		var z := 26.0
 		while z > -122.0:
 			line.append(Vector3(side * (_wide(z) + 2.2), 90.1 + 0.5 * sin(z * 0.23 + side), z))
 			z -= 3.0
-		var bank := Kit.candy(fern, Kit.tube(line, 2.6, 14), Color(0.93, 0.68, 0.36), Vector3.ZERO, {"rough": 0.85, "coat": 0.0, "sugar_amount": 0.5})
-		bank.scale.y = 1.0
-		for i in range(0, line.size() - 1, 2):
-			var at := line[i]
-			var top := Kit.candy(fern, Kit.swirl(1.7, 1.8), Color(1, 0.96, 0.9), at + Vector3(0, 2.2, 0), {"rough": 0.6})
-			top.rotation.y = i * 1.3
-			top.scale = Vector3.ONE * (1.0 + 0.25 * sin(i * 2.1))
-			if i % 4 == 0:
-				Kit.candy(fern, Kit.sphere(0.6), Color(0.88, 0.05, 0.2), at + Vector3(0, 4.3 + 0.3 * sin(i * 2.1), 0), {"rough": 0.08, "coat": 1.0})
 		for i in range(0, line.size() - 4, 4):
 			var a := line[i]
 			var c := line[i + 4]
@@ -97,12 +100,7 @@ func _title() -> void:
 	stage.queue_free()
 	_ladle = Node3D.new()
 	add_child(_ladle)
-	var bowl: Array[Vector2] = [Vector2(0.001, -1.5), Vector2(1.0, -1.35), Vector2(1.75, -0.8), Vector2(2.0, 0.0), Vector2(1.88, 0.0), Vector2(1.62, -0.7), Vector2(0.9, -1.2), Vector2(0.001, -1.3)]
-	Kit.candy(_ladle, Kit.lathe(bowl, 40), Color(0.86, 0.88, 0.93), Vector3.ZERO, {"rough": 0.12, "coat": 1.0})
-	var grip := PackedVector3Array()
-	for k in 14:
-		grip.append(Vector3(0, k * 0.9 - 0.2, 1.9 + pow(k / 13.0, 2.0) * 3.0))
-	Kit.candy(_ladle, Kit.tube(grip, 0.24, 12), Color(0.86, 0.88, 0.93), Vector3.ZERO, {"rough": 0.12, "coat": 1.0})
+	Konfekt.model(_ladle, "haut_kelle")
 	_ladle.visible = false
 
 
@@ -216,9 +214,9 @@ func _fence() -> void:
 		w.reach = 0.0
 		w.stiff = 220.0
 		add_child(w)
-		var tall := FENCE_TALL + 0.3 + 0.25 * sin(i * 1.9)
-		var b := Kit.candy(w.skin, Kit.cane(tall, 0.5, 0.0, Color(0.97, 0.8, 0.5), Color(0.9, 0.62, 0.3)), Color.WHITE, Vector3.ZERO, {"rough": 0.9, "sugar_amount": 0.8})
-		b.scale.z = 0.62
+		var b := Konfekt.model(w.skin, "haut_biskuit_schoko" if i % 3 == 1 else "haut_biskuit")
+		b.scale.y = (FENCE_TALL + 0.3 + 0.25 * sin(i * 1.9)) / 3.55
+		b.rotation.y = 0.12 * sin(i * 4.1)
 		w.remove_from_group("hittable")
 		_biscuits.append(w)
 	wall(Vector3(0, 90 + FENCE_TALL / 2, FENCE_Z), Vector3(half * 2, FENCE_TALL, 0.7), 0.0, Walkable.LAYER_SOLID)
@@ -383,12 +381,10 @@ func _set_hole(i: int, r: float) -> void:
 
 func _spoon() -> void:
 	var bowl_at := Vector3(12.5, 92.6, -30)
-	var steel := {"rough": 0.1, "coat": 1.0}
+	Konfekt.model(self, "haut_loeffel", bowl_at)
 	var hop := Puddingblase.new(level.sea_high, 2.3, 16.0)
 	hop.position = Vector3(9.5, 90, -25.0)
 	add_child(hop)
-	var dish := Kit.candy(self, Kit.pillow(3.0, 0.7, 0.3), Color(0.85, 0.88, 0.94), bowl_at + Vector3(0, -0.7, 0), steel)
-	dish.scale.z = 1.25
 	var body := StaticBody3D.new()
 	body.collision_layer = Walkable.LAYER_SOLID
 	var col := CollisionShape3D.new()
@@ -411,9 +407,6 @@ func _spoon() -> void:
 	ramp.add_child(c2)
 	add_child(ramp)
 	ramp.look_at_from_position((from + to) / 2, to)
-	var grip := Kit.candy(ramp, Kit.tube(PackedVector3Array([Vector3(0, 0, way.length() / 2), Vector3.ZERO, Vector3(0, 0, -way.length() / 2 - 1.0)]), 0.9, 16), Color(0.85, 0.88, 0.94), Vector3.ZERO, steel)
-	grip.scale.y = 0.3
-	Kit.candy(self, Kit.pillow(1.9, 0.6, 0.25), Color(1, 0.75, 0.2), to + Vector3(0, -1.25, -0.8), steel)
 	var top := StaticBody3D.new()
 	top.collision_layer = Walkable.LAYER_SOLID
 	var c3 := CollisionShape3D.new()
@@ -456,7 +449,7 @@ func _cupcake(at: Vector3, big: float) -> void:
 	w.pitch = 1.5 / big
 	w.sound = "squeak"
 	add_child(w)
-	Kit.model(w.skin, "cupcake", Color.WHITE)
+	Konfekt.model(w.skin, "haut_cupcake", Vector3.ZERO, {"tint": [Color("#35c7a6"), Color("#f0386b"), Color("#7a5cff"), Color("#ff9a4d")][absi(int(at.z)) % 4], "turn": at.z})
 	w.skin.scale = Vector3.ONE * big
 	var paid := [3]
 	level.total += 3
@@ -476,8 +469,7 @@ func _lolly(at: Vector3, i: int) -> void:
 	w.pitch = pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16, 19][i] / 12.0) * 0.8
 	w.stiff = 60.0
 	add_child(w)
-	Kit.candy(w.skin, Kit.cyl(0.1, 0.12, 2.6), Color(1, 0.98, 0.94), Vector3(0, 1.3, 0))
-	var head := Kit.candy(w.skin, Kit.lolly(0.95, [Color(1, 0.3, 0.45), Color(0.2, 0.7, 0.95), Color(1, 0.7, 0.15)][i % 3], Color(1, 0.97, 0.92)), Color.WHITE, Vector3(0, 3.2, 0), {"rough": 0.12, "coat": 1.0})
+	var head := Konfekt.model(w.skin, "haut_lutscher", Vector3.ZERO, {"tint": [Color("#f0386b"), Color("#2fa8e8"), Color("#ff9a2d")][i % 3]})
 	head.rotation.y = 0.4 * (1 if i % 2 else -1)
 
 

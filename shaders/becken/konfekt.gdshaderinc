@@ -33,10 +33,15 @@ const vec3 TIEF[16] = {
 	vec3(0.85, 0.75, 0.75), vec3(0.80, 0.62, 0.50), vec3(0.55, 0.42, 0.28), vec3(0.90, 0.90, 0.95),
 	vec3(0.76, 0.60, 0.42), vec3(0.86, 0.74, 0.68), vec3(0.72, 0.62, 0.66), vec3(1.0)};
 
+#ifdef WAL // gebogene Körper: Achsen wechseln von Punkt zu Punkt
+#define EBEN
+#else
+#define EBEN flat
+#endif
 varying flat int stoff;
-varying flat vec3 achse_x;
-varying flat vec3 achse_y;
-varying flat vec3 achse_z;
+varying EBEN vec3 achse_x;
+varying EBEN vec3 achse_y;
+varying EBEN vec3 achse_z;
 varying vec3 farbe;
 varying vec3 ort; // Ort im Modell, in echten Metern
 varying vec3 quer; // Normale im Modell
@@ -84,6 +89,39 @@ vec3 bewegen(vec3 p, vec3 fuss, vec3 hoch, float groesse) {
 }
 #endif
 
+#ifdef WAL
+// Kette von Wirbeln entlang Z, berechnet in scripts/becken/wal.gd
+uniform vec4 wirbel_ort[15];
+uniform vec4 wirbel_dreh[15]; // Quaternionen
+uniform int wirbel_zahl = 0; // 0 = starres Teil
+uniform float wirbel_start = -12.0;
+uniform float wirbel_schritt = 2.0;
+uniform float maul = 0.0; // Kiefer weiter öffnen als gebacken (rad), unter 0 schließen
+uniform bool hat_maul = false;
+uniform float starr_z = 99.0; // ab hier nach hinten erstarrt
+uniform float teil_z = 0.0; // Lage eines Anbauteils am Körper
+uniform vec3 starr_farbe : source_color = vec3(1.0, 0.8, 0.42);
+varying float fest;
+varying float naht;
+
+vec3 drehen(vec4 q, vec3 v) {
+	return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
+float lippe(float z) {
+	float t = max(-5.4 - z, 0.0);
+	return exp(-t * 0.75) - 1.0 - 0.02 * t;
+}
+
+// 1 = gehört zum Unterkiefer; gleiche Rechnung wie _jaw() in wal.gd
+float kiefer(vec3 q) {
+	float z = q.z + 5.4;
+	float y = q.y * 0.99027 - z * 0.13917; // Spalt halb geschlossen, dann liegt die Lippenlinie in der Mitte
+	float e = mix(0.03, 1.3, smoothstep(-1.6, 0.4, z));
+	return (1.0 - smoothstep(-e, e, y - lippe(q.y * 0.13917 + z * 0.99027 - 5.4))) * (1.0 - smoothstep(-0.3, 2.6, z));
+}
+#endif
+
 void vertex() {
 	stoff = int(CUSTOM0.r * 255.0 + 0.5);
 	form = CUSTOM0.gba;
@@ -95,7 +133,41 @@ void vertex() {
 	achse_x = MODEL_MATRIX[0].xyz / m.x;
 	achse_y = MODEL_MATRIX[1].xyz / m.y;
 	achse_z = MODEL_MATRIX[2].xyz / m.z;
-#ifdef LEBENDIG
+#ifdef WAL
+	vec3 q = VERTEX;
+	vec3 nq = NORMAL;
+	vec4 dreh = vec4(0.0, 0.0, 0.0, 1.0);
+	ort = q * pow(m.x * m.y * m.z, 1.0 / 3.0);
+	quer = nq;
+	fest = smoothstep(starr_z - 0.7, starr_z + 0.7, q.z + teil_z + sin(q.x * 2.1 + q.y * 1.7) * 0.35);
+	naht = starr_z > 17.0 || starr_z < -14.0 ? 0.0 : exp(-pow((q.z + teil_z - starr_z) / 0.55, 2.0));
+	if (hat_maul) {
+		float w = -maul * kiefer(q) * 0.5;
+		dreh = vec4(sin(w), 0.0, 0.0, cos(w));
+		q = drehen(dreh, q - vec3(0.0, 0.0, -5.4)) + vec3(0.0, 0.0, -5.4);
+		nq = drehen(dreh, nq);
+	}
+	if (wirbel_zahl > 0) {
+		float u = clamp((VERTEX.z - wirbel_start) / wirbel_schritt, 0.0, float(wirbel_zahl) - 1.001);
+		int i = int(u);
+		float f = u - float(i);
+		vec3 l = vec3(q.xy, q.z - wirbel_start - float(i) * wirbel_schritt);
+		q = mix(wirbel_ort[i].xyz + drehen(wirbel_dreh[i], l), wirbel_ort[i + 1].xyz + drehen(wirbel_dreh[i + 1], l - vec3(0.0, 0.0, wirbel_schritt)), f);
+		vec4 b = normalize(mix(wirbel_dreh[i], wirbel_dreh[i + 1], f));
+		nq = drehen(b, nq);
+		dreh = vec4(b.w * dreh.xyz + dreh.w * b.xyz + cross(b.xyz, dreh.xyz), b.w * dreh.w - dot(b.xyz, dreh.xyz));
+	}
+	VERTEX = q;
+	NORMAL = nq;
+	vec3 ax = achse_x;
+	vec3 ay = achse_y;
+	vec3 az = achse_z;
+	mat3 lage = mat3(ax, ay, az);
+	achse_x = lage * drehen(dreh, vec3(1.0, 0.0, 0.0));
+	achse_y = lage * drehen(dreh, vec3(0.0, 1.0, 0.0));
+	achse_z = lage * drehen(dreh, vec3(0.0, 0.0, 1.0));
+	welt = (MODEL_MATRIX * vec4(q, 1.0)).xyz;
+#elif defined(LEBENDIG)
 	vec3 d = VERTEX - MODEL_MATRIX[3].xyz;
 	float g = pow(m.x * m.y * m.z, 1.0 / 3.0);
 	ort = vec3(dot(d, achse_x) / m.x, dot(d, achse_y) / m.y, dot(d, achse_z) / m.z) * g;
@@ -110,7 +182,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef WAL
+	int s = fest > 0.5 && stoff != 11 && stoff != 15 ? 2 : stoff;
+#else
 	int s = stoff;
+#endif
 	vec4 ob = OBERFLAECHE[s];
 	vec4 re = RELIEF[s];
 	vec4 li = LICHT[s];
@@ -152,11 +228,20 @@ void fragment() {
 		hoch = mix(hoch, a.b * w.x + b.b * w.y, nah);
 		zusatz = mix(zusatz, a.a * w.x + b.a * w.y, nah);
 	}
+#ifdef WAL
+	hang *= 0.45; // riesiges Tier: Haut glatter als bei Kleinkram
+#endif
 	hang *= re.y * nah;
 	vec3 nd = normalize(n - (hang - dot(hang, n) * n));
 
 	// Farbe: Flecken, Poren, Röstung, Kanten, Rillen
 	vec3 col = farbe;
+#ifdef WAL
+	vec3 fest_farbe = starr_farbe * mix(0.72, 1.06, dot(col, vec3(0.3, 0.55, 0.15))); // Muster bleibt als Ton lesbar
+	float oben = (achse_x * n.x + achse_y * n.y + achse_z * n.z).y;
+	fest_farbe = mix(fest_farbe, vec3(1.0, 0.97, 0.93), smoothstep(-0.1, 0.75, oben) * 0.75); // Zuckerschnee auf allem, was nach oben zeigt
+	col = mix(col, fest_farbe, fest * 0.95);
+#endif
 	float fleck = sin(ort.x * 1.3 + sin(ort.z * 1.7) * 1.2) * sin(ort.y * 1.5 + sin(ort.x * 0.9 + ort.z * 0.6) * 1.4);
 	col *= 1.0 + fleck * 0.045;
 	col *= mix(vec3(1.0), mix(TIEF[s], vec3(1.05), smoothstep(0.05, 0.7, hoch)), re.z);
@@ -228,6 +313,9 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	leucht += col * abglanz.rgb * pow(clamp(0.5 - 0.5 * nw.y, 0.0, 1.0), 2.0) * ao;
 	EMISSION = leucht + col * glow * (0.25 + rand * 0.6) + col * rand * 0.06 * ao + vec3(flash);
+#ifdef WAL
+	EMISSION += vec3(1.0, 0.86, 0.55) * naht * 1.6 + col * fest * 0.14 * ao;
+#endif
 	fuers_licht = vec4(lack * mix(0.4, 1.0, ao), ob.w, li.x, li.y * (1.0 - dick * 0.72) * mix(0.4, 1.0, ao));
 	kern_farbe = mix(sqrt(max(col, 0.0)), vec3(1.0), 0.15);
 }

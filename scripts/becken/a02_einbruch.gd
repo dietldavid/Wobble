@@ -22,7 +22,7 @@ var _spot := -1 ## Platz in thin
 
 
 func build() -> void:
-	song = "pudding"
+	song = "becken"
 	lay_path([Vector3(0, 91, -101), Vector3(0, 91, -113), Vector3(0, 88, -124), Vector3(0, 82, -134), Vector3(-4, 80, -146), Vector3(0, 86, -155), Vector3(0, 90, -164), Vector3(0, 90, -177), Vector3(0, 82, -186), Vector3(0, 76, -196), Vector3(0, 79, -206), Vector3(0, 84, -218)])
 	_isle()
 	_lagoon()
@@ -43,9 +43,7 @@ func build() -> void:
 
 func _isle() -> void:
 	var at := Vector3(0, 90, -105)
-	var rock := Kit.candy(fern, Kit.pillow(7.6, 2.4, 0.5), Color(1, 0.62, 0.7), at + Vector3(0, -1.4, 0), {"rough": 0.4, "sugar_amount": 0.7})
-	rock.name = "insel"
-	Kit.candy(fern, Kit.pillow(7.0, 0.5, 0.25), Color(1, 0.97, 0.92), at + Vector3(0, 0.55, 0), {"rough": 0.6})
+	Konfekt.model(fern, "lagune_insel", at).name = "insel"
 	var body := StaticBody3D.new()
 	body.collision_layer = Walkable.LAYER_SOLID | Walkable.LAYER_CAMERA
 	var col := CollisionShape3D.new()
@@ -56,11 +54,18 @@ func _isle() -> void:
 	body.add_child(col)
 	body.position = at + Vector3(0, -0.5, 0)
 	add_child(body)
+	var rim: Array[Transform3D] = []
+	var cherries: Array[Transform3D] = []
 	for i in 14:
-		var a := TAU * i / 14.0
-		Kit.candy(fern, Kit.swirl(0.7, 0.8), Color(1, 0.96, 0.9), at + Vector3(cos(a) * 6.6, 0.95, sin(a) * 6.6), {"rough": 0.6})
-	var ramp := Kit.candy(fern, Kit.pillow(2.4, 0.55, 0.2), Color(0.95, 0.72, 0.4), at + Vector3(0, -0.1, 7.6), {"rough": 0.9})
-	ramp.name = "stufe"
+		var a := TAU * (i + 0.5) / 14.0
+		var on_rim := at + Vector3(cos(a) * 6.55, 1.0, sin(a) * 6.55)
+		if i % 2:
+			cherries.append(Transform3D(Basis(Vector3.UP, i * 2.0).scaled(Vector3.ONE * 0.95), on_rim))
+		else:
+			rim.append(Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3.ONE * 0.95), on_rim))
+	Konfekt.scatter(fern, "sahne_tupfen", rim, {"shadow": true})
+	Konfekt.scatter(fern, "kirsche", cherries, {"shadow": true})
+	Konfekt.model(fern, "lagune_keks", at + Vector3(0, 0, 7.9)).name = "stufe"
 	var step := wall(at + Vector3(0, 0.1, 7.9), Vector3(3.6, 0.7, 2.2))
 	step.collision_layer = Walkable.LAYER_SOLID
 	var oven := Oven.new(DiveForm, Color(0.2, 0.75, 0.8))
@@ -81,17 +86,33 @@ func _floor(x: float, z: float) -> float:
 func _lagoon() -> void:
 	var ground := Grund.new(Rect2(-32, -226, 64, 124), _floor)
 	add_child(ground)
+	for part in ground.get_children(): # zu sehen ist das gebackene Gelände, der Grund trägt nur
+		if part is MeshInstance3D:
+			(part as MeshInstance3D).visible = false
+	Konfekt.land(self, "lagune", {"solid": false, "shadow": false})
+	_garden()
 	for side: float in [-1.0, 1.0]:
 		wall(Vector3(side * 30.0, 84, -166), Vector3(4, 40, 116))
-		for i in 15:
-			var z := -112.0 - i * 7.4
-			var x := side * (28.5 + 1.6 * sin(i * 2.3))
-			var tall := 22.0 + 3.0 * sin(i * 1.7) + 2.0
-			var rock := Kit.candy(self, Kit.pillow(4.6, tall, 1.6), [Color(0.95, 0.5, 0.55), Color(0.72, 0.55, 0.95), Color(1, 0.66, 0.35)][i % 3], Vector3(x, 68.0, z), {"rough": 0.35, "sugar_amount": 0.8})
-			rock.rotation.y = i * 0.7
-			if i % 2 == 0:
-				Kit.candy(self, Kit.swirl(2.6, 2.6), Color(1, 0.97, 0.92), Vector3(x, 68.0 + tall - 0.3, z), {"rough": 0.6})
 	wall(Vector3(0, 78, -100.5), Vector3(64, 23, 3), 0.0, Walkable.LAYER_SOLID)
+
+
+## Bepflanzung: Korallen und Tang in den Beeten, Kandis an den Riffwänden, eine Perlenkette am Weg zum Tor.
+func _garden() -> void:
+	var coral: Array = [Color("#ff6f86"), Color("#ffb03a"), Color("#b58cff"), Color("#ff8f5a")]
+	var weed: Array = [Color("#35c7a6"), Color("#7fd94f"), Color("#2fb8d0")]
+	Konfekt.scatter(self, "koralle_faecher", Konfekt.spots("lagune", "faecher"), {"tints": coral, "sway": 0.12, "far": 75.0})
+	Konfekt.scatter(self, "koralle_ast", Konfekt.spots("lagune", "aeste"), {"tints": coral, "far": 75.0})
+	Konfekt.scatter(self, "koralle_roehre", Konfekt.spots("lagune", "roehren"), {"tints": coral, "far": 75.0})
+	Konfekt.scatter(self, "saitentang", Konfekt.spots("lagune", "tang"), {"tints": weed, "sway": 0.35, "far": 75.0})
+	Konfekt.scatter(self, "koralle_faecher", Konfekt.spots("lagune", "wandfaecher"), {"tints": coral, "sway": 0.12, "far": 80.0})
+	Konfekt.scatter(self, "kandis_gross", Konfekt.spots("lagune", "kristalle"), {"tints": [Color("#ffb04a"), Color("#ff7fb0"), Color("#8fd8ff")], "far": 75.0})
+	Konfekt.scatter(self, "kandis_klein", Konfekt.spots("lagune", "kiesel"), {"tints": [Color("#ffd98a"), Color("#ff9fc0"), Color("#c9a8ff")], "far": 70.0})
+	Konfekt.scatter(self, "lagune_licht", Konfekt.spots("lagune", "perlen"), {"glow": 2.6})
+	Konfekt.scatter(self, "sahne_tupfen", Konfekt.spots("lagune", "tupfen"))
+	Konfekt.scatter(self, "kirsche", Konfekt.spots("lagune", "kirschen"))
+	Konfekt.scatter(self, "donut", Konfekt.spots("lagune", "donuts"), {"tints": [Color("#f0386b"), Color("#35c7a6")]})
+	Konfekt.scatter(self, "macaron", Konfekt.spots("lagune", "macarons"), {"tints": [Color("#ff8fb0"), Color("#b58cff"), Color("#ffd36b")]})
+	Konfekt.scatter(self, "streusel", Konfekt.spots("lagune", "streusel"), {"tints": [Color("#f0386b"), Color("#35c7a6"), Color("#ffd36b"), Color("#7a5cff")], "far": 60.0})
 
 
 ## Gegenstrom: im Flüssigen kein Durchkommen.
@@ -100,13 +121,7 @@ func _lock_one() -> void:
 	_stream.position = STREAM
 	_stream.most = 27.0
 	add_child(_stream)
-	for side: float in [-1.0, 1.0]: # ein Bogen aus Waffeln steht darüber
-		Kit.candy(self, Kit.cane(30.0, 1.3, 0.0, Color(0.93, 0.68, 0.34), Color(0.76, 0.46, 0.18)), Color.WHITE, Vector3(side * 13.0, 68, STREAM.z), {"rough": 0.8})
-	var arch := PackedVector3Array()
-	for k in 25:
-		var a := PI * k / 24.0
-		arch.append(Vector3(cos(a) * 13.0, 97.5 + sin(a) * 4.0, STREAM.z))
-	Kit.candy(self, Kit.tube(arch, 1.2, 12), Color(0.93, 0.66, 0.32), Vector3.ZERO, {"rough": 0.8})
+	Konfekt.model(self, "lagune_bogen", Vector3(0, 90, STREAM.z), {"glow": 0.1}) # ein Bogen aus Waffeln steht darüber
 	coins(Vector3(0, 90.9, -156), Vector3(0, 90.9, -171), 6)
 	var r := rast(Vector3(5.0, 90.2, -178), Vector3(1.0, 90.4, -178), 0.0, Karte.SOLID)
 	r.wide = 27.0
@@ -114,21 +129,10 @@ func _lock_one() -> void:
 
 ## Waffelwand: oben zu hoch, tief unten ein breites Tor.
 func _lock_two() -> void:
-	var tone := Color(0.92, 0.64, 0.3)
+	Konfekt.land(self, "waffelwand", {"solid": false, "glow": 0.16})
+	Konfekt.scatter(self, "lagune_licht", Konfekt.spots("waffelwand", "lichter"), {"glow": 2.6})
 	for part: Array in [[Vector3(0, 95.0, GATE_Z), Vector3(60, 26, 3)], [Vector3(-20.0, 75.0, GATE_Z), Vector3(20, 18, 3)], [Vector3(20.0, 75.0, GATE_Z), Vector3(20, 18, 3)]]:
-		var body := wall(part[0], part[1])
-		var box := BoxMesh.new()
-		box.size = part[1]
-		Kit.candy(body, Kit.uncolored(box), tone, Vector3.ZERO, {"rough": 0.85, "coat": 0.0})
-		var size: Vector3 = part[1]
-		for i in int(size.x / 4.0) + 1:
-			var bar := BoxMesh.new()
-			bar.size = Vector3(0.5, size.y, 3.5)
-			Kit.candy(body, Kit.uncolored(bar), tone.darkened(0.25), Vector3(-size.x / 2 + i * 4.0, 0, 0), {"rough": 0.85})
-		for i in int(size.y / 4.0) + 1:
-			var bar := BoxMesh.new()
-			bar.size = Vector3(size.x, 0.5, 3.5)
-			Kit.candy(body, Kit.uncolored(bar), tone.darkened(0.25), Vector3(0, -size.y / 2 + i * 4.0, 0), {"rough": 0.85})
+		wall(part[0], part[1])
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(0, 76, GATE_Z - 5)
 	lamp.light_color = Color(1, 0.9, 0.6)
@@ -142,12 +146,8 @@ func _lock_two() -> void:
 
 ## Versteck 2: Höhle unter der Ofeninsel, also rückwärts.
 func _cave() -> void:
-	var rock := {"rough": 0.4, "sugar_amount": 0.8}
 	for part: Array in [[Vector3(-6.5, 79, -106), Vector3(6, 21, 12)], [Vector3(6.5, 79, -106), Vector3(6, 21, 12)], [Vector3(0, 85.2, -106), Vector3(7, 8.5, 12)], [Vector3(0, 71, -106), Vector3(7, 6, 12)]]:
-		var body := wall(part[0], part[1])
-		var size: Vector3 = part[1]
-		var bump := Kit.candy(body, Kit.pillow(1.0, 1.0, 0.3), Color(0.8, 0.45, 0.6), Vector3(0, -size.y / 2, 0), rock)
-		bump.scale = Vector3(size.x * 0.62, size.y, size.z * 0.6)
+		wall(part[0], part[1])
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0, 77.5, -104)
 	glow.light_color = Color(1, 0.7, 0.9)
@@ -160,7 +160,7 @@ func _cave() -> void:
 
 func _toys() -> void:
 	for spot: Vector3 in [Vector3(-13, 0, -132), Vector3(12, 0, -140), Vector3(-9, 0, -148), Vector3(15, 0, -183), Vector3(-15, 0, -186)]:
-		var shell := DiveThings.Clam.new()
+		var shell := Shell.new()
 		shell.position = Vector3(spot.x, _floor(spot.x, spot.z), spot.z)
 		shell.rotation.y = spot.x * 0.1
 		add_child(shell)
@@ -183,10 +183,7 @@ func _toys() -> void:
 		w.volume = -4.0
 		w.stiff = 40.0
 		add_child(w)
-		var line := PackedVector3Array()
-		for k in 12:
-			line.append(Vector3(sin(k * 0.9 + i) * 0.22, k * 0.8, cos(k * 0.7 + i) * 0.2))
-		Kit.candy(w.skin, Kit.tube(line, 0.16, 8), Color.from_hsv(0.28 + i * 0.035, 0.7, 0.95), Vector3.ZERO, {"glow": 0.5, "rough": 0.1})
+		Konfekt.model(w.skin, "lagune_saite", Vector3.ZERO, {"tint": Color.from_hsv(0.28 + i * 0.035, 0.7, 0.95), "glow": 0.3, "turn": i * 1.1})
 	for i in 12:
 		var a := i * 2.4
 		var at := Vector3(cos(a) * (6.0 + i * 1.1), 0, -134.0 - i * 6.0)
@@ -208,17 +205,10 @@ class Anemone extends Node3D:
 	var _shy := false
 
 	func _ready() -> void:
-		Kit.candy(self, Kit.pillow(0.8, 0.7, 0.3), tone.darkened(0.25), Vector3.ZERO, {"rough": 0.3})
+		Konfekt.model(self, "lagune_anemone", Vector3.ZERO, {"tint": tone})
 		add_child(_arms)
 		_arms.position.y = 0.5
-		for k in 11:
-			var a := TAU * k / 11.0
-			var out := Vector3(cos(a), 0, sin(a))
-			var line := PackedVector3Array()
-			for j in 7:
-				line.append(out * (0.35 + 0.13 * j * j * 0.25) + Vector3.UP * j * 0.24)
-			Kit.candy(_arms, Kit.tube(line, 0.1, 7), tone, Vector3.ZERO, {"glow": 0.5, "rough": 0.1})
-			Kit.candy(_arms, Kit.sphere(0.16), tone.lightened(0.5), line[6], {"glow": 1.0})
+		Konfekt.model(_arms, "lagune_anemone_arme", Vector3.ZERO, {"tint": tone, "glow": 0.25, "turn": position.x})
 
 	func _physics_process(delta: float) -> void:
 		var p := Player.current
@@ -234,6 +224,20 @@ class Anemone extends Node3D:
 		_in = move_toward(_in, 1.0 if shy else 0.0, delta * (7.0 if shy else 0.7))
 		var k := 1.0 - ease(_in, 0.4) * 0.92
 		_arms.scale = Vector3(k * (1.0 + 0.05 * sin(Waves.time * 2.0 + position.x)), k, k * (1.0 + 0.05 * cos(Waves.time * 1.7)))
+
+
+## Klappmuschel mit Perle, öffnet sich bei einer Druckwelle.
+class Shell extends DiveThings.Clam:
+	func _ready() -> void:
+		add_to_group("pulse")
+		var tone := {"scale": 2.3, "tint": Color("#ff8fa8") if position.x < 0.0 else Color("#b58cff")}
+		Konfekt.model(self, "muschel_unten", Vector3(0, 0.75, -1.1), tone)
+		Konfekt.model(self, "perle", Vector3(0, 0.75, -1.1) + Konfekt.point("muschel_unten", "perle").origin * 2.3, {"scale": 2.0, "glow": 0.6})
+		_lid = Node3D.new()
+		_lid.position = Vector3(0, 0.75, -1.1)
+		_lid.rotation.x = -0.12
+		add_child(_lid)
+		Konfekt.model(_lid, "muschel_oben", Vector3.ZERO, tone)
 
 
 func _coins_from(at: Vector3) -> void:

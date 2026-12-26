@@ -31,18 +31,13 @@ func _ready() -> void:
 	add_child(_ball)
 	_skin = Node3D.new()
 	_ball.add_child(_skin)
-	Kit.candy(_skin, Kit.sphere(R), Color(0.86, 0.03, 0.14), Vector3.ZERO, {"rough": 0.05, "coat": 1.0, "glow": 0.25})
-	var stem := PackedVector3Array()
-	for k in 9:
-		stem.append(Vector3(sin(k * 0.18) * 0.35, R * 0.9 + k * 0.13, 0))
-	Kit.candy(_skin, Kit.tube(stem, 0.06, 8), Color(0.3, 0.55, 0.12))
+	Konfekt.model(_skin, "haut_kirsche")
 	for row in 3:
 		for i in row + 1:
 			var pin := Node3D.new()
 			pin.position = Vector3((i - row * 0.5) * 1.5, 0, -LANE - row * 1.35)
 			add_child(pin)
-			Kit.candy(pin, Kit.cane(1.9, 0.3, 0.0, Color(0.93, 0.66, 0.32), Color(0.75, 0.43, 0.16)), Color.WHITE, Vector3.ZERO, {"rough": 0.7})
-			Kit.candy(pin, Kit.swirl(0.36, 0.4), Color(1, 0.96, 0.9), Vector3(0, 1.85, 0), {"rough": 0.5})
+			Konfekt.model(pin, "haut_kegel", Vector3.ZERO, {"turn": row * 1.3 + i * 2.1})
 			_pins.append(pin)
 			_down.append(false)
 
