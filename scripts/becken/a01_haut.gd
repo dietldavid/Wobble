@@ -266,11 +266,7 @@ func _hump_cycle(delta: float) -> void:
 				_biscuits[i].poke(at, 0.6)
 		var d := p.global_position - at
 		if Vector2(d.x, d.z).length() < 5.6 and d.y > amp - 1.6 and p.grounded:
-			p.bounce(14.0)
-			p.velocity.z = -15.0
-			p.velocity.x *= 0.4
-			p._air_speed = 15.0
-			p.visual.jumped(true)
+			Wurf.fling(p, Vector3(0, 13.5, -11.0))
 			Kit.ring(self, p.global_position, Color(1, 0.95, 0.7), 3.0)
 			Sfx.play("super", 1.0, -5.0)
 			Juice.rumble(0.4, 0.5, 0.25)
@@ -417,7 +413,7 @@ func _spoon() -> void:
 	ramp.look_at_from_position((from + to) / 2, to)
 	var grip := Kit.candy(ramp, Kit.tube(PackedVector3Array([Vector3(0, 0, way.length() / 2), Vector3.ZERO, Vector3(0, 0, -way.length() / 2 - 1.0)]), 0.9, 16), Color(0.85, 0.88, 0.94), Vector3.ZERO, steel)
 	grip.scale.y = 0.3
-	Kit.candy(self, Kit.pillow(1.9, 0.6, 0.25), Color(1, 0.75, 0.2), to + Vector3(0, -0.45, -0.8), steel)
+	Kit.candy(self, Kit.pillow(1.9, 0.6, 0.25), Color(1, 0.75, 0.2), to + Vector3(0, -1.25, -0.8), steel)
 	var top := StaticBody3D.new()
 	top.collision_layer = Walkable.LAYER_SOLID
 	var c3 := CollisionShape3D.new()
@@ -426,10 +422,10 @@ func _spoon() -> void:
 	plate.height = 0.6
 	c3.shape = plate
 	top.add_child(c3)
-	top.position = to + Vector3(0, -0.15, -0.8)
+	top.position = to + Vector3(0, -0.95, -0.8)
 	add_child(top)
 	coins(from + Vector3(0, 1.4, -1), to + Vector3(0, 1.2, 1.5), 7)
-	konditor(0, to + Vector3(0, 0.4, -0.8))
+	konditor(0, to + Vector3(0, -0.4, -0.8))
 
 
 # --- Spielereien ---
