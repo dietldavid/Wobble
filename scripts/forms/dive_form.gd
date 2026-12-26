@@ -93,6 +93,8 @@ func drive(delta: float) -> bool:
 	_tip(delta)
 	if swimming and not _cork and is_instance_valid(_in) and _in.solid: # jemand anderes hat das Meer fest gemacht
 		cork(_in)
+	if not swimming and not _cork and _out <= 0.0:
+		_free()
 	if _cork:
 		_rise(delta)
 		return true
@@ -106,12 +108,28 @@ func drive(delta: float) -> bool:
 		if swimming:
 			_leave_water()
 		_trail.emitting = false
+		_stay_on_plane(delta)
 		return false
 	if not swimming:
 		_splash(pool)
 	_in = pool as Sea
 	_swim(pool, delta)
 	return true
+
+
+## In der Seitenansicht bleibt Klecks auch zu Fuß auf der Ebene.
+func _stay_on_plane(delta: float) -> void:
+	var zone := ViewZone.at(p.global_position)
+	if zone and zone.kind == ViewZone.Kind.SIDE:
+		p.velocity = zone.flatten(p.velocity)
+		p.global_position = p.global_position.lerp(zone.hold(p.global_position), 1.0 - exp(-7.0 * delta))
+
+
+## Wer in festem Meer steckt (durch eine Tür hineingelaufen, hineingeschoben), wird hinausgedrückt.
+func _free() -> void:
+	var around := Sea.near(p.global_position)
+	if around and around.solid and around.skin.edge_distance(p.global_position) > 0.3 and around.skin.height(p.global_position) - p.global_position.y > 1.7:
+		cork(around)
 
 
 func _splash(pool: Water) -> void:
@@ -418,7 +436,9 @@ func _process(_delta: float) -> void:
 ## Klecks legt sich in Schwimmrichtung.
 func _lean(v: Vector3, delta: float) -> void:
 	if v.length() > 1.0:
-		_nose = _nose.slerp(v.normalized(), 1.0 - exp(-8.0 * delta)).normalized() if _nose.dot(v.normalized()) > -0.95 else v.normalized()
+		var to := v.normalized()
+		var same := _nose.dot(to) # fast gleich oder fast entgegengesetzt: slerp fände keine saubere Drehachse
+		_nose = _nose.slerp(to, 1.0 - exp(-8.0 * delta)).normalized() if same > -0.95 and same < 0.9999 else to
 	var flat := Vector3(_nose.x, 0, _nose.z)
 	if flat.length() < 0.05:
 		return

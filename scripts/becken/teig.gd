@@ -123,3 +123,48 @@ class Masse:
 		if verts.size():
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, FLAGS)
 		return m
+
+
+## Quader mit runden Kanten, Mitte im Ursprung. round = Rundung in Metern.
+static func brick(size: Vector3, round := 0.18) -> ArrayMesh:
+	var r := minf(round, minf(size.x, minf(size.y, size.z)) * 0.48)
+	return Kit.cached("brick%s%.3f" % [size.snappedf(0.001), r], func() -> Mesh: return _brick(size, r)) as ArrayMesh
+
+
+static func _brick(size: Vector3, r: float) -> ArrayMesh:
+	var inner := size / 2.0 - Vector3.ONE * r
+	var steps := [-1.0, -0.78, -0.4, 0.4, 0.78, 1.0] # auf jeder Seite drei Stützpunkte für die Rundung
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var index := PackedInt32Array()
+	for side in 6:
+		var n := Vector3.ZERO
+		n[side / 2] = 1.0 if side % 2 == 0 else -1.0
+		var u := Vector3.ZERO
+		u[(side / 2 + 1) % 3] = 1.0
+		var v := n.cross(u)
+		var from := verts.size()
+		for j in 6:
+			for i in 6:
+				var a: float = steps[i]
+				var b: float = steps[j]
+				var bend := (n + u * _corner(a) + v * _corner(b)).normalized() # Richtung der Rundung
+				var core := n * absf(inner.dot(n.abs())) + u * signf(a) * inner.dot(u.abs()) + v * signf(b) * inner.dot(v.abs())
+				verts.append(core + bend * r)
+				normals.append(bend)
+		for j in 5:
+			for i in 5:
+				var q := from + j * 6 + i
+				index.append_array([q, q + 6, q + 1, q + 1, q + 6, q + 7])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = index
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+static func _corner(k: float) -> float:
+	return signf(k) * (1.0 if absf(k) > 0.9 else 0.45 if absf(k) > 0.6 else 0.0)
