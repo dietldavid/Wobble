@@ -170,3 +170,34 @@ func play_scene(seconds: float, shot: Callable, opt := {}) -> bool:
 ## Tastenbild neben Klecks, solange es jeden Schritt aufgerufen wird. how: "tap", "hold" oder "release".
 func show_key(action: String, how := "tap") -> void:
 	hud.key_bubble(action, how)
+
+
+## Hinter der geschlossenen Blende einmal jeden Abschnitt zeichnen, fest und flüssig, damit
+## später nichts ruckelt.
+func prewarm_views() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var scout := Camera3D.new()
+	scout.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(scout)
+	scout.make_current()
+	var start := is_solid()
+	for nr: int in sections:
+		var s: Abschnitt = sections[nr]
+		var was := s.active
+		s.active = true
+		for k: float in [0.1, 0.6]:
+			if s.path.point_count < 2:
+				break
+			var at := s.path.sample_baked(s.path.get_baked_length() * k)
+			var to := s.path.sample_baked(s.path.get_baked_length() * minf(k + 0.2, 1.0))
+			settle(k < 0.5)
+			scout.global_position = at + Vector3.UP * 4.0
+			if (to - at).length() > 1.0:
+				scout.look_at(to)
+			for i in 2:
+				await get_tree().process_frame
+		s.active = was
+	settle(start)
+	camera.make_current()
+	scout.queue_free()

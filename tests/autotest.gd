@@ -22,6 +22,8 @@ class ErrorCounter extends Logger:
 
 	func _log_error(_function: String, file: String, line: int, code: String, rationale: String,
 			_editor_notify: bool, _error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if "maximum number of jobs" in code + rationale: # Jolt meldet das nur, wenn der Rechner überlastet ist
+			return
 		lines.append("%s:%d %s %s" % [file, line, code, rationale])
 
 

@@ -27,10 +27,10 @@ lock() { # name, sekunden: wartet, bis das Schloss frei ist; ein altes Schloss (
 
 quiet() { grep -v "^Godot\|^$\|\[ok\]\|^Vulkan\|GDScript backtrace" | cut -c1-600 | head -$lines; }
 
-slot() { # wartet auf einen von 6 Plätzen, damit alle Helfer zusammen den Rechner nicht überlasten
+slot() { # wartet auf einen von 5 Plätzen, damit alle Helfer zusammen den Rechner nicht überlasten
 	local i
 	while true; do
-		for i in 1 2 3 4 5 6; do
+		for i in 1 2 3 4 5; do
 			local d="$log/platz$i.lock"
 			[ -d "$d" ] && [ -n "$(find "$d" -maxdepth 0 -mmin +3 2>/dev/null)" ] && rmdir "$d" 2>/dev/null
 			if mkdir "$d" 2>/dev/null; then echo "$d"; return; fi
@@ -42,7 +42,7 @@ slot() { # wartet auf einen von 6 Plätzen, damit alle Helfer zusammen den Rechn
 one() { # gruppe, godot-angaben ...
 	local g="$1"; shift
 	local place; place="$(slot)"
-	timeout 95 "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" >"$log/$g.txt" 2>&1
+	$polite timeout 95 "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" >"$log/$g.txt" 2>&1
 	local r=$?
 	rmdir "$place" 2>/dev/null
 	quiet <"$log/$g.txt" | sed "s/^/[$g] /"
@@ -62,13 +62,14 @@ many() { # höchstzahl, godot-angaben, --, gruppen
 	wait
 }
 
+polite="nice -n 8" # das Spiel des Benutzers geht vor
 cmd="$1"; shift
 case "$cmd" in
 	import) lock import 90 && timeout 90 "$G" --headless --path . --import 2>&1 | grep -E "ERROR|error" | head -20 ;;
 	lint) timeout 90 "$G" --headless --path . --script tests/lint.gd -- "$@" 2>&1 | grep -E "SCRIPT ERROR|FAIL|LINT:|GDScript::reload|   at: |ERROR" | head -40 ;;
 	bot) many 4 --headless --fixed-fps 120 -- "$@" ;;
 	bild) many 2 --disable-vsync --fixed-fps 60 --resolution 1600x900 --position 4000,4000 --audio-driver Dummy -- "$@" ;;
-	tempo) lock tempo 240 && one "$1" --disable-vsync --resolution 1920x1080 --position 0,0 --audio-driver Dummy; grep -E "FPS|ms" "$log/$1.txt" ;;
+	tempo) polite=""; lock tempo 240 && one "$1" --disable-vsync --resolution 1920x1080 --position 0,0 --audio-driver Dummy; grep -E "FPS|ms" "$log/$1.txt" ;;
 	bogen) out="$1"; shift; powershell -ExecutionPolicy Bypass -File tools/contact.ps1 "$out.png" "$@"; echo "shots/$out.png" ;;
 	skript) f="$1"; shift; timeout 300 "$G" --headless --path . --script "$f" -- "$@" 2>&1 | grep -v "^Godot\|^$" ;;
 	*) sed -n '2,11p' "$0" ;;

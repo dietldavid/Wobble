@@ -106,6 +106,22 @@ func spill(pos: Vector3, n: int, on: Walkable = null) -> void:
 		add_child(c)
 
 
+## Unsichtbarer fester Kasten (Wände, Kamera). Für sichtbares Gelände Konfekt.land benutzen.
+func wall(pos: Vector3, size: Vector3, turn := 0.0, layers := Walkable.LAYER_SOLID | Walkable.LAYER_CAMERA) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = layers
+	body.collision_mask = 0
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	col.shape = box
+	body.add_child(col)
+	body.position = pos
+	body.rotation.y = turn
+	add_child(body)
+	return body
+
+
 ## Rückkehrpunkt. at = Windlicht, stand = hier kommt Klecks zurück, state = Karte.SOLID, LIQUID oder ANY.
 func rast(at: Vector3, stand: Vector3, yaw := 0.0, state := Karte.ANY) -> Rast:
 	var r := Rast.new(at, stand, yaw, state)
