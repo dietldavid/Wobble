@@ -353,7 +353,8 @@ func _flip(sea: Sea) -> void:
 		return
 	var stood := p.surface == sea.skin
 	sea.tip(p.global_position)
-	Sfx.play("set" if sea.solid else "melt", 1.0, -2.0)
+	Sfx.play("set" if sea.solid else "melt", 1.0, -6.0)
+	Sfx.play("kipp_fest" if sea.solid else "kipp_fluessig", 1.0, -4.0)
 	Juice.freeze(0.07)
 	Juice.add_shake(0.42)
 	Juice.rumble(0.8, 1.0, 0.3)

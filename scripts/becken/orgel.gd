@@ -71,5 +71,5 @@ func _physics_process(delta: float) -> void:
 		var wait := 0.07 * i if chord == 1 else 0.0 # die Treppe klingt als Lauf nach oben
 		get_tree().create_timer(wait, false).timeout.connect(func() -> void:
 			if is_instance_valid(self) and not sea.solid:
-				Sfx.at("glass", pipes[i].global_position, pow(2.0, note / 12.0) * 0.5, -9.0)
+				Sfx.from("pfeife", pipes[i].global_position, pow(2.0, note / 12.0) * 0.5, -5.0)
 				Kit.ring(self, pipes[i].global_position + Vector3.UP * pipes[i].tall, Color(1, 0.95, 0.6) if chord == 1 else Color(0.8, 1, 1), 2.4))

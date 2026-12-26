@@ -157,7 +157,7 @@ class Goldkrabbe extends Schwimmer:
 			_give()
 
 	func _give() -> void:
-		Sfx.at("coin", global_position, 0.8, 0.0)
+		Sfx.at("krabbe_fang", global_position, 1.0, -3.0)
 		Sfx.play("cheer", 1.1, -8.0)
 		Juice.freeze(0.06)
 		Kit.burst(get_parent(), global_position + Vector3.UP * 0.6, Color(1, 0.85, 0.3), 60, 11.0, 0.16)
@@ -173,6 +173,7 @@ class Goldkrabbe extends Schwimmer:
 		queue_free()
 
 	func _flee(from: Vector3) -> void:
+		Sfx.from("krabbe_lauf", global_position, 1.0, -7.0)
 		var away := (global_position - from) * Vector3(1, 0, 1)
 		away = away.normalized() if away.length() > 0.1 else Vector3.RIGHT
 		var best := -INF

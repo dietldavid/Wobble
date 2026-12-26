@@ -1,0 +1,5 @@
+{
+"bpm": 132, "beats": 4, "bars": 1, "length": 3.31818594, "loop": false,
+"tracks": ["alles"],
+"chords": [[0, "Dadd9", [2, 6, 9, 4]], [0.9091, "D", [2, 6, 9]]]
+}

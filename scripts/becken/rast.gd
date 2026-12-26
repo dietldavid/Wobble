@@ -8,6 +8,7 @@ var yaw := 0.0
 var state := Karte.ANY
 var stand := Vector3.ZERO ## hier kommt Klecks zurück (Füße, Welt)
 var wide := 0.0 ## > 0: gilt für jeden, der auf dieser Breite vorbeikommt, egal in welcher Höhe
+var near := 5.0 ## so nah zählt als erreicht
 
 
 func _init(at: Vector3, back_at: Vector3, turn: float, sea_state: int) -> void:
@@ -30,7 +31,7 @@ func _physics_process(_delta: float) -> void:
 	if p == null or p.dead:
 		return
 	var d := p.global_position - global_position
-	if d.length() < 5.0 or absf(d.x) < wide and absf(d.z) < 4.0 and absf(d.y) < 30.0:
+	if d.length() < near or absf(d.x) < wide and absf(d.z) < 4.0 and absf(d.y) < 30.0:
 		light(true)
 		p.checkpoint = stand
 		p.heal()

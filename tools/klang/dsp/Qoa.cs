@@ -58,6 +58,8 @@ public static class Qoa
 			var tail = Math.Min(n, FRAME * 4);
 			var pre = pcm.Select(c => c.AsSpan(n - tail).ToArray()).ToArray();
 			Run(pre, rate, start);
+			// Godot liest die Stelle loop_end noch mit, bevor es vorne weitergeht: dort muss der erste Wert noch einmal stehen
+			pcm = pcm.Select(c => c.Append(c[0]).ToArray()).ToArray();
 		}
 		return Run(pcm, rate, start);
 	}

@@ -9,6 +9,7 @@
 #   skript datei [args]    Godot-Skript ohne Fenster ausführen (tools/...)
 #   backen bereich [name]  Modelle aus tools/baecker/modelle/<bereich>.cs nach models/becken/ backen (siehe tools/baecker/LIESMICH.md)
 #   schau name ...         gebackene Modelle im Spiellicht nach shots/schau.png; bild=x wasser land=name kamera=x,y,z blick=x,y,z
+#   klang <stück…>            Musik nach audio/becken/ rechnen; klang toene [name…]  Töne nach audio/klang/; klang liste  zeigt die Namen (siehe tools/klang/LIESMICH.md)
 # Volle Ausgabe eines Laufs: build/werk/<gruppe>.txt
 root="$(cd "$(dirname "$0")/.." && pwd)"
 G="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/GodotEngine*/*_console.exe 2>/dev/null | tail -1)"
@@ -97,6 +98,26 @@ bake() { # bereich, namen: Kern nur bei Änderung bauen (mit Schloss, je Stand e
 	return $bad
 }
 
+klang() { # [stück…] | toene [name…] | stimmen | liste: Werkstatt nur bei Änderung bauen, rechnen, einlesen
+	case "$1" in musik|toene|liste|messe|stimmen) ;; "") set -- liste ;; *) set -- musik "$@" ;; esac
+	export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+	local base; base="$(cygpath -m "$root")"
+	export KLANG_ABLAGE="$base/build/klang/$$"
+	local kern="$base/build/klang_kern/$(cat $(find tools/klang -name "*.cs" -not -path "*/obj/*" -not -path "*/bin/*" | sort) tools/klang/klang.csproj | md5sum | cut -c1-10)"
+	if [ ! -f "$kern/fertig" ]; then
+		rm -rf build/klang_kern/??????????
+		dotnet build tools/klang/klang.csproj -c Release -o "$kern" -p:BaseIntermediateOutputPath="$base/build/klang_kern/obj/" >"$log/klang.txt" 2>&1 && touch "$kern/fertig"
+		[ -f "$kern/fertig" ] || { grep -E "error" "$log/klang.txt" | sort -u | head -12; return 1; }
+	fi
+	timeout 170 dotnet "$kern/klang.dll" "$base" "$@"
+	local bad=$?
+	[ "$1" = musik ] || [ "$1" = toene ] || return $bad
+	mkdir -p build/leser
+	[ -f build/leser/project.godot ] || printf 'config_version=5\n\n[application]\n\nconfig/name="Leser"\n' >build/leser/project.godot
+	timeout 60 "$G" --headless --path build/leser --script "$base/tools/klang_einlesen.gd" -- "$base" "$KLANG_ABLAGE" 2>&1 | quiet
+	return $bad
+}
+
 cmd="$1"; shift
 case "$cmd" in
 	import) lock import 90 && timeout 90 "$G" --headless --path . --import 2>&1 | grep -E "ERROR|error" | head -20 ;;
@@ -107,6 +128,7 @@ case "$cmd" in
 	bogen) out="$1"; shift; powershell -ExecutionPolicy Bypass -File tools/contact.ps1 "$out.png" "$@"; echo "shots/$out.png" ;;
 	skript) f="$1"; shift; timeout 300 "$G" --headless --path . --script "$f" -- "$@" 2>&1 | grep -v "^Godot\|^$" ;;
 	backen) bake "$@" ;;
+	klang) klang "$@" ;;
 	schau) timeout 60 "$G" --path . --disable-vsync --resolution 1600x900 --position 4000,4000 --audio-driver Dummy --script tools/schau.gd -- "$@" 2>&1 | quiet ;;
-	*) sed -n '2,12p' "$0" ;;
+	*) sed -n '2,13p' "$0" ;;
 esac

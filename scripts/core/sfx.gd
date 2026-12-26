@@ -1,29 +1,50 @@
 extends Node
-## Autoload "Sfx": erzeugt alle Sounds beim Start synthetisch, ganz ohne Audiodateien.
+## Autoload "Sfx": erzeugt die Grundtöne beim Start synthetisch, ganz ohne Audiodateien.
+## Alles andere liegt fertig gerechnet in audio/klang/ (siehe tools/klang) und wird beim ersten Abspielen geladen;
+## die Aufrufe sind dieselben. Mehrere Fassungen eines Tons wechseln sich zufällig ab.
 
 const RATE := 22050
 const VOICES := 20
+const PLACES := 14 ## gleichzeitige Töne mit Richtung
+const BAKED := "res://audio/klang/"
+const TUNED := ["perle", "pfeife"] ## auf C5 gestimmt und nie zufällig verstimmt, siehe note()
 
 var _sounds := {}
 var _voices: Array[AudioStreamPlayer] = []
 var _loops := {}
 var _next := 0
 var _quitting := false
+var _baked := {} ## fertige Töne, null = fehlt
+var _places: Array[AudioStreamPlayer3D] = []
+var _next_place := 0
+var _beds: Array[AudioStreamPlayer] = [] ## der letzte klingt, die davor blenden aus
+var _bed := ""
+var _bed_db := -20.0
+var _wet := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = false
-	for bus: String in ["Musik", "Effekte"]:
+	for bus: String in ["Musik", "Effekte", "Welt"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new()) # nichts übersteuert, egal wie viel gleichzeitig klingt
+	_build_world_bus()
 	_build_sounds()
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Effekte"
 		add_child(p)
 		_voices.append(p)
+	for i in PLACES:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = "Welt"
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED # die Entfernung rechnet faded()
+		p.attenuation_filter_cutoff_hz = 20500.0
+		p.panning_strength = 0.8
+		add_child(p)
+		_places.append(p)
 	_loops["hover"] = _loop(_hum(140.0, 0.55))
 	_loops["surf"] = _loop(_hum(220.0, 0.25))
 	_loops["roll"] = _loop(_hum(70.0, 0.5))
@@ -33,27 +54,123 @@ func _ready() -> void:
 	_loops["surf_beach"] = _loop(_surge())
 
 
+## Eigene Rückmeldung von Klecks und Anzeigen: klingt auch unter Wasser klar.
 func play(sound: String, pitch := 1.0, volume_db := -8.0) -> void:
-	if _quitting:
+	_start(sound, pitch, volume_db, "Effekte")
+
+
+func _start(sound: String, pitch: float, volume_db: float, bus: StringName) -> void:
+	var stream := _find(sound)
+	if _quitting or stream == null:
 		return
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES
-	p.stream = _sounds[sound]
-	p.pitch_scale = pitch * randf_range(0.97, 1.03)
+	p.stream = stream
+	p.bus = bus
+	p.pitch_scale = _loose(sound, pitch)
 	p.volume_db = volume_db
 	p.play()
 
 
 ## Ton an einem Ort: leiser, je weiter weg Klecks ist.
 func at(sound: String, pos: Vector3, pitch := 1.0, volume_db := -8.0) -> void:
+	if _distance(pos) < 45.0:
+		_start(sound, pitch, faded(pos, volume_db), "Welt")
+
+
+## Wie at(), dazu hört man, aus welcher Richtung der Ton kommt.
+func from(sound: String, pos: Vector3, pitch := 1.0, volume_db := -8.0) -> void:
+	var stream := _find(sound)
+	if _quitting or stream == null or _distance(pos) >= 45.0:
+		return
+	var p := _places[_next_place]
+	_next_place = (_next_place + 1) % PLACES
+	p.stream = stream
+	p.global_position = pos
+	p.pitch_scale = _loose(sound, pitch)
+	p.volume_db = faded(pos, volume_db)
+	p.play()
+
+
+## Gestimmter Ton als Note, z. B. Sfx.note("perle", Music.tone(i)).
+func note(sound: String, midi: float, volume_db := -8.0) -> void:
+	play(sound, 2.0 ** ((midi - 72.0) / 12.0), volume_db)
+
+
+## Lautstärke eines Orts: 5 m weit voll, dann leiser. Auch für Dauertöne: Sfx.loop("fontaene", true, delta, 1.0, Sfx.faded(ort, -14.0))
+func faded(pos: Vector3, volume_db: float) -> float:
+	return volume_db - maxf(_distance(pos) - 5.0, 0.0) * 0.55
+
+
+func _distance(pos: Vector3) -> float:
 	var p := Player.current
-	var far := p.global_position.distance_to(pos) if p else 0.0
-	if far < 45.0:
-		play(sound, pitch, volume_db - maxf(far - 5.0, 0.0) * 0.55)
+	return p.global_position.distance_to(pos) if p else 0.0
+
+
+func _loose(sound: String, pitch: float) -> float:
+	return pitch if sound in TUNED else pitch * randf_range(0.97, 1.03)
+
+
+## Grundton oder fertiger Ton; fehlt beides, wird es einmal gemeldet.
+func _find(sound: String) -> AudioStream:
+	if _sounds.has(sound):
+		return _sounds[sound]
+	if not _baked.has(sound):
+		var path := BAKED + sound + ".res"
+		_baked[sound] = load(path) if ResourceLoader.exists(path) else null
+		if _baked[sound] == null:
+			print("KLANG FEHLT: ", sound)
+	return _baked[sound]
+
+
+## Klangbett des Orts, blendet in gut einer Sekunde um; bed("") blendet aus.
+func bed(sound: String, volume_db := -20.0) -> void:
+	_bed_db = volume_db
+	if sound == _bed or _quitting:
+		return
+	_bed = sound
+	var stream := _find(sound) if sound else null
+	if stream:
+		var p := _sustained(stream)
+		p.volume_db = -60.0
+		p.play()
+		_beds.append(p)
+
+
+func _process(delta: float) -> void:
+	if Music.is_under() != _wet:
+		_wet = not _wet
+		for i in 2:
+			AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Welt"), i, _wet)
+	for p: AudioStreamPlayer in _beds.duplicate():
+		var on: bool = not _bed.is_empty() and p == _beds.back() and p.stream == _baked.get(_bed)
+		p.volume_linear = move_toward(p.volume_linear, db_to_linear(_bed_db) if on else 0.0, delta * db_to_linear(_bed_db) * 0.8)
+		if not on and p.volume_linear <= 0.0:
+			_beds.erase(p)
+			p.queue_free()
+
+
+## Töne der Welt klingen unter Wasser dumpf und weit.
+func _build_world_bus() -> void:
+	var bus := AudioServer.get_bus_index("Welt")
+	AudioServer.set_bus_send(bus, "Effekte")
+	var low := AudioEffectLowPassFilter.new()
+	low.cutoff_hz = 1500.0
+	low.resonance = 0.4
+	var room := AudioEffectReverb.new()
+	room.room_size = 0.75
+	room.damping = 0.7
+	room.wet = 0.28
+	room.dry = 0.85
+	AudioServer.add_bus_effect(bus, low)
+	AudioServer.add_bus_effect(bus, room)
+	for i in 2:
+		AudioServer.set_bus_effect_enabled(bus, i, false)
 
 
 ## Szenenwechsel: Dauertöne beenden.
 func quiet() -> void:
+	bed("")
 	for p: AudioStreamPlayer in _loops.values():
 		p.stop()
 
@@ -62,6 +179,10 @@ func quiet() -> void:
 func loop(sound: String, on: bool, delta: float, pitch := 1.0, volume_db := -20.0) -> void:
 	if _quitting:
 		return
+	if not _loops.has(sound):
+		if not on or _find(sound) == null:
+			return
+		_loops[sound] = _sustained(_find(sound))
 	var p: AudioStreamPlayer = _loops[sound]
 	if on and not p.playing:
 		p.volume_db = -50.0
@@ -71,6 +192,14 @@ func loop(sound: String, on: bool, delta: float, pitch := 1.0, volume_db := -20.
 		p.volume_db = move_toward(p.volume_db, volume_db if on else -60.0, 260.0 * delta)
 		if not on and p.volume_db <= -55.0:
 			p.stop()
+
+
+func _sustained(stream: AudioStream) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.bus = "Welt"
+	add_child(p)
+	return p
 
 
 func _loop(stream: AudioStreamWAV) -> AudioStreamPlayer:
@@ -137,6 +266,10 @@ func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 
 func stop_all() -> void:
 	for p in _voices:
+		p.stop()
+	for p in _places:
+		p.stop()
+	for p in _beds:
 		p.stop()
 	for p: AudioStreamPlayer in _loops.values():
 		p.stop()

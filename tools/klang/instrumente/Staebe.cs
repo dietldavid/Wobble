@@ -92,7 +92,7 @@ public sealed class Stab : Struck
 			var f = f0 * ratio * (ratio == 1 ? 1 : 1 + r.Bi() * 0.0015);
 			if (f > SR * 0.46) continue;
 			var x = f * tc;
-			var hammer = Math.Abs(1 - 4 * x * x) < 1e-3 ? Math.PI / 4 : Math.Abs(Math.Cos(Math.PI * x) / (1 - 4 * x * x));
+			var hammer = 1 / (1 + 3 * x * x); // glatt statt Nullstellen: jeder Ton spricht an
 			var a = amp * Math.Max(hammer, 0.004) * (ratio == 1 ? 1 : 1 + r.Bi() * 0.18) * norm;
 			var split = Split * (0.7 + 0.6 * r.Unit()) * Math.Sqrt(ratio);
 			if (Split > 0)

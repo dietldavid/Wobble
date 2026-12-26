@@ -20,6 +20,7 @@ var sea_low: Meer
 var rasts: Array[Rast] = []
 var last: Rast ## zuletzt erreichter Rückkehrpunkt
 var in_scene := false
+var last_ride_end := -9.0 ## Waves.time, als die letzte Fahrt endete
 var warming := false ## wird gerade vorab gezeichnet: Kippen zählt nicht
 var _scene_time := 0.0
 

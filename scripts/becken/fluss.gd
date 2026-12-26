@@ -95,6 +95,7 @@ var view := 1.0 ## 1 = Kamera hinter Klecks, -1 = Kamera fährt voraus und schau
 var exit_push := Vector3.ZERO
 var land_y := -INF ## gesetzt: Nach dem Ende fliegt Klecks in einem Bogen bis auf diese Höhe, erst dann ist die Fahrt vorbei
 var wide := 70.0
+var hits := 0
 var on := false
 
 var s := 0.0
@@ -240,7 +241,8 @@ func _steer(p: Player, delta: float) -> void:
 func flip(p: Player) -> void:
 	_wait = FLIP_WAIT
 	Meer.tip_world(not solid(), p.global_position)
-	Sfx.play("set" if solid() else "melt", 1.12, -3.0)
+	Sfx.play("set" if solid() else "melt", 1.12, -7.0)
+	Sfx.play("kipp_fest" if solid() else "kipp_fluessig", 1.06, -6.0)
 	Juice.add_shake(0.3)
 	Juice.rumble(0.6, 0.7, 0.2)
 	if solid():
@@ -352,8 +354,19 @@ func _bump(p: Player) -> void:
 			continue
 		_hurt = 0.9
 		speed *= 0.45
-		p.hurt(track.at(s + 2.0, x, h))
+		crash(p)
 		crashed.emit(o)
+
+
+## Treffer: Tempo weg und ein Herz; auf Gemütlich kostet erst jeder zweite eins.
+func crash(p: Player) -> void:
+	hits += 1
+	if Balance.level == 0 and hits % 2 == 1:
+		Sfx.play("bonk", 0.9, -3.0)
+		Juice.add_shake(0.3)
+		p.visual.hurt()
+	else:
+		p.hurt(track.at(s + 2.0, x, h))
 
 
 func reset_hurdles() -> void:
@@ -383,14 +396,14 @@ func _frame(delta: float) -> Transform3D:
 		return _look
 	var k := Engine.get_physics_interpolation_fraction()
 	var now := _was.lerp(Vector3(s, x, h), k)
-	var deep := smoothstep(-0.4, -1.6, now.z)
+	var deep := smoothstep(-0.4, -1.6, now.z) * clampf(view, 0.0, 1.0) # beim Blick zurück bleibt sie über Wasser: Man sieht, was über Klecks hinwegrollt
 	var fast := smoothstep(12.0, 26.0, speed)
 	_cam.x = lerpf(_cam.x, lerpf(7.6, 6.4, deep) + fast * 1.2, 1.0 - exp(-4.0 * delta))
 	_cam.y = lerpf(_cam.y, lerpf(3.3 + maxf(now.z, 0.0) * 0.55, -1.0, deep), 1.0 - exp(-7.0 * delta))
 	_cam.z = lerpf(_cam.z, now.y * 0.8, 1.0 - exp(-7.0 * delta))
 	_cam.w = lerpf(_cam.w, view, 1.0 - exp(-2.6 * delta))
 	var side := signf(_cam.w) if absf(_cam.w) > 0.15 else 0.15 * (1.0 if _cam.w >= 0.0 else -1.0)
-	var back := clampf(now.x - _cam.x * _cam.w * (1.0 if view > 0.0 else 1.25), 0.0, track.length)
+	var back := clampf(now.x - _cam.x * _cam.w * (1.0 if view > 0.0 else 0.8), 0.0, track.length)
 	var from := track.at(back, _cam.z + (1.0 - absf(_cam.w)) * 5.0, _cam.y)
 	var to := track.at(clampf(now.x + 9.0 * side, 0.0, track.length), now.y * 0.6, lerpf(1.0 + now.z * 0.4, -1.7, deep))
 	var up := track.frame(now.x).y.lerp(Vector3.UP, 0.45)
