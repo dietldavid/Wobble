@@ -1,6 +1,6 @@
 extends SceneTree
 ## Lädt jedes Skript neu und behandelt dabei alle GDScript-Warnungen als Fehler.
-##   godot --headless --path . --script tests/lint.gd
+##   godot --headless --path . --script tests/lint.gd [-- datei ...]
 
 const SKIP := ["untyped_declaration", "inferred_declaration", "unsafe_property_access", "unsafe_method_access",
 	"unsafe_cast", "unsafe_call_argument", "return_value_discarded", "missing_await", "integer_division"]
@@ -13,7 +13,10 @@ func _initialize() -> void:
 			ProjectSettings.set_setting(n, 2)
 	var bad := 0
 	var count := 0
-	for path in _scripts("res://"):
+	var only := OS.get_cmdline_user_args()
+	for path: String in _scripts("res://") if only.is_empty() else Array(only):
+		if not path.begins_with("res://"):
+			path = "res://" + path.replace("\\", "/")
 		count += 1
 		var s := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as GDScript
 		if s == null or not s.can_instantiate():

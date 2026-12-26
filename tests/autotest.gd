@@ -48,6 +48,10 @@ func _run() -> void:
 	Balance.level = 0
 	var key := _group.get_slice("-", 0)
 	var groups_done := false
+	if key.length() == 3 and key.begins_with("b") and key.substr(1).is_valid_int():
+		await _run_becken(key.substr(1).to_int())
+		_finish()
+		return
 	await _open(key if key.begins_with("raum_") or key == "spielplatz" else SCENES.get(_group, SCENES.get(key, "test")))
 	await _wait(1.0)
 	if key.begins_with("raum_") or key == "spielplatz":
@@ -78,6 +82,10 @@ func _run() -> void:
 		await (groups[key] as Callable).call()
 	else:
 		_check("Gruppe bekannt", false, _group)
+	_finish()
+
+
+func _finish() -> void:
 	for f in DirAccess.get_files_at("user://"): # auch der eigene Spielstand des Spielplatzes
 		if f.begins_with("test_%d" % OS.get_process_id()):
 			DirAccess.remove_absolute("user://" + f)
@@ -86,6 +94,25 @@ func _run() -> void:
 	print("GRUPPE %s: %s" % [_group, "OK" if _failed == 0 else "%d FEHLER" % _failed])
 	_go(Vector3.ZERO)
 	await Sfx.quit_game(1 if _failed else 0)
+
+
+## Puddingbecken: b03-weg-1 ruft weg() in tests/becken/t03.gd auf, siehe tests/becken/probe.gd.
+func _run_becken(nr: int) -> void:
+	var probe := (load("res://tests/becken/t%02d.gd" % nr) as GDScript).new() as BeckenProbe
+	Becken.first = maxi(nr, 1)
+	Becken.only = probe.loads(nr)
+	Balance.level = 1
+	Game.data.options.difficulty = 1
+	await _open("raum_puddingbecken")
+	await _wait(0.5)
+	probe.t = self
+	probe.level = _level
+	probe.b = _level as Becken
+	probe.p = _p
+	add_child(probe)
+	if _group.ends_with("-bild"):
+		probe.film()
+	await probe.call(_group.get_slice("-", 1))
 
 
 # --- Gruppen ---

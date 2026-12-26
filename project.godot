@@ -34,3 +34,38 @@ anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 environment/subsurface_scattering/subsurface_scattering_quality=2
+
+[shader_globals]
+
+wasser_hoehe={
+"type": "float",
+"value": -9999.0
+}
+wasser_klar={
+"type": "float",
+"value": 0.0
+}
+wasser_zeit={
+"type": "float",
+"value": 0.0
+}
+sonne_richtung={
+"type": "vec3",
+"value": Vector3(0.3, 0.8, 0.5)
+}
+puls_ort={
+"type": "vec4",
+"value": Vector4(0, -9999, 0, 0)
+}
+puls_kraft={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+klecks_ort={
+"type": "vec3",
+"value": Vector3(0, -9999, 0)
+}
+abglanz={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}

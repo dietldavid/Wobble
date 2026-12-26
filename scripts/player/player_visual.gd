@@ -106,8 +106,9 @@ func _physics_process(delta: float) -> void:
 		_lean.y = lerpf(_lean.y, clampf(-turn, -1, 1) * 0.35 * pace, 1.0 - exp(-10.0 * delta))
 	else:
 		_lean.y = lerpf(_lean.y, 0.0, 1.0 - exp(-10.0 * delta))
-	if _p.form and _p.form.facing < INF:
-		_yaw = _p.form.facing
+	var turned := _p.ride.facing() if _p.ride else (_p.form.facing if _p.form else INF)
+	if turned < INF:
+		_yaw = turned
 	_turn.rotation.y = lerp_angle(_turn.rotation.y, _yaw + (0.95 if _p.surfing or _p.sliding else 0.0), 1.0 - exp(-16.0 * delta))
 
 	_phase += speed * delta * 2.3
@@ -178,8 +179,8 @@ func _physics_process(delta: float) -> void:
 			head.z = sin(now * 5.5) * 0.12
 			mood = Mood.HAPPY
 
-	if _p.form:
-		var own := _p.form.pose()
+	if _p.form or _p.ride:
+		var own := _p.ride.pose() if _p.ride else _p.form.pose()
 		arm_l = own.get("arm_l", arm_l)
 		arm_r = own.get("arm_r", arm_r)
 		lean_x = own.get("lean", lean_x)

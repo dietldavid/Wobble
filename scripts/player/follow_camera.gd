@@ -21,6 +21,7 @@ var _party := false
 var pitch_range := Vector2(-1.25, 0.15) ## Verwandlungen dürfen mehr
 var _roll := 0.0
 var slow := 1.0 ## Zielhilfe bremst den Blick
+var guide := Callable() ## liefert den Gierwinkel des Wegs oder INF; gilt nur, solange niemand die Kamera anfasst
 var _over := 0.0 ## so viel höher, um über Hügel zu sehen
 
 
@@ -49,6 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 var stage := Callable() ## Regie: liefert für Ritte und Szenen ein Transform3D, solange sie gilt
+var stage_fov := 60.0
 var _zone: ViewZone
 var _staged := false
 var _mix := 1.0
@@ -94,7 +96,7 @@ func _view(delta: float) -> void:
 	if _staged or _zone and not _party:
 		if _staged:
 			global_transform = stage.call(delta)
-			fov = 60.0
+			fov = stage_fov
 		else:
 			yaw = _zone.yaw(target.global_position)
 			global_transform = _zone.frame(target, delta)
@@ -115,6 +117,8 @@ func _view(delta: float) -> void:
 	elif target.sliding and _idle > 0.5: # auf der Rutsche immer nach vorne schauen
 		yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-3.5 * delta))
 		pitch = lerpf(pitch, -0.5, 1.0 - exp(-2.0 * delta))
+	elif _idle > 0.9 and flat.length() > 2.0 and guided(flat, 1.5, delta):
+		pitch = lerpf(pitch, Tuning.CAM_PITCH, 1.0 - exp(-0.8 * delta))
 	elif _idle > 1.2 and flat.length() > 3.0:
 		# Sanft hinter Klecks drehen; läuft er auf die Kamera zu, bleibt sie stehen.
 		var side := flat.normalized().dot(Basis(Vector3.UP, yaw).x)
@@ -250,6 +254,17 @@ func orbit(center: Vector3, want: float, delta: float, opt := {}) -> void:
 	_roll = lerpf(_roll, float(opt.get("roll", 0.0)) * Juice.shake_scale, 1.0 - exp(-5.0 * delta))
 	rotate_object_local(Vector3.BACK, _roll)
 	fov = lerpf(fov, float(opt.get("wide", Tuning.CAM_FOV)), 1.0 - exp(-8.0 * delta))
+
+
+## Dreht sanft auf den Weg ein. false = kein Weg, oder Klecks läuft bewusst zurück.
+func guided(flat: Vector3, strength: float, delta: float) -> bool:
+	if not guide.is_valid() or _idle < 0.9:
+		return false
+	var want: float = guide.call()
+	if want == INF or flat.normalized().dot(Basis(Vector3.UP, want) * Vector3.FORWARD) < -0.35:
+		return false
+	yaw = lerp_angle(yaw, want, 1.0 - exp(-strength * delta))
+	return true
 
 
 ## Dreht sich ohne Eingabe sanft hinter eine Bewegungsrichtung.

@@ -75,12 +75,11 @@ func _ready() -> void:
 		m.shader = shader
 		m.set_shader_parameter("base_y", global_position.y)
 		m.set_shader_parameter("swell_width", Tuning.SWELL_WIDTH)
-		Waves.register(m)
 		_mats.append(m)
 		var mi := Kit.part(self, plane, m)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _faces.is_empty() else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.extra_cull_margin = 5.0
-		mi.tree_exiting.connect(func() -> void: Waves.unregister(m))
+		Waves.bind(mi, m)
 		_faces.append(mi)
 	skin = Haut.new(self)
 	add_child(skin)
@@ -108,16 +107,20 @@ func _ready() -> void:
 	add_child(_fizz)
 
 
-## Das Meer, über, in oder auf dem sich ein Punkt befindet, oder null.
+## Das Meer, über, in oder auf dem sich ein Punkt befindet, oder null. Liegen zwei
+## ineinander (Zimmer in der großen Schüssel), gilt das kleinere.
 static func near(pos: Vector3) -> Sea:
+	var best: Sea = null
 	for w in all:
 		var s := w as Sea
-		if s == null:
-			continue
-		var d := pos - s.global_position
-		if absf(d.x) < s.size.x / 2 and absf(d.z) < s.size.z / 2 and d.y > -s.size.y - 2.0 and d.y < 20.0:
-			return s
-	return null
+		if s and s.covers(pos) and (best == null or s.size.x * s.size.z < best.size.x * best.size.z):
+			best = s
+	return best
+
+
+func covers(pos: Vector3) -> bool:
+	var d := pos - global_position
+	return absf(d.x) < size.x / 2 and absf(d.z) < size.z / 2 and d.y > -size.y - 2.0 and d.y < 20.0
 
 
 func depth(pos: Vector3) -> float:
@@ -155,7 +158,12 @@ func swell(pos: Vector3, amp: float) -> void:
 
 
 func tip(from: Vector3) -> void:
-	solid = not solid
+	turn(not solid, from)
+
+
+## Auf einen bestimmten Zustand kippen; die Farbgrenze läuft von from aus los.
+func turn(to_solid: bool, from: Vector3) -> void:
+	solid = to_solid
 	aim = 0.0
 	_front = Vector4(from.x, from.z, 0.0, 1.0 if solid else 0.0)
 	_core.set_deferred("disabled", not solid)

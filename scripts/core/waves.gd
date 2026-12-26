@@ -92,7 +92,16 @@ func upload(back := 0.0) -> void:
 
 
 func register(material: ShaderMaterial) -> void:
-	_materials.append(material)
+	if not material in _materials:
+		_materials.append(material)
+
+
+## Meldet ein Material an, solange node im Baum ist, auch wenn er herausgenommen und wieder eingesetzt wird.
+func bind(node: Node, material: ShaderMaterial) -> void:
+	if node.is_inside_tree():
+		register(material)
+	node.tree_entered.connect(register.bind(material))
+	node.tree_exiting.connect(unregister.bind(material))
 
 
 func unregister(material: ShaderMaterial) -> void:

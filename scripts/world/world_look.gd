@@ -143,7 +143,12 @@ func _ready() -> void:
 	sun.directional_shadow_split_1 = 0.12
 	sun.directional_shadow_fade_start = 0.6
 	add_child(sun)
+	add_far_sea()
+	apply_quality()
 
+
+## Das Meer hinter allem.
+func add_far_sea() -> void:
 	var sea := PlaneMesh.new()
 	sea.size = Vector2(1400, 1400)
 	var m := ShaderMaterial.new()
@@ -153,11 +158,9 @@ func _ready() -> void:
 	m.set_shader_parameter("light", palette.sea[1])
 	m.set_shader_parameter("cream", palette.sea[2])
 	m.set_shader_parameter("horizon", palette.horizon)
-	Waves.register(m)
 	var mi := Kit.part(self, sea, m, Vector3(0, Tuning.SEA_Y, 0))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.tree_exiting.connect(func() -> void: Waves.unregister(m))
-	apply_quality()
+	Waves.bind(mi, m)
 
 
 ## Blendet die Stimmung in Richtung einer zweiten Palette, k = 0..1.

@@ -440,7 +440,7 @@ func camera(cam: FollowCamera, delta: float) -> bool:
 		cam.orbit(at.lerp(Vector3(at.x, _sea.level(at) + 1.5, at.z), k), lerpf(8.0, 14.0, k), delta, {"wide": 64.0, "quick": 9.0})
 		cam.pitch = mine
 		return true
-	if p.velocity.length() > 3.0:
+	if p.velocity.length() > 3.0 and not cam.guided(Vector3(p.velocity.x, 0, p.velocity.z), 1.1, delta):
 		cam.follow_behind(p.velocity, 0.9, delta)
 	cam.orbit(at + p.velocity * 0.1, 8.0, delta, {"wide": 64.0 + (14.0 if _ride > 0.0 or _dash > 0.0 else 0.0), "quick": 8.0})
 	var pool := Water.here(p.global_position)

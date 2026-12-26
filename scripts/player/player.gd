@@ -41,6 +41,7 @@ var sliding := false
 var gust := Vector3.ZERO ## Wind, der Klecks schiebt (m/s); klingt von selbst ab
 var max_hearts := Tuning.HEARTS
 var form: Form ## Verwandlung, null = Klecks pur
+var ride: Fahrt ## führt Klecks gerade (Strömung, Walrücken), sonst null
 var rush: Rush
 var snack := Snack.new(self)
 var shape: CollisionShape3D
@@ -104,6 +105,8 @@ func _physics_process(delta: float) -> void:
 	snack.tick(delta)
 	if _pressed("rush"):
 		rush.start()
+	if ride and ride.drive(self, delta):
+		return
 	if form and form.drive(delta):
 		return
 
@@ -370,6 +373,8 @@ func _resolve_ground(before: float, fall_speed: float) -> void:
 				best = w
 				best_h = h
 	var solid := is_on_floor()
+	if solid and best is Sea.Haut and global_position.y > best_h + 0.06: # Riff oder Keks ragt aus der Puddinghaut
+		best = null
 	surface = best
 	grounded = best != null or solid
 	if not grounded:

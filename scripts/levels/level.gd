@@ -28,7 +28,7 @@ var _tone := 0
 
 
 func _ready() -> void:
-	look = WorldLook.new(look_name)
+	look = make_look()
 	add_child(look)
 	build()
 	player = Player.new()
@@ -57,10 +57,16 @@ func _ready() -> void:
 	add_child(PauseMenu.new(player, id != "" or room, home))
 	look.apply_quality()
 	player.wave_jumped.connect(func(_h: float) -> void: Music.excite(2.5))
-	Music.play(song)
+	if song:
+		Music.play(song)
 	started()
 	if title:
 		hud.show_title(title, subtitle)
+
+
+## Himmel, Licht und Nebel dieses Levels.
+func make_look() -> WorldLook:
+	return WorldLook.new(look_name)
 
 
 ## Von Unterklassen gefüllt.

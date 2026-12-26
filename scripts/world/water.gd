@@ -31,7 +31,6 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/lemonade.gdshader")
 	m.set_shader_parameter("tone", tone)
-	Waves.register(m)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(size.x, size.z)
 	plane.subdivide_width = int(size.x / 0.8)
@@ -39,7 +38,7 @@ func _ready() -> void:
 	m.set_shader_parameter("base_y", global_position.y)
 	var mi := Kit.part(self, plane, m)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.tree_exiting.connect(func() -> void: Waves.unregister(m))
+	Waves.bind(mi, m)
 	var fizz := Kit.particles(Color(1, 1, 0.85), 220, 1.4, 0.07)
 	fizz.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	fizz.emission_box_extents = Vector3(size.x / 2, size.y / 2, size.z / 2)

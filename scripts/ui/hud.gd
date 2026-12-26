@@ -31,6 +31,7 @@ var _rush_label: Label
 var _pantry: HBoxContainer
 var _pantry_time := 0.0
 var _snack: Label
+var _bars: Array[ColorRect] = []
 
 
 func _init(player: Player) -> void:
@@ -233,6 +234,26 @@ func _process(delta: float) -> void:
 	_show_rush(delta)
 	_hint_time -= delta
 	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _hint_time > 0.0 else 0.0, delta * 5.0)
+
+
+## Szene: Anzeige ausblenden, schmale Balken oben und unten.
+func cinema(on: bool) -> void:
+	if _bars.is_empty():
+		for top: bool in [true, false]:
+			var b := ColorRect.new()
+			b.color = Color(0.12, 0.02, 0.08)
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(b)
+			b.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+			_bars.append(b)
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(_bars[0], "offset_bottom", 74.0 if on else 0.0, 0.3)
+	t.tween_property(_bars[1], "offset_top", -74.0 if on else 0.0, 0.3)
+
+
+## Tastenbild, solange es jeden Schritt aufgerufen wird. how: "tap", "hold" oder "release".
+func key_bubble(action: String, how := "tap") -> void:
+	hint({"tap": "{%s}", "hold": "{%s} halten", "release": "{%s} loslassen"}[how] % action)
 
 
 ## Dialogzeile am unteren Rand.

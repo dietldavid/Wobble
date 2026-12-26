@@ -31,6 +31,14 @@ func _exit_tree() -> void:
 	all.erase(self)
 
 
+## Schlafende Abschnitte tragen nicht.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED:
+		all.erase(self)
+	elif what == NOTIFICATION_ENABLED and is_inside_tree() and not self in all:
+		all.append(self)
+
+
 ## Abstand zum Rand, positiv innerhalb.
 func edge_distance(_pos: Vector3) -> float:
 	return -1.0
