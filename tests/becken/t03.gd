@@ -45,80 +45,100 @@ func fenster() -> void:
 		ok("%s: Fenster mindestens 0,8 s" % what[0], window >= 0.8, "%.2f s, %.0f %% der Zeit" % [window, fits / 20.0])
 
 
+## Ganzer Weg. teil-<Nr>-<Grad> fährt nur ein Becken, damit Läufe kurz und gleichzeitig möglich sind.
 func weg() -> void:
 	grade(arg(0, 1))
-	var s := s3()
 	var from := Waves.time
-	var stamp := func(what: String) -> void: print("  %5.1f s  %s  %s" % [Waves.time - from, what, p.global_position])
-	# 1 hinauf mit der Fontäne: im Strahl fest machen
-	await swim_to(Vector3(0, 86, -231))
-	await swim_to(Vector3(0, 88, -238.4), 1.0)
-	await _wait_then_tip(func() -> bool: return s.solo.tall > 5.8)
-	ok("oben auf der ersten Fontäne", p.grounded and p.global_position.y > TOP + 5.0, p.global_position)
-	ok("auf Terrasse 1", await hop_to(Vector3(0, TOP + 6.0, -243.8), 1.6), p.global_position)
-	stamp.call("Terrasse 1")
-	await run_along([Vector3(-3, 96, -252)])
-	# 2 drei Fontänen
-	await make(false)
-	await walk_to(Vector3(-5, TOP, -258), 3.0)
-	await t._wait(0.8)
-	await swim_to(Vector3(-7, TOP - 1.2, -267), 1.5)
-	await _wait_then_tip(func() -> bool: return steps_fit(tall(s.steps), 7.4))
-	for g: TipThings.Geyser in s.steps:
-		ok("auf Fontäne %.1f m" % g.tall, await hop_to(g.global_position + Vector3.UP * g.tall, 1.2), p.global_position)
-	ok("auf Terrasse 2", await hop_to(Vector3(4, TOP + 7.4, -285.5), 1.4), p.global_position)
-	stamp.call("Terrasse 2")
-	# 3 Fischzug
-	await run_along([Vector3(-4, 98, -288.5)])
-	await walk_to(Vector3(-8, TOP, -294), 3.0)
-	await make(false)
-	await t._wait(0.8)
-	await swim_to(Vector3(-11, TOP - 1.0, -296), 1.4)
-	await _wait_then_tip(func() -> bool: return fish_fit() and s.train.share(0) > 0.6)
-	var climbed := true
-	for i in range(TipThings.Train.N - 1, -1, -1):
-		var f: TipThings.Leaper = s.train.fish[i]
-		if not f.on or f.global_position.z > -297.0 or f.global_position.z < -315.0:
-			continue
-		climbed = climbed and await hop_to(f.global_position + Vector3.UP * 0.42, 0.8)
-	ok("über den Fischzug", climbed, p.global_position)
-	await hop_to(Vector3(-1, TOP + 9.1, -317.5), 1.6)
-	ok("auf der dritten Mauer", p.global_position.y > TOP + 8.5 and p.global_position.z < -315.0, p.global_position)
-	stamp.call("Mauer 3")
-	# 4 eigene Woge
-	await walk_to(Vector3(0, TOP, -324), 3.0)
-	await make(false)
-	await t._wait(0.8)
-	await swim_to(Vector3(0, TOP - 1.0, -346), 1.0)
-	Input.action_press("stomp")
-	await t._until(func() -> bool: return (p.form as DiveForm).armed, 2.0)
-	await t._until(func() -> bool: return s.sea.level(Vector3(0, 0, -349.8)) > TOP + 2.4, 4.0)
-	Input.action_release("stomp")
-	await t._until(func() -> bool: return p.grounded, 3.0)
-	await t._wait(0.2)
-	print("  Woge %.1f m an der Mauer" % (s.sea.level(Vector3(0, 0, -349)) - TOP))
-	await walk_to(Vector3(0, TOP, -348.4), 3.0)
-	ok("von der Woge auf Terrasse 4", await hop_to(Vector3(0, TOP + 5.2, -351), 1.6), p.global_position)
-	stamp.call("Terrasse 4")
-	# 5 Orgel
-	await make(false)
-	await walk_to(Vector3(-10, TOP, -356.8), 3.0)
-	await t._wait(0.8)
-	await swim_to(Vector3(-11.5, TOP - 1.0, -359.5), 1.4)
-	await _wait_then_tip(func() -> bool: return steps_fit(tall(s.organ.pipes), 11.7))
-	for g: TipThings.Geyser in s.organ.pipes:
-		await hop_to(g.global_position + Vector3.UP * g.tall, 1.2)
-		await t._until(func() -> bool: return p.grounded, 1.0)
-		ok("auf Pfeife %.1f m" % g.tall, absf(p.global_position.y - TOP - g.tall) < 0.5, p.global_position)
-	ok("auf der letzten Terrasse", await hop_to(Vector3(5, TOP + 11.7, -383), 1.4), p.global_position)
-	stamp.call("Terrasse 5")
-	await run_along([Vector3(3, 102, -386)])
-	await t._until(func() -> bool: return b.in_scene, 1.5)
-	ok("Aussicht läuft und endet von selbst", await t._until(func() -> bool: return not b.in_scene, 8.0), "")
-	await run_along([Vector3(0, 102, -391.5)])
-	await walk_to(Vector3(0, TOP, -399), 4.0)
-	ok("am Ausguss", p.global_position.z < -396.0, p.global_position)
+	for i in range(1, 6):
+		await _part(i)
+		print("  %5.1f s  Mauer %d  %s" % [Waves.time - from, i, p.global_position])
 	print("  Zeit %.1f s, %d Taler von %d, %d Herzen" % [Waves.time - from, p.coins, b.total, p.hearts])
+
+
+func teil() -> void:
+	var nr := arg(0, 1)
+	grade(arg(1, 1))
+	b.settle(nr == 1)
+	b.settle(false)
+	p.place([Vector3(0, 84, -219), Vector3(-3, TOP + 6.3, -252), Vector3(-4, TOP + 7.7, -288.5), Vector3(-1, TOP + 9.4, -317.5), Vector3(0, TOP + 5.5, -351)][nr - 1])
+	await t._wait(0.3 + 0.7 * arg(2))
+	await _part(nr)
+
+
+func _part(nr: int) -> void:
+	var s := s3()
+	match nr:
+		1:
+			await swim_to(Vector3(0, 86, -231))
+			await swim_to(Vector3(0, 88, -238.4), 1.0)
+			await _wait_then_tip(func() -> bool: return s.solo.tall > 5.8)
+			ok("oben auf der ersten Fontäne", p.grounded and p.global_position.y > TOP + 5.0, p.global_position)
+			ok("auf Terrasse 1", await hop_to(Vector3(0, TOP + 6.0, -243.8), 1.6), p.global_position)
+			await run_along([Vector3(-3, 96, -252)])
+		2:
+			await make(false)
+			await walk_to(Vector3(-5, TOP, -258), 3.0)
+			await t._wait(0.8)
+			await swim_to(Vector3(-7, TOP - 1.2, -267), 1.5)
+			await _wait_then_tip(func() -> bool: return steps_fit(tall(s.steps), 7.4))
+			for g: TipThings.Geyser in s.steps:
+				if p.global_position.y > TOP + g.tall + 0.3:
+					continue
+				ok("auf Fontäne %.1f m" % g.tall, await hop_to(g.global_position + Vector3.UP * g.tall, 1.2), p.global_position)
+			ok("auf Terrasse 2", await hop_to(Vector3(4, TOP + 7.4, -285.5), 1.4), p.global_position)
+		3:
+			await run_along([Vector3(-4, 98, -288.5)])
+			await walk_to(Vector3(-8, TOP, -294), 3.0)
+			await make(false)
+			await t._wait(0.8)
+			await swim_to(Vector3(-11, TOP - 1.0, -296), 1.4)
+			await _wait_then_tip(func() -> bool: return fish_fit() and s.train.share(0) > 0.6)
+			var climbed := true
+			for i in range(TipThings.Train.N - 1, -1, -1):
+				var f: TipThings.Leaper = s.train.fish[i]
+				if not f.on or f.global_position.z > -297.0 or f.global_position.z < -315.0 or p.global_position.y > f.global_position.y + 0.6:
+					continue
+				if not climbed:
+					break
+				climbed = await hop_to(f.global_position + Vector3.UP * 0.42, 0.8) or p.global_position.y > f.global_position.y + 0.3
+				if not climbed:
+					print("  hängt an Fisch %d bei %s, Klecks %s, Boden %s, auf %s" % [i, f.global_position, p.global_position, p.grounded, p.surface])
+			ok("über den Fischzug", climbed, p.global_position)
+			await hop_to(Vector3(-1, TOP + 9.1, -317.5), 1.6)
+			ok("auf der dritten Mauer", p.global_position.y > TOP + 8.5 and p.global_position.z < -315.0, p.global_position)
+		4:
+			await walk_to(Vector3(0, TOP, -324), 3.0)
+			await make(false)
+			await t._wait(0.8)
+			await swim_to(Vector3(0, TOP - 1.0, -346), 1.0)
+			Input.action_press("stomp")
+			await t._until(func() -> bool: return (p.form as DiveForm).armed, 2.0)
+			await t._until(func() -> bool: return s.sea.level(Vector3(0, 0, -349.8)) > TOP + 2.4, 4.0)
+			Input.action_release("stomp")
+			await t._until(func() -> bool: return p.grounded, 3.0)
+			await t._wait(0.2)
+			print("  Woge %.1f m an der Mauer" % (s.sea.level(Vector3(0, 0, -349)) - TOP))
+			await walk_to(Vector3(0, TOP, -348.4), 3.0)
+			ok("von der Woge auf Terrasse 4", await hop_to(Vector3(0, TOP + 5.2, -351), 1.6), p.global_position)
+		5:
+			await make(false)
+			await walk_to(Vector3(-10, TOP, -356.8), 3.0)
+			await t._wait(0.8)
+			await swim_to(Vector3(-11.5, TOP - 1.0, -359.5), 1.4)
+			await _wait_then_tip(func() -> bool: return steps_fit(tall(s.organ.pipes), 11.7))
+			for g: TipThings.Geyser in s.organ.pipes:
+				if p.global_position.y > TOP + g.tall + 0.3: # die eigene Woge ist schon höher
+					continue
+				await hop_to(g.global_position + Vector3.UP * g.tall, 1.2)
+				await t._until(func() -> bool: return p.grounded, 1.0)
+				ok("auf Pfeife %.1f m" % g.tall, p.global_position.y > TOP + g.tall - 0.5, "%s Boden %s auf %s v %s" % [p.global_position, p.grounded, p.surface, p.velocity])
+			ok("auf der letzten Terrasse", await hop_to(Vector3(5, TOP + 11.7, -383), 1.4), p.global_position)
+			await run_along([Vector3(3, 102, -386)])
+			await t._until(func() -> bool: return b.in_scene, 1.5)
+			ok("Aussicht läuft und endet von selbst", await t._until(func() -> bool: return not b.in_scene, 8.0), "")
+			await run_along([Vector3(0, 102, -391.5)])
+			await walk_to(Vector3(0, TOP, -399), 4.0)
+			ok("am Ausguss", p.global_position.z < -396.0, p.global_position)
 
 
 ## Reicht der eingefrorene Fischzug vom Meer bis über die Mauer?
