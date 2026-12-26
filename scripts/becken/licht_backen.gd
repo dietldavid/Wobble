@@ -6,9 +6,15 @@ const OUT := "res://models/becken/welt_%s.res"
 
 
 func bake(which: int) -> void:
+	var shader := load("res://shaders/becken/backen.gdshader") as Shader
 	match which:
-		_: push_warning("Unbekannte Backnummer %d" % which)
-
+		1: store(await paint(shader, Vector2i(2048, 2048), 256, {"kind": 0}), "sahne", Image.FORMAT_RGBA8, true)
+		2: store(await paint(shader, Vector2i(1024, 1024), 128, {"kind": 1}), "haut", Image.FORMAT_RGBA8, true)
+		3:
+			store(await paint(shader, Vector2i(512, 512), 256, {"kind": 2}), "wellen")
+			store(await paint(shader, Vector2i(1024, 1024), 256, {"kind": 3}), "watte", Image.FORMAT_RG8)
+			store(await paint(shader, Vector2i(2048, 1024), 256, {"kind": 4}), "zwiebel", Image.FORMAT_RG8)
+		4: store(await paint(load("res://shaders/becken/backen_wolken.gdshader") as Shader, Vector2i(4096, 1024), 128), "wolken", Image.FORMAT_RGBA8, true)
 
 ## Zeichnet einen Canvas-Shader in Kacheln (damit die Grafikkarte nie lange am Stück rechnet) und
 ## liefert das Ergebnis als Bild mit halben Fließkommazahlen. Der Shader bekommt tile = (x, y, b, h) in 0..1.
@@ -46,6 +52,11 @@ func paint(shader: Shader, size: Vector2i, tile := 512, values := {}) -> Image:
 ## Speichert ein Bild als Textur mit Verkleinerungsstufen.
 func store(img: Image, file: String, format := Image.FORMAT_RGBA8, squeeze := false) -> void:
 	img.convert(format)
+	if not DirAccess.dir_exists_absolute("res://shots"):
+		DirAccess.make_dir_absolute("res://shots")
+	var look := img.duplicate() as Image # Vorschau ohne Alpha
+	look.convert(Image.FORMAT_RGB8)
+	look.save_png("res://shots/b90_t_%s.png" % file)
 	img.generate_mipmaps()
 	if squeeze:
 		img.compress(Image.COMPRESS_BPTC, Image.COMPRESS_SOURCE_GENERIC)
