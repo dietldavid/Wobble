@@ -145,8 +145,12 @@ func swell_at(x: float, z: float) -> float:
 	return h
 
 
+var swell_gain := 1.0 ## kleiner = ruhige See, etwa in der Arena
+
+
 ## Neue Woge, nur im flüssigen Meer.
 func swell(pos: Vector3, amp: float) -> void:
+	amp *= swell_gain
 	if solid or amp < 0.3:
 		return
 	if swells.size() >= SWELLS:
