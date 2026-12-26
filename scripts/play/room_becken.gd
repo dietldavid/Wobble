@@ -43,6 +43,14 @@ var _boss_zone: ViewZone
 var _gap: PuddingThings.Echo
 var _stations: Array = [] ## [Bereich, Rückkehrpunkt], der Reihe nach
 var _station := -1
+var demo_glass: PuddingThings.Glass
+var first_glass: PuddingThings.Glass
+var nose: PuddingThings.Bell
+var guide: PuddingThings.Guide
+var stage := "" ## woran man gerade arbeitet
+var stage_time := 0.0
+var stage_goal := Vector3.INF
+var stage_text := ""
 var _shown_whale := false
 var _side := 0.0
 var _hop := 0.0
@@ -101,6 +109,8 @@ func build() -> void:
 	_krawall()
 	_belly()
 	_boss_lagoon()
+	guide = PuddingThings.Guide.new()
+	add_child(guide)
 
 
 # --- 1 Oberfläche: Bekanntes mit neuem Ausblick ---
@@ -121,13 +131,17 @@ func _surface() -> void:
 # --- 2 Lagune: Der Weg nach unten ist verglast ---
 
 func _lagoon() -> void:
-	coins(Vector3(0, TOP - 4, 2), Vector3(0, 23, -16), 7)
-	_fish(Vector3(-6, 27, -10))
-	_bubble(Vector3(8, 21, -14))
-	_clam(Vector3(-7, 0, -16), 4)
+	coins(Vector3(0, TOP - 4, 2), Vector3(0, 24, -9), 5)
+	coins(Vector3(0, 22.5, -18), Vector3(0, 21, -27), 4)
+	# Erst sehen: ein Blubberkuchen pumpt und zerbricht die erste Scheibe vor deinen Augen
+	_bulkhead(-15.0, 24.0, 6.0, 24.0)
+	demo_glass = _glass(Vector3(0, 24, -15), Vector3(6, 6, 0.5))
+	var pump := PuddingThings.Pump.new()
+	pump.position = Vector3(5.5, 20.2, -11.5)
+	add_child(pump)
+	# Dann selbst machen: gleiche Scheibe, aber niemand pumpt
 	_bulkhead(-31.0, 21.0, 6.0, 20.0)
-	var g := _glass(Vector3(0, 21, -31), Vector3(6, 6, 0.5))
-	g.name = "erstes_glas"
+	first_glass = _glass(Vector3(0, 21, -31), Vector3(6, 6, 0.5), true)
 	coins(Vector3(0, 20, -34), Vector3(0, 17, -44), 4)
 
 
@@ -437,7 +451,7 @@ func _belly() -> void:
 	for e in throat: # erst wach, wenn man wirklich davor steht
 		e.asleep = true
 	_throat = throat
-	var nose := PuddingThings.Bell.new()
+	nose = PuddingThings.Bell.new()
 	nose.tone = Color(1, 0.4, 0.5)
 	nose.position = Vector3(BELLY_X, 16, -93.5)
 	nose.rotation.y = PI / 2
@@ -647,6 +661,7 @@ func _physics_process(delta: float) -> void:
 		_first_jump()
 	var zone := ViewZone.at(me)
 	help = HELP if zone == null else HELP_ZONE
+	_help_along(delta)
 	if not player.dead and Water.here(me) == null and me.y < TOP - 5.0 or form == null and Water.here(me, 2.0) != null and player.visible:
 		if not player.dead:
 			player._fell()
@@ -694,10 +709,115 @@ func _bring_pearls(me: Vector3) -> void:
 		get_tree().create_timer(0.8).timeout.connect(gate.unlock)
 
 
+# --- Hilfe, wenn man hängt ---
+
+const TEXT_AFTER := 10.0
+const GUIDE_AFTER := 16.0
+
+
+## Nach zehn Sekunden ohne Fortschritt steht der nächste Schritt da, danach zeigt ihn der Goldfisch.
+func _help_along(delta: float) -> void:
+	var was := stage
+	_find_stage()
+	stage_time = 0.0 if stage != was else stage_time + delta
+	if stage == "" or player.dead or player.frozen or riding:
+		guide.rest()
+		return
+	if stage_time > TEXT_AFTER:
+		help = stage_text
+		_shown = 0.0
+	if stage_time > GUIDE_AFTER and stage_goal != Vector3.INF:
+		guide.lead(stage_goal, delta)
+	else:
+		guide.rest()
+
+
+func _step(what: String, goal: Vector3, text: String) -> void:
+	stage = what
+	stage_goal = goal
+	stage_text = text
+
+
+func _find_stage() -> void:
+	var me := player.global_position
+	stage = ""
+	if player.form == null:
+		if me.z < 28.0:
+			_step("ofen", oven.global_position + Vector3.UP * 2.0, "Spring in den Ofen")
+		return
+	if me.x > 100.0:
+		_belly_stage()
+	elif me.z > -16.0 and is_instance_valid(demo_glass) and not demo_glass.gone:
+		_step("lagune", Vector3(0, 24, -10), "Tauch ab, den Talern nach")
+	elif me.z > -32.0 and is_instance_valid(first_glass) and not first_glass.gone:
+		_step("glas", Vector3(0, 24, -17.5) if me.z > -15.5 else first_glass.position, "Schwimm nah ans Glas und drück {stomp}: Die Druckwelle zerbricht es")
+	elif me.z > -110.0:
+		_reef_stage(me)
+	elif me.z > -167.0:
+		_step("strom", Vector3(0, 19.5, -170), "Lass dich vom Strom tragen")
+	elif me.z > -212.0:
+		_house_stage(me)
+	elif me.z > BOSS.z + 24.0:
+		if arena_wave < 0:
+			_step("wal", whale.mouth(), "Schwimm dem Wal ins offene Maul")
+		else:
+			_step("arena", Vector3.INF, "Stoß die Quallen mit {stomp} in die Stacheln oder ineinander")
+	elif boss.state == Blubber.State.GONE:
+		_step("ziel", goal_at if goal_at != Vector3.INF else Vector3(0, TOP, -374), "Tauch auf und spring auf die Insel zur Torte")
+	elif boss.state == Blubber.State.LEAK:
+		_step("rammen%d" % boss.lives, Vector3.INF, "Jetzt rammen: {whirl}")
+		stage_time = TEXT_AFTER + 1.0 # sofort sagen, das Fenster ist kurz
+	else:
+		_step("boss%d%d" % [boss.lives, boss.gas], Vector3.INF, "{stomp}, wenn ein Stachelbonbon nah ist: Es fliegt zurück")
+
+
+func _reef_stage(me: Vector3) -> void:
+	var best := -1
+	for i in 3:
+		if pearls[i].follow < 0 and (best < 0 or me.distance_to(pearls[i].position) < me.distance_to(pearls[best].position)):
+			best = i
+	if best < 0:
+		_step("tor%s" % gate.open, gate.position, "Das Tor ist offen" if gate.open else "Bring die drei Perlen zum Tor")
+		return
+	var text: String = ["Die Perle steckt in der Muschel: {stomp} öffnet sie", "Die Perle liegt unter Glas: {stomp} zerbricht es", "Die Fische lassen dich nicht durch: {stomp} verscheucht sie"][best]
+	_step("perle%d" % pearls_held, pearls[best].position, text) # zählt neu, sobald eine Perle geholt ist
+
+
+func _house_stage(me: Vector3) -> void:
+	var i := 0 if me.z > -182.5 else (1 if me.z > -196.5 else 2)
+	var doors := [Vector3(0, 15.8, -184), Vector3(0, 28.7, -198), Vector3(0, 21.2, -214)]
+	if berries[i].socket.full:
+		_step("tuer%d" % i, doors[i], "Die Tür ist offen")
+		return
+	var way := (berries[i].socket.position - berries[i].position).normalized()
+	_step("beere%d" % i, berries[i].position - way * 3.0, "Schwimm hinter die Beere und stoß sie mit {stomp} in den goldenen Ring")
+
+
+func _belly_stage() -> void:
+	var s := -player.global_position.z
+	var spots := [22.0, 52.0, 82.0]
+	for i in 3:
+		if s > spots[i] + 0.6:
+			continue
+		if belly_doors[i].open:
+			_step("offen%d" % i, belly_doors[i].position + Vector3(1.8, 0, -3), "Schnell durch das Tor!" if i == 2 else "Das Tor ist offen")
+			if i == 2:
+				stage_time = TEXT_AFTER + 1.0
+		elif i == 1 and not loose.socket.full:
+			var way := (loose.socket.position - loose.position).normalized()
+			_step("luecke", loose.position - way * 3.0, "In der Kette fehlt eine Perle: Stoß die lila Beere mit {stomp} in den Ring")
+		else:
+			var first: Vector3 = [Vector3(BELLY_X, 19, -11), Vector3(BELLY_X, 13, -30), Vector3(BELLY_X, 20, -58)][i]
+			_step("kette%d" % i, first, ["{stomp} bei den lila Perlen: Sie geben den Stoß weiter", "Jetzt die ganze Kette anstoßen: {stomp}", "{stomp} an der ersten Perle, dann sofort losschwimmen"][i])
+		return
+	_step("nase", nose.position + Vector3(0, 0, 4), "Kitzle den Wal mit {stomp}")
+
+
 # --- Bausteine ---
 
-func _glass(at: Vector3, area: Vector3) -> PuddingThings.Glass:
+func _glass(at: Vector3, area: Vector3, prompt := false) -> PuddingThings.Glass:
 	var g := PuddingThings.Glass.new(area)
+	g.prompt = prompt
 	g.position = at
 	add_child(g)
 	return g

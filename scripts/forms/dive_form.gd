@@ -242,4 +242,8 @@ func camera(cam: FollowCamera, delta: float) -> bool:
 	if p.velocity.length() > 3.0:
 		cam.follow_behind(p.velocity, 0.9, delta)
 	cam.orbit(at + p.velocity * 0.1, 8.0, delta, {"wide": 64.0 + (14.0 if _ride > 0.0 or _dash > 0.0 else 0.0), "quick": 8.0})
+	var pool := Water.here(p.global_position)
+	if pool and pool.depth(p.global_position) > 2.2 and cam.global_position.y > pool.global_position.y - 0.9: # sonst sieht man nur die Oberfläche
+		cam.global_position.y = pool.global_position.y - 0.9
+		cam.look_at(cam._focus)
 	return true

@@ -19,6 +19,10 @@ static func solid(parent: Node3D, size: Vector3) -> StaticBody3D:
 ## Zuckerglas: zerspringt bei einem nahen Stoß, bei einem fernen zittert es nur.
 class Glass extends Node3D:
 	signal broken
+	var prompt := false ## zeigt die Taste, sobald man nahe ist
+	var _sign: Label3D
+	var _light: OmniLight3D
+	var _knock := 0.0
 	var size := Vector3(6, 6, 0.4)
 	var gone := false
 	var _skin: MeshInstance3D
@@ -52,6 +56,49 @@ class Glass extends Node3D:
 				else:
 					line.append(Vector3(u, v, size.z * 0.55) if size.x > size.z else Vector3(size.x * 0.55, v, u))
 			Kit.candy(self, Kit.tube(line, 0.05, 5), Color.WHITE, Vector3.ZERO, {"glow": 1.0})
+		if size.y > 1.0 and minf(size.x, size.z) < 1.0: # goldener Rahmen und Licht: hier geht es weiter
+			var wide := size.x > size.z
+			var r := (maxf(size.x, size.z) + size.y) * 0.27
+			var hoop := PackedVector3Array()
+			for k in 36:
+				var u := cos(TAU * k / 36.0) * r
+				var v := sin(TAU * k / 36.0) * r
+				hoop.append(Vector3(u, v, size.z * 0.5) if wide else Vector3(size.x * 0.5, v, u))
+			Kit.candy(self, Kit.tube(hoop, 0.18, 8, true), Color(1, 0.8, 0.2), Vector3.ZERO, {"glow": 1.6})
+		_light = OmniLight3D.new()
+		_light.light_color = Color(0.6, 1.0, 1.0)
+		_light.omni_range = 9.0
+		_light.light_energy = 1.5
+		_light.position = Vector3(0, 0, 1.5)
+		add_child(_light)
+		if prompt:
+			_sign = PlayThings.sign_at(self, "", Vector3(0, 0, 1.2), 150)
+			_sign.no_depth_test = true
+			_sign.render_priority = 20
+			_sign.alpha_cut = Label3D.ALPHA_CUT_DISABLED
+			_sign.outline_render_priority = 19
+			_sign.visible = false
+
+	func _process(delta: float) -> void:
+		var p := Player.current
+		if p == null:
+			return
+		var near := p.global_position.distance_to(global_position)
+		_light.light_energy = 1.5 + sin(Waves.time * 3.0) * 0.8
+		if _sign:
+			_sign.text = Hud.keys("{stomp}")
+			_sign.visible = near < 11.0
+			_sign.scale = Vector3.ONE * (1.0 + 0.12 * sin(Waves.time * 5.0))
+		_knock -= delta
+		var at := (to_local(p.global_position + Vector3.UP * 0.9).abs() - size * 0.5).max(Vector3.ZERO)
+		if _knock <= 0.0 and at.length() < 1.0 and p.wish.length() > 0.3: # dagegen geschwommen: es klirrt und bebt
+			_knock = 0.7
+			Sfx.at("glass", global_position, 1.6, -9.0)
+			Kit.ring(get_parent(), p.global_position + Vector3.UP * 0.9, Color(0.7, 1, 1), 1.6, 0.3)
+			var t := create_tween()
+			for i in 4:
+				t.tween_property(_skin, "position", Vector3(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12), 0), 0.04)
+			t.tween_property(_skin, "position", Vector3.ZERO, 0.04)
 
 	func pulsed(from: Vector3, strength: float) -> void:
 		if gone:
@@ -411,3 +458,73 @@ class Bell extends Node3D:
 	func _process(delta: float) -> void:
 		_swing = move_toward(_swing, 0.0, delta * 0.7)
 		_skin.rotation.x = sin(_swing * 40.0) * _swing * 0.6
+
+
+## Blubberkuchen: pumpt unter Wasser im Takt, sobald Klecks nahe ist. Zeigt, was ein Stoß bewirkt.
+class Pump extends Node3D:
+	const EVERY := 2.6
+	var _time := EVERY
+	var _body: Node3D
+
+	func _ready() -> void:
+		_body = Node3D.new()
+		add_child(_body)
+		Kit.candy(_body, Kit.pillow(1.5, 1.3, 0.4), Color(1, 0.4, 0.6), Vector3.ZERO, {"rough": 0.3, "glow": 0.3})
+		Kit.candy(_body, Kit.swirl(1.2, 1.2), Color(1, 0.96, 0.9), Vector3(0, 1.3, 0), {"rough": 0.5})
+
+	func _physics_process(delta: float) -> void:
+		var p := Player.current
+		if p == null or p.global_position.distance_to(global_position) > 17.0 or not (p.form is DiveForm):
+			_time = maxf(_time, 1.4)
+			return
+		_time -= delta
+		var k := clampf(1.0 - _time / 0.8, 0.0, 1.0) # holt sichtbar Luft
+		_body.scale = Vector3(1.0 + k * 0.25, 1.0 - k * 0.45, 1.0 + k * 0.25)
+		if _time <= 0.0:
+			_time = EVERY
+			_body.scale = Vector3(0.8, 1.5, 0.8)
+			Pulse.send(get_parent(), global_position + Vector3.UP * 1.2, 11.0, 15.0, Color(1, 0.75, 0.9))
+			Sfx.at("pulse", global_position, 1.1, 0.0)
+
+
+## Goldfisch, der vom Spieler zum nächsten Ziel vorausschwimmt. Erscheint nur, wenn man hängt.
+class Guide extends Node3D:
+	var goal := Vector3.INF
+	var _k := 0.0
+	var _trail: CPUParticles3D
+
+	func _ready() -> void:
+		var fish := Kit.surface(16, 12, func(u: float, v: float) -> Vector3:
+			var a := -u * TAU
+			var r := sin(minf(v * 1.25, 1.0) * PI) * 0.4 + smoothstep(0.78, 1.0, v) * 0.45
+			return Vector3(cos(a) * r * 0.45, sin(a) * r, (v - 0.5) * 1.7))
+		Kit.candy(self, fish, Color(1, 0.8, 0.15), Vector3.ZERO, {"rough": 0.05, "glow": 2.0})
+		_trail = Kit.particles(Color(1, 0.9, 0.4), 40, 0.4, 0.13)
+		_trail.gravity = Vector3.ZERO
+		_trail.lifetime = 1.2
+		add_child(_trail)
+		visible = false
+
+	func lead(to: Vector3, delta: float) -> void:
+		var p := Player.current
+		var from := p.global_position + Vector3.UP * 1.2
+		var way := to - from
+		if goal == Vector3.INF:
+			_k = 0.0
+		goal = to
+		_k += delta / 1.8
+		if _k > 1.25:
+			_k = 0.0
+		visible = _k < 1.0
+		_trail.emitting = visible
+		var ahead := way.limit_length(11.0)
+		var at := from + ahead * smoothstep(0.0, 1.0, minf(_k, 1.0)) + Vector3.UP * sin(_k * 14.0) * 0.25
+		if way.length() > 0.5 and absf(way.normalized().y) < 0.98:
+			look_at_from_position(at, at + way)
+		else:
+			global_position = at
+
+	func rest() -> void:
+		goal = Vector3.INF
+		visible = false
+		_trail.emitting = false

@@ -11,6 +11,8 @@
 6. **Die Kamera gehört zum Entwurf.** Sie wechselt nur, wenn die Stelle dadurch klarer oder schöner
    wird. Übergänge sind weich, und die gehaltene Richtung gilt weiter, bis man loslässt.
 7. **Kein Raum ohne Frage.** Wenn man nicht sagen kann, was der Spieler dort entscheidet, fliegt er raus.
+8. **Niemand hängt.** Neues erst zeigen, dann selbst machen lassen. Nach 10 s ohne Fortschritt steht der nächste
+   Schritt da, nach 16 s zeigt ein Goldfisch den Weg. Ein Bot ohne Levelwissen muss allein damit durchkommen.
 
 | Ansicht | Wofür |
 |---|---|

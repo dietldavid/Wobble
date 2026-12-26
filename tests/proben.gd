@@ -10,7 +10,7 @@ const SHOTS := {
 	"raum_lampe": [[Vector3(0, 13, 46), 0.0], [Vector3(0, 13, 18), 0.0], [Vector3(0, 13, -9), 0.0], [Vector3(0, 13, -52), 0.0]],
 	"raum_sahne": [[Vector3(0, 1, 22), 0.0], [Vector3(0, 1, -34), 0.0], [Vector3(0, 12, -62), 0.0], [Vector3(0, 13, -98), 0.0]],
 	"raum_arena": [[Vector3(0, 1, 34), 0.0], [Vector3(6, 1, 33), -0.7], [Vector3(0, 1, 6), 0.0]],
-	"raum_becken": [[Vector3(0, 35.6, 22), 0.0], [Vector3(0, 24, -8), 0.0], [Vector3(0, 20, -42), 0.0], [Vector3(-12, 16, -56), 0.6], [Vector3(0, 18, -118), 0.0], [Vector3(0, 19, -172), 0.0], [Vector3(0, 11, -190), 0.0], [Vector3(-14, 16, -234), 0.0], [Vector3(4, 17, -240), 0.0], [Vector3(200, 14, -10), 0.0], [Vector3(200, 14, -60), 0.0], [Vector3(0, 25, -340), 0.0]],
+	"raum_becken": [[Vector3(0, 30, -2), 0.0], [Vector3(-1, 24, -7), 0.0], [Vector3(0, 21.5, -21), 0.0], [Vector3(0, 35.6, 22), 0.0], [Vector3(0, 24, -8), 0.0], [Vector3(0, 20, -42), 0.0], [Vector3(-12, 16, -56), 0.6], [Vector3(0, 18, -118), 0.0], [Vector3(0, 19, -172), 0.0], [Vector3(0, 11, -190), 0.0], [Vector3(-14, 16, -234), 0.0], [Vector3(4, 17, -240), 0.0], [Vector3(200, 14, -10), 0.0], [Vector3(200, 14, -60), 0.0], [Vector3(0, 25, -340), 0.0]],
 	"spielplatz": [[Vector3(0, 1, 6), 0.0]],
 }
 
@@ -1304,8 +1304,15 @@ func oben() -> void:
 	var form := p.form as DiveForm
 	ok("taucht in die Lagune", await t._until(func() -> bool: return form != null and form.swimming, 7.0), p.global_position)
 	t._go(Vector3.ZERO)
-	await reach(Vector3(0, 21, -20), 1.5, 9.0)
+	await reach(Vector3(0, 24, -8), 1.5, 9.0)
+	ok("der Blubberkuchen zerbricht die erste Scheibe vor den Augen", await t._until(func() -> bool: return not is_instance_valid(room.demo_glass), 6.0), p.global_position)
+	await along([Vector3(0, 23.5, -18), Vector3(0, 21, -24)], 1.5)
+	await t._wait(1.0)
+	ok("die zweite Scheibe bleibt heil, die Taste steht dran", is_instance_valid(room.first_glass) and room.first_glass._sign.visible, "")
 	ok("Glas hält ohne Stoß", not await reach(Vector3(0, 21, -36), 1.5, 3.0), "")
+	await t._wait(8.0)
+	ok("wer hängt, bekommt den nächsten Schritt gesagt", room.help.contains("Glas"), room.help)
+	ok("danach schwimmt der Goldfisch voraus", await t._until(func() -> bool: return room.guide.visible, 9.0), "%.1f" % room.stage_time)
 	await press("stomp")
 	await t._wait(0.6)
 	ok("nach dem Stoß ist der Weg frei", await reach(Vector3(0, 20, -36), 1.5, 5.0), p.global_position)
@@ -1678,3 +1685,59 @@ func bremse() -> void:
 		for n2: Node3D in parts[kind]:
 			n2.visible = true
 	ok("gemessen", true, "")
+
+
+## Ahnungsloser Spieler: kennt das Level nicht und folgt nur der eingeblendeten Hilfe.
+## Gruppe raum_becken-ahnungslos-<abschnitt>: 0 ab dem Ofen, 1 ab der Konditorei, 2 ab dem Wal.
+func ahnungslos() -> void:
+	var room := _start_becken()
+	var part: int = t._group.get_slice("-", 2).to_int()
+	await _dive_at([Vector3(0, 30, 2), Vector3(0, 19, -164), Vector3(0, 18, -225)][part])
+	var last: String = ["strom", "wal", ""][part]
+	var log_line := ""
+	var seen := ""
+	var since := 0
+	var wait := 0
+	var stuck := 0
+	var spot := p.global_position
+	var detour := Vector3.ZERO
+	var steps := 0
+	var done := false
+	for i in 120 * 200:
+		steps = i
+		p.hearts = 3 # hier geht es um den Weg, nicht ums Überleben
+		p.max_hearts = 3
+		if room.stage != seen:
+			if seen:
+				log_line += "%s %.0f s, " % [seen, (i - since) / 120.0]
+			seen = room.stage
+			since = i
+		if (last and room.stage == last) or room.riding:
+			done = true
+			break
+		wait -= 1
+		stuck -= 1
+		if i % 150 == 149: # kommt nicht voran: ausweichen wie jeder Mensch
+			if spot.distance_to(p.global_position) < 0.8 and room.stage_goal != Vector3.INF and p.global_position.distance_to(room.stage_goal) > 2.0:
+				stuck = 90
+				detour = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized() * 6.0
+			spot = p.global_position
+		if p.frozen or room.stage_goal == Vector3.INF:
+			_stick(Vector2.ZERO)
+		else:
+			var goal := p.global_position + detour if stuck > 0 else room.stage_goal
+			var near := (p.global_position + Vector3.UP * 0.8).distance_to(room.stage_goal)
+			if near > 1.0 or stuck > 0:
+				_steer_to(goal)
+			else:
+				_stick(Vector2.ZERO)
+			var reach_at := 1.6 if room.stage.begins_with("beere") or room.stage == "luecke" else 5.0
+			if room.stage_text.contains("{stomp}") and near < reach_at and wait <= 0:
+				_do_tap("stomp")
+				wait = 150
+		await tick()
+	_stick(Vector2.ZERO)
+	log_line += "%s %.0f s" % [seen, (steps - since) / 120.0]
+	print("WEG ", log_line)
+	ok("nur mit der eingeblendeten Hilfe durch", done, "%s, %s" % [p.global_position, log_line])
+	p.max_hearts = 3
