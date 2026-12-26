@@ -86,3 +86,25 @@ func start() -> void:
 	for i in 4:
 		await t._wait(0.75)
 		await t._shot("b08_start_%d" % i)
+
+
+func loads(nr_: int) -> Array:
+	return [8, 9] if "weiter" in t._group else super(nr_)
+
+
+## Das Ende des Ritts bis aufs Floß vor dem Wall.
+func weiter() -> void:
+	var s := a()
+	await t._until(func() -> bool: return s.ride.on, 8.0)
+	Music.restart(60.0)
+	s.ride.t = 60.0
+	s.ride.x = s.lane(60.0)
+	await t._until(func() -> bool: return s.done, 14.0)
+	var after: Node = b.sections[9]
+	for i in 5:
+		await t._wait(0.95)
+		if DisplayServer.get_name() != "headless":
+			await t._shot("b08_weiter_%d" % i)
+	ok("steht auf dem Floß", await t._until(func() -> bool: return after.running and p.grounded and p.global_position.distance_to(after.RAFT) < 4.0, 6.0), p.global_position)
+	ok("Abschnitt 9 läuft", b.here == 9 and Music.song == "becken_sprung", "%d %s" % [b.here, Music.song])
+	ok("der Wal springt", await t._until(func() -> bool: return after.phase == 1, 10.0), "")

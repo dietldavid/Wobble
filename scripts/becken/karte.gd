@@ -24,7 +24,7 @@ const SEAMS := {
 	6: [Vector3(44, LOW + 2, -1076), 0.0, SOLID, true],
 	7: [Vector3(44, LOW + 2, -1076), 0.6, SOLID, true],
 	8: [Vector3(0, LOW + 5, -1200), 0.0, LIQUID, true],
-	9: [Vector3(0, LOW - 1, -1932), 0.0, LIQUID, true],
+	9: [Vector3(-26, LOW + 1.1, -1936), -1.3, LIQUID, true],
 	10: [Vector3(0, LOW + 27, -1988), 0.0, LIQUID, true],
 }
 

@@ -126,7 +126,7 @@ case "$cmd" in
 	bild) many 2 --disable-vsync --fixed-fps 60 --resolution 1600x900 --position 4000,4000 --audio-driver Dummy -- "$@" ;;
 	tempo) polite=""; lock tempo 240 && one "$1" --disable-vsync --resolution 1920x1080 --position 0,0 --audio-driver Dummy; grep -E "FPS|ms" "$log/$1.txt" ;;
 	bogen) out="$1"; shift; powershell -ExecutionPolicy Bypass -File tools/contact.ps1 "$out.png" "$@"; echo "shots/$out.png" ;;
-	skript) f="$1"; shift; timeout 300 "$G" --headless --path . --script "$f" -- "$@" 2>&1 | grep -v "^Godot\|^$" ;;
+	skript) f="$1"; [ -f "$f" ] || { echo "skript: Datei fehlt ($f)"; exit 1; }; shift; timeout 300 "$G" --headless --path . --script "$f" -- "$@" 2>&1 | grep -v "^Godot\|^$" ;;
 	backen) bake "$@" ;;
 	klang) klang "$@" ;;
 	schau) timeout 60 "$G" --path . --disable-vsync --resolution 1600x900 --position 4000,4000 --audio-driver Dummy --script tools/schau.gd -- "$@" 2>&1 | quiet ;;

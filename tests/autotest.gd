@@ -101,13 +101,13 @@ func _finish() -> void:
 ## Puddingbecken: b03-weg-1 ruft weg() in tests/becken/t03.gd auf, siehe tests/becken/probe.gd.
 func _run_becken(nr: int) -> void:
 	var probe := (load("res://tests/becken/t%02d.gd" % nr) as GDScript).new() as BeckenProbe
+	probe.t = self
 	Becken.first = nr if Karte.SEAMS.has(nr) else 1
 	Becken.only = probe.loads(nr)
 	Balance.level = 1
 	Game.data.options.difficulty = 1
 	await _open("raum_puddingbecken")
 	await _wait(0.5)
-	probe.t = self
 	probe.level = _level
 	probe.b = _level as Becken
 	probe.p = _p
