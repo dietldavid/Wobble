@@ -417,7 +417,7 @@ func _stomp_landed() -> void:
 			if rush.active():
 				power = Balance.RUSH_AMP
 				wide = Balance.RUSH_WIDTH
-			Waves.add(global_position, power, true, Tuning.WAVE_SPEED, wide)
+			Waves.add(surface.wave_origin(global_position), power, true, Tuning.WAVE_SPEED, wide)
 			snack.stomped(global_position, power)
 	Kit.burst(get_parent(), global_position, Color(1, 0.5, 0.65), 24 + int(power * 8), 7.0 + power * 2.0)
 	Sfx.play("stomp", 1.25 - power * 0.2, -3.0)

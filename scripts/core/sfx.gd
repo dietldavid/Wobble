@@ -29,6 +29,7 @@ func _ready() -> void:
 	_loops["roll"] = _loop(_hum(70.0, 0.5))
 	_loops["wind"] = _loop(_hum(300.0, 0.92))
 	_loops["fuse"] = _loop(_hum(520.0, 0.8))
+	_loops["aim"] = _loop(_hum(330.0, 0.15))
 
 
 func play(sound: String, pitch := 1.0, volume_db := -8.0) -> void:
@@ -191,6 +192,8 @@ func _build_sounds() -> void:
 		"gong": _bell(196.0, 1.3),
 		"boom": _tone(120, 28, 0.8, 0.55),
 		"charge": _tone(140, 700, 0.8, 0.1),
+		"set": _tone(90, 420, 0.42, 0.25),
+		"melt": _wobbly(150, 0.8, 5.0, 0.6),
 		"storm": _tone(200, 90, 2.4, 0.95),
 		"ready": _arpeggio([659.25, 830.6, 987.77, 1318.5], 0.06, 0.5),
 		"rush": _arpeggio([392.0, 493.9, 587.3, 784.0, 987.8, 1174.7, 1568.0], 0.045, 0.6),

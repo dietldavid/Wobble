@@ -65,4 +65,5 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	_shell.scale = Vector3.ONE * maxf(radius(), 0.1)
+	_shell.visible = Engine.time_scale > 0.5 # beim Zielen in Zeitlupe nicht im Bild
 	_mat.set_shader_parameter("power", strength())

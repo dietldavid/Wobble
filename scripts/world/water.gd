@@ -7,6 +7,8 @@ static var all: Array[Water] = []
 
 var size := Vector3(40, 20, 40) ## Breite, Tiefe, Länge
 var tone := Color(1.0, 0.86, 0.35)
+var murk := Color(0.985, 0.818, 0.305) ## Farbe der Ferne unter Wasser
+var haze := Vector3(10.0, 95.0, 0.85) ## Nebel: Beginn, Ende, Dichte
 static var _under := false
 static var _saved := {}
 
@@ -56,6 +58,11 @@ func depth(pos: Vector3) -> float:
 	return -d.y
 
 
+## Höhe der Oberfläche an einer Stelle.
+func level(_pos: Vector3) -> float:
+	return global_position.y
+
+
 ## Das Becken an einer Stelle, oder null.
 static func here(pos: Vector3, margin := 0.0) -> Water:
 	for w in all:
@@ -76,10 +83,10 @@ func _process(_delta: float) -> void:
 	var env := look.env
 	if under:
 		_saved = {"fog_light_color": env.fog_light_color, "fog_depth_begin": env.fog_depth_begin, "fog_depth_end": env.fog_depth_end, "fog_density": env.fog_density, "fog_sky_affect": env.fog_sky_affect}
-		env.fog_light_color = tone.lerp(Color(0.95, 0.72, 0.2), 0.3)
-		env.fog_depth_begin = 10.0
-		env.fog_depth_end = 95.0
-		env.fog_density = 0.85
+		env.fog_light_color = murk
+		env.fog_depth_begin = haze.x
+		env.fog_depth_end = haze.y
+		env.fog_density = haze.z
 		env.fog_sky_affect = 1.0
 	else:
 		for key: String in _saved:

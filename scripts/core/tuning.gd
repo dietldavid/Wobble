@@ -182,3 +182,17 @@ const CREAM_HITS := 3
 const CREAM_STATUE_TIME := 8.0
 const CREAM_BUILD_TIME := 20.0
 const ICE_GRIP := 0.1
+
+# --- Das Meer kippt ---
+const TIP_HOLD := 0.42 ## so lange Stampfen halten, bis Loslassen kippt (echte Sekunden)
+const TIP_AIM := 0.18 ## so lange muss man davon sichtbar zielen
+const TIP_SLOW := 0.2 ## Zeitlupe beim Zielen
+const TIP_SLOW_TIME := 2.6 ## danach läuft die Zeit langsam wieder an
+const TIP_FRONT := 90.0 ## so schnell läuft die Farbgrenze über das Meer
+const SWELL_HEIGHT := 3.4 ## Woge einer Druckwelle direkt an der Oberfläche
+const SWELL_DEPTH := 8.0 ## ab dieser Tiefe entsteht keine Woge mehr
+const SWELL_SPEED := 5.0
+const SWELL_WIDTH := 2.4
+const SWELL_LIFE := 7.0
+const CORK_SPEED := 28.0 ## die Glocke schießt nach oben, wenn der Pudding fest wird
+const CORK_HOP := 7.5

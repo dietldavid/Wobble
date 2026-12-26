@@ -21,6 +21,7 @@ var _party := false
 var pitch_range := Vector2(-1.25, 0.15) ## Verwandlungen dürfen mehr
 var _roll := 0.0
 var slow := 1.0 ## Zielhilfe bremst den Blick
+var _over := 0.0 ## so viel höher, um über Hügel zu sehen
 
 
 func _ready() -> void:
@@ -161,6 +162,7 @@ func _view(delta: float) -> void:
 	for w in Walkable.all:
 		if w.soft and w.edge_distance(pos) > -0.5 and (pos.y > w.global_position.y - 2.0 or w is Hills):
 			pos.y = maxf(pos.y, w.height(pos) + 0.6)
+	pos.y += _look_over(focus, pos, delta)
 	global_position = pos
 	look_at(focus)
 
@@ -168,6 +170,19 @@ func _view(delta: float) -> void:
 	var wide := ease(_kick, 0.6) * 11.0 + (5.0 if target.surfing or target.chasing else 0.0) + (9.0 if target.sliding else 0.0)
 	fov = lerpf(fov, Tuning.CAM_FOV + wide, 1.0 - exp(-9.0 * delta))
 	_shake(delta)
+
+
+## Verdeckt eine eingefrorene Woge die Sicht, steigt die Kamera darüber.
+func _look_over(focus: Vector3, pos: Vector3, delta: float) -> float:
+	var need := 0.0
+	var sea := Sea.near(focus)
+	if sea and sea.solid and not sea.swells.is_empty():
+		for i in range(2, 11):
+			var k := i / 10.0
+			var at := focus.lerp(pos, k)
+			need = maxf(need, (sea.level(at) + 0.7 - at.y) / k)
+	_over = lerpf(_over, clampf(need, 0.0, 9.0), 1.0 - exp((-9.0 if need > _over else -3.0) * delta))
+	return _over
 
 
 ## Anteil (0..1) einer Bewegung, den die Kamerakugel ohne Berührung schafft.

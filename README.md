@@ -7,9 +7,9 @@ Welt 1 „Der Geleegarten“: Wackelwiese, Puddingbecken, Sirupfälle und der Ka
 ## Starten
 
 - **Spielen:** `build\Wobble.exe` doppelklicken.
-- **Spielplatz:** `Spielplatz.bat` doppelklicken. Lobby mit acht Toren: sechs Verwandlungen, die Kampfarena und der Rohbau des neuen Puddingbeckens. Eigener Spielstand, dein Fortschritt bleibt unberührt.
+- **Spielplatz:** `Spielplatz.bat` doppelklicken. Lobby mit neun Toren: sechs Verwandlungen, die Kampfarena, die Probe „Das Meer kippt“ und der ältere Rohbau des Puddingbeckens. Eigener Spielstand, dein Fortschritt bleibt unberührt.
 - **Im Editor:** Projektordner in Godot 4.8 öffnen und F5 drücken.
-- **Direkt in eine Szene:** `build\Wobble.exe -- --scene=level2` (`title`, `hub`, `level1`, `level2`, `level3`, `boss`, `credits`, `test`, `spielplatz`, `raum_kugel`, `raum_glocke`, `raum_lasso`, `raum_wind`, `raum_lampe`, `raum_sahne`, `raum_arena`, `raum_becken`)
+- **Direkt in eine Szene:** `build\Wobble.exe -- --scene=level2` (`title`, `hub`, `level1`, `level2`, `level3`, `boss`, `credits`, `test`, `spielplatz`, `raum_kugel`, `raum_glocke`, `raum_lasso`, `raum_wind`, `raum_lampe`, `raum_sahne`, `raum_arena`, `raum_becken`, `raum_kipp`)
 
 Der Spielstand wird automatisch gespeichert: `%APPDATA%\Godot\app_userdata\Wobble\spielstand.json`. Datei löschen = von vorn anfangen.
 
@@ -40,6 +40,7 @@ Der Spielstand wird automatisch gespeichert: `%APPDATA%\Godot\app_userdata\Wobbl
 - `scripts/forms/` – die sechs Verwandlungen, je ein Baustein auf Grundlage von `form.gd`
 - `scripts/play/` – Spielplatz: Lobby, Testräume, Arena
 - `scripts/world/view_zone.gd` – Bereiche mit eigener Kameraansicht (Seite, von oben, Blick auf den Boss)
+- `scripts/world/sea.gd` – kippbares Meer (flüssig oder fest), `tip_things.gd` – was mit ihm erstarrt; Werte in `tuning.gd` unter „Das Meer kippt“
 - `LEVELDESIGN.md` – Regeln für den Levelbau und der Entwurf je Level
 - `scripts/player/`, `scripts/enemies/`, `scripts/world/` – Klecks, Gegner, Bausteine der Welt
 - `scripts/levels/` – `level.gd` ist die Grundlage, darauf bauen Level 1 bis 3, Boss, Backstube, Vorgeschichte, Titelbild und Abspann auf

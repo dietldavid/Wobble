@@ -224,6 +224,7 @@ func goto(id: String) -> void:
 	Waves.clear()
 	Brawl.clear()
 	Sfx.quiet()
+	Juice.pace(1.0)
 	Engine.time_scale = 1.0
 	scene = make_scene(id)
 	stage.add_child(scene)

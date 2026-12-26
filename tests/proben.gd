@@ -11,6 +11,7 @@ const SHOTS := {
 	"raum_sahne": [[Vector3(0, 1, 22), 0.0], [Vector3(0, 1, -34), 0.0], [Vector3(0, 12, -62), 0.0], [Vector3(0, 13, -98), 0.0]],
 	"raum_arena": [[Vector3(0, 1, 34), 0.0], [Vector3(6, 1, 33), -0.7], [Vector3(0, 1, 6), 0.0]],
 	"raum_becken": [[Vector3(0, 30, -2), 0.0], [Vector3(-1, 24, -7), 0.0], [Vector3(0, 21.5, -21), 0.0], [Vector3(0, 35.6, 22), 0.0], [Vector3(0, 24, -8), 0.0], [Vector3(0, 20, -42), 0.0], [Vector3(-12, 16, -56), 0.6], [Vector3(0, 18, -118), 0.0], [Vector3(0, 19, -172), 0.0], [Vector3(0, 11, -190), 0.0], [Vector3(-14, 16, -234), 0.0], [Vector3(4, 17, -240), 0.0], [Vector3(200, 14, -10), 0.0], [Vector3(200, 14, -60), 0.0], [Vector3(0, 25, -340), 0.0]],
+	"raum_kipp": [[Vector3(0, 26, 6), 0.0], [Vector3(-6, 25, -14), 0.3], [Vector3(-4, 23, -42), 0.0], [Vector3(0, 18, -40), 0.0], [Vector3(0, 23, -80), 0.0], [Vector3(0, 23, -120), 0.0]],
 	"spielplatz": [[Vector3(0, 1, 6), 0.0]],
 }
 
@@ -1741,3 +1742,399 @@ func ahnungslos() -> void:
 	print("WEG ", log_line)
 	ok("nur mit der eingeblendeten Hilfe durch", done, "%s, %s" % [p.global_position, log_line])
 	p.max_hearts = 3
+
+
+# --- Das Meer kippt ---
+
+func _start_kipp(at := Vector3.INF) -> RoomKipp:
+	Balance.level = 1
+	Game.data.options.difficulty = 1
+	if at != Vector3.INF:
+		p.become(DiveForm.new(p))
+		p.place(at)
+		p.invincible = 0.0
+		level.camera.snap()
+		await t._wait(0.5)
+	return level as RoomKipp
+
+
+## Stampfen halten (echte Zeit wie am Rechner: 120 Schritte je Sekunde) und loslassen.
+func hold_tip(seconds := 0.7) -> void:
+	Input.action_press("stomp")
+	for i in int(seconds * 120):
+		await tick()
+	Input.action_release("stomp")
+	await tick()
+	await tick()
+
+
+## Regeln: tippen, halten, abbrechen, Korken, versperrter Weg, eigene Woge.
+func kippen() -> void:
+	var top := RoomKipp.TOP
+	var room: RoomKipp = await _start_kipp(Vector3(10, top + 0.6, -20))
+	var sea := room.seas[0]
+	ok("steht auf der Puddinghaut", p.grounded and p.surface == sea.skin, p.global_position)
+	await press("stomp", 0.1)
+	await t._wait(0.6)
+	ok("Tippen: Welle, Meer bleibt fest", sea.solid and Waves.active.size() > 0, Waves.active.size())
+	Waves.clear()
+	Input.action_press("stomp")
+	await t._until(func() -> bool: return (p.form as DiveForm).charging, 1.0)
+	for i in 30:
+		await tick()
+	ok("Halten: Zeitlupe", Engine.time_scale < 0.3 and (p.form as DiveForm).armed, Engine.time_scale)
+	await press("whirl", 0.05)
+	ok("Schneebesen bricht ab, Zeit läuft normal", not (p.form as DiveForm).charging and is_equal_approx(Engine.time_scale, 1.0), Engine.time_scale)
+	Input.action_release("stomp")
+	await t._wait(0.3)
+	ok("nach dem Abbruch bleibt es fest", sea.solid)
+	await hold_tip()
+	ok("Loslassen kippt: flüssig", not sea.solid)
+	await t._wait(0.8)
+	ok("Klecks bricht ein und schwimmt", (p.form as DiveForm).swimming, p.global_position)
+	ok("nur dieses Becken kippt", not room.seas[1].solid and not room.seas[2].solid)
+	# tief tauchen, dann Korken
+	await reach(Vector3(8, top - 7.0, -20), 1.5, 5.0)
+	await t._wait(0.3)
+	var deep := p.global_position.y
+	await hold_tip()
+	ok("fest", sea.solid)
+	await t._until(func() -> bool: return not (p.form as DiveForm)._cork, 1.5)
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	ok("Korken: aus der Tiefe auf die Haut", p.grounded and p.global_position.y > top - 1.0 and deep < top - 5.0, "%.1f -> %.1f" % [deep, p.global_position.y])
+	ok("Zeit läuft wieder normal", is_equal_approx(Engine.time_scale, 1.0), Engine.time_scale)
+	# unter dem Damm ist kein Platz
+	await hold_tip()
+	await t._wait(0.5)
+	p.place(Vector3(0, RoomKipp.HOLE_Y - 0.8, -30.5))
+	await t._wait(0.2)
+	await hold_tip()
+	ok("unter dem Damm versperrt", not sea.solid and (p.form as DiveForm).swimming, p.global_position)
+	# eigene Woge an der Oberfläche
+	p.place(Vector3(9, top - 1.2, -20))
+	await t._wait(0.4)
+	Input.action_press("stomp")
+	await t._wait(0.02)
+	for i in 200:
+		await tick()
+	Input.action_release("stomp")
+	await tick()
+	await tick()
+	var best := 0.0
+	var best_at := Vector3.ZERO
+	for a in 16:
+		for r in 30:
+			var at := Vector3(9, top, -20) + Vector3(cos(TAU * a / 16.0), 0, sin(TAU * a / 16.0)) * r * 0.4
+			if sea.skin.edge_distance(at) > 0.0 and sea.level(at) - top > best:
+				best = sea.level(at) - top
+				best_at = at
+	ok("eigene Woge steht als Hügel, über 2,5 m", sea.solid and best > 2.5, "%.2f m, Radius %.1f" % [best, Vector2(best_at.x - 9, best_at.z + 20).length()])
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	var peak := 0.0
+	for i in 240:
+		t._go(t._toward(best_at + (best_at - Vector3(9, top, -20)) * 0.0))
+		peak = maxf(peak, p.global_position.y - top if p.grounded else 0.0)
+		if p.grounded and p.surface == sea.skin:
+			var gap := absf(p.global_position.y - p.surface.height(p.global_position))
+			if gap > 0.05:
+				ok("steht auf dem, was man sieht", false, gap)
+				break
+		await tick()
+	t._go(Vector3.ZERO)
+	ok("Klecks läuft auf die Woge", peak > best - 0.5, "%.2f von %.2f m" % [peak, best])
+	var before := sea.swells[0].age
+	await t._wait(0.5)
+	ok("eingefroren bleibt eingefroren", is_equal_approx(before, sea.swells[0].age))
+	await hold_tip()
+	await t._wait(0.3)
+	ok("geschmolzen läuft sie weiter", sea.swells.is_empty() or sea.swells[0].age > before)
+
+
+## Wie oft passt der Moment? Anteil der Zeit, in der Fontänen und Fischzug eine Treppe bilden.
+func fenster() -> void:
+	var room: RoomKipp = await _start_kipp()
+	var top := RoomKipp.TOP
+	var fits := 0
+	var longest := 0
+	var run := 0
+	for i in 1000:
+		var s := i / 1000.0 * room.geysers[0].beat * 2.0
+		var good := steps_fit(room.geysers.map(func(g: TipThings.Geyser) -> float: return g.at_time(s)), RoomKipp.DAM + 0.3)
+		run = run + 1 if good else 0
+		longest = maxi(longest, run)
+		fits += 1 if good else 0
+	var window := longest / 1000.0 * room.geysers[0].beat * 2.0
+	print("FENSTER Fontänen: %.0f %% der Zeit, längstes %.2f s, in Zeitlupe %.1f s" % [fits / 10.0, window, window / Tuning.TIP_SLOW])
+	ok("Fontänen: Fenster mindestens 0,8 s", window >= 0.8, window)
+	var tr := room.train
+	fits = 0
+	run = 0
+	longest = 0
+	for i in 1000:
+		tr.clock = i / 1000.0 * tr.cycle()
+		var good := arch_fits(tr, top)
+		run = run + 1 if good else 0
+		longest = maxi(longest, run)
+		fits += 1 if good else 0
+	window = longest / 1000.0 * tr.cycle()
+	print("FENSTER Fischzug: %.0f %% der Zeit, längstes %.2f s" % [fits / 10.0, window])
+	ok("Fischzug: Fenster mindestens 0,8 s", window >= 0.8, window)
+
+
+func steps_fit(tops: Array, goal: float) -> bool:
+	var at := 0.0
+	for h: float in tops + [goal]:
+		if h - at > 2.35 or h < at - 0.8:
+			return false
+		at = h
+	return true
+
+
+## Reicht der eingefrorene Zug vom Meer bis über den Damm?
+func arch_fits(tr: TipThings.Train, top: float) -> bool:
+	var at := top
+	for i in range(tr.N - 1, -1, -1):
+		var k := tr.share(i)
+		if k <= 0.0 or k >= 1.0:
+			continue
+		var h := tr.spot(k).y + 0.42
+		if h - at > 2.4:
+			return false
+		if at >= top + RoomKipp.DAM - 1.0:
+			return true
+		at = h
+	return at >= top + RoomKipp.DAM - 1.0
+
+
+## Der ganze Weg vom Start bis zur Torte ohne Versetzen.
+func weg() -> void:
+	var room: RoomKipp = await _start_kipp()
+	var top := RoomKipp.TOP
+	var clock := 0
+	var stamp := func(what: String) -> void: print("WEG %s bei z %.0f, y %.1f" % [what, p.global_position.z, p.global_position.y - top])
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	await bake()
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	await walk_to(Vector3(3, top, -18), 6.0)
+	stamp.call("über die Haut")
+	await hold_tip()
+	await t._wait(0.5)
+	ok("eingebrochen", (p.form as DiveForm).swimming, p.global_position)
+	ok("unter dem Damm durch", await along([Vector3(0, RoomKipp.HOLE_Y, -25), Vector3(0, RoomKipp.HOLE_Y, -34), Vector3(-4, top - 1.0, -45)], 1.5), p.global_position)
+	stamp.call("Becken 2")
+	# Fontänen: warten, halten, im passenden Moment loslassen
+	await _wait_then_tip(func() -> bool: return steps_fit(room.geysers.map(func(g: TipThings.Geyser) -> float: return g.tall), RoomKipp.DAM + 0.3))
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	for g in room.geysers:
+		if g.tall < 1.0:
+			continue
+		ok("auf Fontäne %.1f m" % g.tall, await hop_to(Vector3(g.global_position.x, top + g.tall, g.global_position.z), 1.2), p.global_position)
+	if not await hop_to(Vector3(0.5, top + RoomKipp.DAM + 0.3, -70.5), 1.4):
+		ok("auf dem Damm", false, p.global_position)
+		return
+	await snap_shot("damm")
+	stamp.call("Damm 2")
+	await walk_to(Vector3(0, top, -78), 5.0)
+	await t._wait(1.2)
+	stamp.call("Becken 3")
+	await reach(Vector3(-11, top - 0.6, -88), 1.5, 5.0)
+	await _wait_then_tip(func() -> bool: return arch_fits(room.train, top) and room.train.share(0) > 0.6)
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	var climbed := true
+	for i in range(TipThings.Train.N - 1, -1, -1):
+		var f := room.train.fish[i]
+		if not f.on or f.global_position.z > -90.0 or f.global_position.z < -108.0:
+			continue
+		climbed = climbed and await hop_to(f.global_position + Vector3.UP * 0.42, 0.8)
+	await snap_shot("fischweg")
+	ok("über den Fischzug geklettert", climbed, p.global_position)
+	await hop_to(Vector3(-0.8, top + RoomKipp.DAM + 0.3, -110.5), 1.6)
+	if p.global_position.y < top + RoomKipp.DAM or p.global_position.z > -108.0:
+		ok("auf dem zweiten Damm", false, p.global_position)
+		return
+	stamp.call("Damm 3")
+	await walk_to(Vector3(0, top, -118), 5.0)
+	await t._wait(1.2)
+	await reach(Vector3(0, top - 0.6, -139), 1.3, 10.0)
+	stamp.call("Becken 4")
+	Input.action_press("stomp")
+	await t._until(func() -> bool: return (p.form as DiveForm).armed, 2.0)
+	await t._until(func() -> bool: return room.seas[3].level(Vector3(0, 0, -142.8)) > top + 2.6, 4.0)
+	Input.action_release("stomp")
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	await t._wait(0.2)
+	await snap_shot("woge")
+	stamp.call("Woge steht, %.1f m am Turm" % (room.seas[3].level(Vector3(0, 0, -142.8)) - top))
+	await walk_to(Vector3(0, top, -142.9), 3.0)
+	ok("von der eigenen Woge auf den Turm", await hop_to(Vector3(0, top + 5.2, -146), 1.6), p.global_position)
+	await walk_to(room.goal_at, 3.0)
+	await t._wait(0.3)
+	ok("Ziel erreicht", finished(), p.global_position)
+	ok("kein Sturz, keine Zeitlupe übrig", is_equal_approx(Engine.time_scale, 1.0) and p.hearts == p.max_hearts, "%s %s" % [Engine.time_scale, p.hearts])
+
+
+## Bild aus einem bestimmten Moment, nur in Gruppen mit der Endung -bild.
+func snap_shot(what: String) -> void:
+	if t._group.ends_with("-bild"):
+		await t._shot("kipp_" + what)
+
+
+func _wait_then_tip(good: Callable) -> void:
+	_stick(Vector2.ZERO)
+	for i in 120 * 25: # Moment abwarten, dann drücken und zielen
+		if good.call():
+			break
+		await tick()
+	Input.action_press("stomp")
+	await t._until(func() -> bool: return (p.form as DiveForm).armed, 2.0)
+	for i in 120 * 12:
+		if good.call():
+			break
+		await tick()
+	_shots_taken += 1
+	await snap_shot("%d_zielen" % _shots_taken)
+	Input.action_release("stomp")
+	await tick()
+	await tick()
+	await snap_shot("%d_kippt" % _shots_taken)
+	await t._until(func() -> bool: return p.grounded, 3.0)
+	await t._wait(0.5)
+	await snap_shot("%d_fest" % _shots_taken)
+
+
+var _shots_taken := 0
+
+
+func walk_to(at: Vector3, timeout := 5.0) -> bool:
+	for i in int(timeout * 120):
+		if t._flat_dist(at) < 0.5 or (p.form as DiveForm).swimming:
+			break
+		t._go(t._toward(at))
+		await tick()
+	t._go(Vector3.ZERO)
+	return t._flat_dist(at) < 1.0
+
+
+## Mit gehaltenem Sprung auf eine Stelle, notfalls mehrere Versuche.
+func hop_to(at: Vector3, near: float) -> bool:
+	for tries in 3:
+		await t._until(func() -> bool: return p.grounded, 3.0)
+		level.camera.yaw = atan2(p.global_position.x - at.x, p.global_position.z - at.z)
+		await tick()
+		var run: float = t._flat_dist(at)
+		while run > 4.2 and p.grounded:
+			t._go(t._toward(at))
+			await tick()
+			run = t._flat_dist(at)
+		Input.action_press("jump")
+		for i in 260:
+			t._go(t._toward(at) * clampf(t._flat_dist(at) * 0.8, 0.0, 1.0))
+			await tick()
+			if i > 12 and p.grounded:
+				break
+		Input.action_release("jump")
+		t._go(Vector3.ZERO)
+		await t._until(func() -> bool: return p.grounded, 3.0)
+		if t._flat_dist(at) < near and absf(p.global_position.y - at.y) < 1.0:
+			return true
+	return false
+
+
+## Gezeichnete Wogen gegen gerechnete, 40000 Punkte.
+func wogenformel() -> void:
+	var sea := Sea.new(Vector3(40, 10, 40))
+	sea.position = Vector3(0, 200, 0)
+	level.add_child(sea)
+	for spec: Array in [[Vector3(-5, 0, 3), 3.4, 1.2], [Vector3(8, 0, -6), 2.6, 2.4], [Vector3(2, 0, 9), 3.0, 0.5]]:
+		sea.swell(spec[0], spec[1])
+		sea.swells.back().age = spec[2]
+	sea.solid = true
+	var size := 200
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://tests/swell_formula.gdshader")
+	var list := PackedVector4Array()
+	list.resize(Sea.SWELLS)
+	for i in sea.swells.size():
+		var w := sea.swells[i]
+		list[i] = Vector4(w.origin.x, w.origin.z, w.radius_at(w.age), w.height_at(w.age))
+	mat.set_shader_parameter("swell", list)
+	mat.set_shader_parameter("swell_count", sea.swells.size())
+	mat.set_shader_parameter("swell_width", Tuning.SWELL_WIDTH)
+	var rect := ColorRect.new()
+	rect.size = Vector2(size, size)
+	rect.material = mat
+	var view := SubViewport.new()
+	view.size = Vector2i(size, size)
+	view.use_hdr_2d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.add_child(rect)
+	add_child(view)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var img := view.get_texture().get_image()
+	var worst := 0.0
+	for y in size:
+		for x in size:
+			var px := (x + 0.5) / size * 40.0 - 20.0
+			var pz := (y + 0.5) / size * 40.0 - 20.0
+			worst = maxf(worst, absf(img.get_pixel(x, y).r - sea.swell_at(px, pz)))
+	ok("Wogen: Shader = Logik, Abweichung unter 5 mm", worst < 0.005, "%.5f m" % worst)
+
+
+## Wildes Drücken: nie im festen Pudding eingeschlossen, nie in Zeitlupe hängen geblieben.
+## Gruppe raum_kipp-chaos-<startwert>
+func chaos() -> void:
+	var rng := RandomNumberGenerator.new()
+	var run: int = t._group.get_slice("-", 2).to_int()
+	rng.seed = 77 + run
+	var room: RoomKipp = await _start_kipp(Vector3(0, RoomKipp.TOP + 1.0, [-20.0, -40.0, -85.0, -125.0][run % 4]))
+	var trapped := 0
+	var worst := 0
+	var slow := 0
+	var slowest := 0
+	var tips := [0]
+	for s in room.seas:
+		s.tipped.connect(func(_on: bool) -> void: tips[0] += 1)
+	var last_free := p.global_position
+	var lost := 0
+	var dry := 0
+	for i in 120 * 45:
+		if i % 25 == 0:
+			_stick(Vector2.from_angle(rng.randf() * TAU) * rng.randf())
+			level.camera.pitch = rng.randf_range(-1.0, 0.6)
+			for action: Array in [["jump", 0.4, 0.6], ["whirl", 0.06, 1.0], ["stomp", 0.5, 0.25]]: # Name, drücken, loslassen
+				if not Input.is_action_pressed(action[0]) and rng.randf() < action[1]:
+					Input.action_press(action[0])
+				elif Input.is_action_pressed(action[0]) and rng.randf() < action[2]:
+					Input.action_release(action[0])
+		await tick()
+		var me := p.global_position
+		var sea := Sea.near(me)
+		var form := p.form as DiveForm
+		var inside := sea != null and sea.solid and form._cork == null and me.y < sea.level(me) - 1.2 and not p.dead
+		trapped = trapped + 1 if inside else 0
+		if trapped == 60:
+			print("GEFANGEN ", me, " vorher frei ", last_free)
+		if not inside:
+			last_free = me
+		lost = lost + 1 if sea == null and not p.dead else 0
+		if form.swimming and Water.here(me + Vector3.DOWN) == null and form._cork == null and not p.dead:
+			dry += 1
+		if lost > 120 * 3: # am Rand oder auf der Startinsel: zurück ins Becken
+			lost = 0
+			var s := room.seas[rng.randi() % 4]
+			p.place(s.position + Vector3(rng.randf_range(-12, 12), 2.0, rng.randf_range(-10, 10)))
+		worst = maxi(worst, trapped)
+		slow = slow + 1 if Engine.time_scale < 0.9 and not form.charging else 0
+		slowest = maxi(slowest, slow)
+		if not me.is_finite() or me.y < Tuning.SEA_Y - 2.0:
+			ok("Position bleibt gültig", false, me)
+			return
+	_stick(Vector2.ZERO)
+	for action: String in ["jump", "whirl", "stomp"]:
+		Input.action_release(action)
+	await t._wait(1.0)
+	ok("nie im festen Pudding eingeschlossen", worst < 60, "%d Schritte, %d-mal gekippt" % [worst, tips[0]])
+	ok("oft genug gekippt, damit der Test etwas sagt", tips[0] >= 5, tips[0])
+	ok("schwimmt nie in der Luft", dry < 5, "%d Schritte" % dry)
+	ok("Zeitlupe endet immer", slowest < 40 and is_equal_approx(Engine.time_scale, 1.0), "%d Schritte" % slowest)

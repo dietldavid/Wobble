@@ -46,6 +46,11 @@ func wave_base() -> float:
 	return global_position.y
 
 
+## Ursprung einer Welle, die jemand hier auslöst.
+func wave_origin(pos: Vector3) -> Vector3:
+	return pos
+
+
 ## Delle unter den Füßen (nur Optik).
 func set_dent(_pos: Vector3, _amount: float) -> void:
 	pass

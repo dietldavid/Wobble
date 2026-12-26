@@ -63,7 +63,7 @@ func _run() -> void:
 			await proben.views(key)
 		else:
 			if _group.ends_with("-bild"):
-				proben.film()
+				if not _group.begins_with("raum_kipp"): proben.film()
 			await proben.call(what)
 		groups_done = true
 	var groups := {

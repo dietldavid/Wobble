@@ -15,16 +15,19 @@ Der vollständige Auftrag steht in `AUFTRAG2.md`.
    Erste Rückmeldung: in der Lagune nicht weitergewusst. Behoben: Blubberkuchen macht es vor, Taste steht am Glas,
    Hilfe und Goldfisch im ganzen Level, Test `raum_becken-ahnungslos-0` bis `-2`.
 
+3b. **Das Meer kippt, Probe** – wartet auf das Urteil. Neue Leitidee fürs Puddingbecken (Plan in `PLAN_PUDDINGBECKEN.md`):
+   flüssig oder fest, jederzeit. Szene `raum_kipp` mit vier Becken: durchbrechen, Fontänen, Fischzug, eigene Woge.
+
 ## Offen
 
-3b. Puddingbecken in Endqualität: Grafik, Spielereien, starke Gegner, goldener Gegner, dann ersetzt es Level 2
+3c. Alle zehn Abschnitte grob spielbar, dann Urteil, dann Grafik, Musik, Verstecke; danach ersetzt es Level 2
 4. übrige Level umbauen: Verwandlungen, Arenen, Zwischenbosse in Level 2, 4 und 6, goldene Gegner
 5. Finale gegen Baronesse Baiser, Ausbau der Backstube, Meisterprüfungen, Kostüme, Verstecke
 6. Feinschliff, Bericht
 
 ## Als Nächstes
 
-Urteil zum Rohbau abwarten, Ablauf anpassen, dann 3b.
+Urteil zum Kippen abwarten, Gefühl anpassen, dann 3c.
 
 ## Bekannt
 
