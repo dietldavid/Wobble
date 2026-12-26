@@ -19,6 +19,8 @@ class Door extends Node3D:
 	var _tone := Color.WHITE
 	var _used := false
 	var _name := "" ## eigener Name statt eines Levels
+	var patience := 0.0 ## so lange muss man im Tor stehen bleiben; 0 = gleich hindurch
+	var _stood := 0.0
 
 	func _init(id: String, tone: Color, caption := "") -> void:
 		target = id
@@ -72,16 +74,21 @@ class Door extends Node3D:
 		l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS # sonst verwischt die Tiefenschärfe die Schrift
 		add_child(l)
 
-	func _physics_process(_delta: float) -> void:
+	func _physics_process(delta: float) -> void:
 		var p := Player.current
 		if p == null or p.dead or p.frozen or _used:
 			return
 		var at := global_transform.affine_inverse() * p.global_position
 		if open and absf(at.x) < 1.2 and absf(at.z) < 0.55 and at.y > -0.8 and at.y < 3.0:
+			_stood += delta
+			if _stood < patience:
+				return
 			_used = true
 			p.frozen = true
 			Sfx.play("rescue", 0.7, -6.0)
 			Game.goto(target)
+		else:
+			_stood = 0.0
 
 
 func _init() -> void:

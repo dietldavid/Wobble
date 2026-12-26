@@ -22,7 +22,18 @@
 | fester Bezug auf ein Ziel | Bosse |
 | weit weg | Staunen, Ritte |
 
-## Level 2: Puddingbecken
+## Level 2: Der Hafen in der Schüssel (`raum_hafen`)
+
+**Idee: ein Ort, den man mit einer Taste umkippt.** Flüssig oder fest verändert für alle alles: Wege,
+Leute, Boote, Gegner. Aus dem Urteil zur Probe: Mechaniken allein sind kein Level.
+
+- Der Ort lebt auch ohne Aufgabe: Leute laufen Schlittschuh oder plumpsen hinein, Boote zum Mitfahren, Glocke, Flaschenpost, Trampoline.
+- Fünf Aufgaben, freie Reihenfolge, drei reichen. Jede braucht das Kippen anders: Entchen (fest fangen), Fußball (fest),
+  Wrack (flüssig, tauchen), Möwennest (im richtigen Moment einfrieren), Piraten (flüssig, dann fest).
+- Fortschritt sieht man am Himmel: Mit jeder Laterne wird es Abend.
+- Finale nutzt alles: Wal im Sprung einfrieren, über die Spritzkrone auf den Rücken, Leuchtturm anzünden.
+
+## Früherer Entwurf: Puddingbecken als Korridor (`raum_becken`)
 
 **Idee: Deine Druckwelle bewegt die Welt.** Erst öffnet sie, dann schiebt sie, dann zielt man mit
 ihr, am Ende springt sie von allein weiter.

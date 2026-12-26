@@ -1,7 +1,7 @@
 class_name TipThings
 ## Was mit dem Meer erstarrt: Fontänen, springende Fische, treibende Beeren.
 
-const VANILLA := Color(1.0, 0.86, 0.55)
+const VANILLA := Color(1.0, 0.82, 0.42)
 
 
 ## Fontäne: steigt und fällt im Takt. Flüssig wirft sie Klecks hoch, fest ist sie ein Turm.

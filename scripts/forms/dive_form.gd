@@ -76,8 +76,7 @@ func reset() -> void:
 	_stop_aim()
 	_may = false
 	_cork = null
-	swimming = false
-	bubble = null
+	_leave_water() # auch den Schwimmmodus des Körpers, sonst gilt fester Boden als Luft
 	_dash = 0.0
 	_ride = 0.0
 	_kept_input = Vector2.ZERO

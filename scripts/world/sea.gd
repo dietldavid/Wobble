@@ -67,8 +67,9 @@ func _ready() -> void:
 	_front.w = 1.0 if solid else 0.0
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(size.x, size.z)
-	plane.subdivide_width = int(size.x / 0.45)
-	plane.subdivide_depth = int(size.z / 0.45)
+	var cell := 0.45 if size.x < 45.0 else 0.62
+	plane.subdivide_width = int(size.x / cell)
+	plane.subdivide_depth = int(size.z / cell)
 	for shader: Shader in [preload("res://shaders/pudding_sea.gdshader"), preload("res://shaders/pudding_skin.gdshader")]:
 		var m := ShaderMaterial.new()
 		m.shader = shader

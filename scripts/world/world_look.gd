@@ -24,6 +24,17 @@ const PALETTES := {
 		"jelly": [[Color(1.0, 0.48, 0.03), Color(0.6, 0.1, 0.0)], [Color(0.55, 0.2, 0.98), Color(0.16, 0.0, 0.42)], [Color(0.98, 0.8, 0.08), Color(0.65, 0.28, 0.0)]],
 		"grass": [Color(1.0, 0.82, 0.3), Color(1.0, 0.5, 0.35), Color(0.95, 0.95, 0.6)],
 	},
+	"hafen": { # goldener Nachmittag, wird mit dusk() zu "hafen_nacht"
+		"top": Color(0.2, 0.46, 0.92), "horizon": Color(1.0, 0.66, 0.42), "cloud": Color(1, 0.93, 0.84), "shade": Color(1.0, 0.6, 0.58),
+		"sun": Color(1.0, 0.76, 0.48), "sun_angle": Vector3(-30, -48, 0), "energy": 1.3, "ambient": 0.7,
+		"sea": [Color(0.5, 0.2, 0.3), Color(0.8, 0.42, 0.45), Color(1.0, 0.85, 0.75)],
+		"jelly": [[Color(1.0, 0.45, 0.6), Color(0.55, 0.05, 0.25)], [Color(0.3, 0.75, 0.95), Color(0.05, 0.2, 0.5)], [Color(1.0, 0.7, 0.25), Color(0.6, 0.25, 0.0)]],
+		"grass": [Color(0.5, 0.85, 0.4), Color(0.8, 0.92, 0.4), Color(1.0, 0.7, 0.8)],
+	},
+	"hafen_nacht": {
+		"top": Color(0.025, 0.03, 0.17), "horizon": Color(0.5, 0.22, 0.46), "cloud": Color(0.4, 0.25, 0.5), "shade": Color(0.14, 0.08, 0.3),
+		"sun": Color(0.6, 0.66, 1.0), "sun_angle": Vector3(-42, -72, 0), "energy": 0.5, "ambient": 0.75,
+	},
 	"backstube": {
 		"top": Color(0.2, 0.5, 0.95), "horizon": Color(1.0, 0.85, 0.72), "cloud": Color(1, 0.97, 0.94), "shade": Color(1.0, 0.75, 0.72),
 		"sun": Color(1.0, 0.9, 0.74), "sun_angle": Vector3(-46, 30, 0), "energy": 1.35, "ambient": 0.8,
@@ -68,6 +79,8 @@ var palette: Dictionary
 var env: Environment
 var sun: DirectionalLight3D
 var _attributes := CameraAttributesPractical.new()
+var _sky: ShaderMaterial
+var _far: ShaderMaterial ## das Meer hinter allem
 
 
 func _init(palette_name: String) -> void:
@@ -78,6 +91,7 @@ func _ready() -> void:
 	add_to_group("world_look")
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = preload("res://shaders/sky.gdshader")
+	_sky = sky_mat
 	sky_mat.set_shader_parameter("top", palette.top)
 	sky_mat.set_shader_parameter("horizon", palette.horizon)
 	sky_mat.set_shader_parameter("cloud", palette.cloud)
@@ -134,6 +148,7 @@ func _ready() -> void:
 	sea.size = Vector2(1400, 1400)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/chocolate.gdshader")
+	_far = m
 	m.set_shader_parameter("deep", palette.sea[0])
 	m.set_shader_parameter("light", palette.sea[1])
 	m.set_shader_parameter("cream", palette.sea[2])
@@ -143,6 +158,26 @@ func _ready() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.tree_exiting.connect(func() -> void: Waves.unregister(m))
 	apply_quality()
+
+
+## Blendet die Stimmung in Richtung einer zweiten Palette, k = 0..1.
+func dusk(other: String, k: float) -> void:
+	var b: Dictionary = PALETTES[other]
+	for pair: Array in [["top", "top"], ["horizon", "horizon"], ["cloud", "cloud"], ["cloud_shade", "shade"]]:
+		_sky.set_shader_parameter(pair[0], (palette[pair[1]] as Color).lerp(b[pair[1]], k))
+	_far.set_shader_parameter("horizon", (palette.horizon as Color).lerp(b.horizon, k))
+	for pair: Array in [["deep", 0], ["light", 1], ["cream", 2]]:
+		_far.set_shader_parameter(pair[0], (palette.sea[pair[1]] as Color).lerp((palette.sea[pair[1]] as Color) * Color(0.16, 0.12, 0.3), k))
+	_sky.set_shader_parameter("stars", smoothstep(0.55, 1.0, k))
+	env.ambient_light_energy = lerpf(palette.ambient, b.ambient, k)
+	var haze := (palette.horizon as Color).lerp(b.horizon, k)
+	if Water._under: # unter Wasser gilt dessen Nebel; der hier kommt beim Auftauchen zurück
+		Water._saved["fog_light_color"] = haze
+	else:
+		env.fog_light_color = haze
+	sun.light_color = (palette.sun as Color).lerp(b.sun, k)
+	sun.light_energy = lerpf(palette.energy, b.energy, k)
+	sun.rotation_degrees = (palette.sun_angle as Vector3).lerp(b.sun_angle, k)
 
 
 ## Stellt Schatten, Umgebungsverdeckung, Kantenglättung und Tiefenschärfe nach Grafikstufe ein.

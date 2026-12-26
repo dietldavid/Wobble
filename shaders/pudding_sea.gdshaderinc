@@ -6,8 +6,8 @@
 
 uniform vec3 tone : source_color = vec3(0.15, 0.85, 0.8);
 uniform vec3 deep : source_color = vec3(0.02, 0.36, 0.6);
-uniform vec3 skin : source_color = vec3(1.0, 0.86, 0.55);
-uniform vec3 fold : source_color = vec3(0.98, 0.66, 0.36);
+uniform vec3 skin : source_color = vec3(1.0, 0.8, 0.34);
+uniform vec3 fold : source_color = vec3(1.0, 0.6, 0.2);
 uniform float base_y = 0.0;
 uniform vec4 front = vec4(0.0, 0.0, 999.0, 0.0); // x, z, Radius, neuer Zustand (1 = fest)
 uniform float aim = 0.0; // 0..1, während der Spieler zielt
@@ -56,3 +56,9 @@ float folds(vec2 p) {
 	return (a * 0.6 + b * 0.4) * (0.25 + 0.75 * patches);
 }
 
+
+// Sahnelinien: auf dem flüssigen Meer treiben sie, im festen sind sie eingefroren (t = 0).
+float cream_net(vec2 p, float t) {
+	vec2 q = p * 0.5;
+	return abs(sin(q.x + sin(q.y * 1.3 + t * 0.8)) * sin(q.y * 1.1 + sin(q.x * 0.9 - t * 0.6)));
+}

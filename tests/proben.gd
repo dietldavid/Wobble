@@ -12,6 +12,7 @@ const SHOTS := {
 	"raum_arena": [[Vector3(0, 1, 34), 0.0], [Vector3(6, 1, 33), -0.7], [Vector3(0, 1, 6), 0.0]],
 	"raum_becken": [[Vector3(0, 30, -2), 0.0], [Vector3(-1, 24, -7), 0.0], [Vector3(0, 21.5, -21), 0.0], [Vector3(0, 35.6, 22), 0.0], [Vector3(0, 24, -8), 0.0], [Vector3(0, 20, -42), 0.0], [Vector3(-12, 16, -56), 0.6], [Vector3(0, 18, -118), 0.0], [Vector3(0, 19, -172), 0.0], [Vector3(0, 11, -190), 0.0], [Vector3(-14, 16, -234), 0.0], [Vector3(4, 17, -240), 0.0], [Vector3(200, 14, -10), 0.0], [Vector3(200, 14, -60), 0.0], [Vector3(0, 25, -340), 0.0]],
 	"raum_kipp": [[Vector3(0, 26, 6), 0.0], [Vector3(-6, 25, -14), 0.3], [Vector3(-4, 23, -42), 0.0], [Vector3(0, 18, -40), 0.0], [Vector3(0, 23, -80), 0.0], [Vector3(0, 23, -120), 0.0]],
+	"raum_hafen": [[Vector3(0, 27, 40), 0.0], [Vector3(-12, 26, 30), 0.9], [Vector3(-40, 28, 14), 1.2], [Vector3(-20, 15, 4), 0.5], [Vector3(6, 23, 0), 3.14], [Vector3(38, 28, 24), 0.9], [Vector3(0, 40.5, -29.6), 3.14]],
 	"spielplatz": [[Vector3(0, 1, 6), 0.0]],
 }
 
@@ -2138,3 +2139,384 @@ func chaos() -> void:
 	ok("oft genug gekippt, damit der Test etwas sagt", tips[0] >= 5, tips[0])
 	ok("schwimmt nie in der Luft", dry < 5, "%d Schritte" % dry)
 	ok("Zeitlupe endet immer", slowest < 40 and is_equal_approx(Engine.time_scale, 1.0), "%d Schritte" % slowest)
+
+
+# --- Hafen ---
+
+func _start_hafen(at := Vector3.INF) -> RoomHafen:
+	Balance.level = 1
+	Game.data.options.difficulty = 1
+	if at != Vector3.INF:
+		p.place(at)
+		p.invincible = 0.0
+	level.camera.snap()
+	await t._wait(0.4)
+	return level as RoomHafen
+
+
+func _view(name_it: String, at: Vector3, yaw: float, wait := 0.8, pitch := Tuning.CAM_PITCH) -> void:
+	p.place(at)
+	p.invincible = 0.0
+	level.camera.yaw = yaw
+	level.camera.pitch = pitch
+	level.camera.snap()
+	await t._wait(wait)
+	await t._shot("hafen_" + name_it)
+
+
+## Bilder der wichtigsten Zustände: festes Meer, Plumps, Abend, Walsprung, Fest.
+func zustand() -> void:
+	var h := await _start_hafen()
+	var top := RoomHafen.TOP
+	h.sea.tip(Vector3(0, top, 20))
+	await t._wait(6.0)
+	await _view("fest", Vector3(4, top + 1.0, 26), 0.2, 1.0)
+	await _view("ball", Vector3(-12, top + 1.0, 24), 1.4, 1.0)
+	h.sea.tip(Vector3(0, top, 20))
+	await t._wait(0.7)
+	await t._shot("hafen_plumps")
+	h._night_goal = 0.5
+	h.set_night(0.5)
+	await _view("abend", RoomHafen.TOWER * Vector3(1, 0, 0) + h.shore(60, 3.0) + Vector3.UP, 1.0, 1.0)
+	h.done = {"a": 1, "b": 1, "c": 1}
+	h._night_goal = 0.8
+	h.set_night(0.8)
+	h.whale.wake()
+	await t._until(func() -> bool: return h.whale.leap() > 0.42, 15.0)
+	h.sea.tip(Vector3(0, top, 0))
+	await _view("sprung", Vector3(-10, top + 1.0, 2), -0.25, 1.0, -0.1)
+	p.place(Vector3(0, RoomHafen.GALLERY + 0.3, RoomHafen.TOWER.z + 3.0))
+	await t._wait(3.0)
+	await t._shot("hafen_party1")
+	ok("Fest läuft, auch nach dem Versetzen aus dem Wasser", h.festival, p.grounded)
+	await t._wait(4.5)
+	await t._shot("hafen_party2")
+
+
+## Meer in den gewünschten Zustand kippen, mit den echten Tasten.
+func _make(h: RoomHafen, solid: bool) -> bool:
+	for tries in 4:
+		if h.sea.solid == solid:
+			break
+		await t._until(func() -> bool: return p.grounded or (p.form as DiveForm).swimming, 3.0)
+		await hold_tip()
+		await t._wait(0.4)
+	return h.sea.solid == solid
+
+
+## Läuft oder schwimmt an der Oberfläche zu einem Punkt.
+func _go_to(at: Vector3, near := 1.5, timeout := 14.0) -> bool:
+	for i in int(timeout * 120):
+		if t._flat_dist(at) < near:
+			_stick(Vector2.ZERO)
+			return true
+		if (p.form as DiveForm).swimming:
+			_steer_to(Vector3(at.x, RoomHafen.TOP - 0.2, at.z))
+		else:
+			_stick(Vector2.ZERO)
+			t._go(t._toward(at))
+		await tick()
+	_stick(Vector2.ZERO)
+	t._go(Vector3.ZERO)
+	return false
+
+
+func _play_enten(h: RoomHafen) -> bool:
+	await _make(h, true)
+	for d in h.ducks:
+		for i in 120 * 14:
+			if d.state != HafenThings.Ente.State.FREI:
+				break
+			t._go(t._toward(d.global_position))
+			await tick()
+	t._go(Vector3.ZERO)
+	var got := h.ducks.filter(func(d: HafenThings.Ente) -> bool: return d.state != HafenThings.Ente.State.FREI).size()
+	var oma: Vector3 = h.who["enten"].global_position
+	await _go_to(oma, 4.0, 20.0)
+	await t._wait(0.6)
+	print("HAFEN Entchen gefangen %d, daheim %d" % [got, h.home_ducks])
+	return h.done.has("enten")
+
+
+func _play_ball(h: RoomHafen) -> bool:
+	await _make(h, true)
+	var tries := 0
+	for i in 120 * 70:
+		if h.goals >= 3:
+			break
+		var b := h.ball.global_position
+		var aim := Vector3(RoomHafen.GOAL.x, b.y, RoomHafen.GOAL.z + (3.0 if h.kickers[0].global_position.z < RoomHafen.GOAL.z else -3.0))
+		var dir := (aim - b)
+		dir.y = 0
+		var behind := b - dir.normalized() * 2.6
+		var side := (p.global_position - b)
+		side.y = 0
+		if side.normalized().dot(-dir.normalized()) > 0.985 and side.length() < 4.5:
+			t._go(t._toward(b))
+			if side.length() < 2.0 and Input.is_action_pressed("whirl") == false:
+				Input.action_press("whirl")
+				tries += 1
+		else:
+			Input.action_release("whirl")
+			if side.normalized().dot(dir.normalized()) > 0.2: # erst um den Ball herum
+				behind += Vector3(-dir.z, 0, dir.x).normalized() * 3.0
+			t._go(t._toward(behind))
+		await tick()
+	Input.action_release("whirl")
+	t._go(Vector3.ZERO)
+	print("HAFEN Tore %d nach %d Schüssen" % [h.goals, tries])
+	return h.done.has("ball")
+
+
+func _play_wrack(h: RoomHafen) -> bool:
+	await _go_to(Vector3(-14, 0, 4), 2.5, 16.0)
+	await _make(h, false)
+	await t._wait(0.5)
+	var box := h.chest.global_position
+	for i in 120 * 16: # Quallen kommen zu nah: wegstoßen, wie ein Mensch
+		if h.chest.open:
+			break
+		_steer_to(box + Vector3(2.5, 2.5, 1.0))
+		var threat := h.quallen.any(func(q: Variant) -> bool: return is_instance_valid(q) and q.state != Qualle.State.STUNNED and q.global_position.distance_to(p.global_position) < 5.0)
+		if threat or p.global_position.distance_to(box) < 6.0:
+			Input.action_press("stomp")
+			await tick()
+			await tick()
+			Input.action_release("stomp")
+		await tick()
+	await t._wait(0.9)
+	var found := h.get_node_or_null("Fund") as Node3D
+	if found:
+		await reach(found.global_position, 1.0, 6.0)
+	await t._wait(0.2)
+	print("HAFEN Kiste offen %s, trägt '%s', Herzen %d" % [h.chest.open, h.carry, p.hearts])
+	await reach(Vector3(-14, RoomHafen.TOP - 1.0, 14), 2.0, 10.0)
+	await _go_to(Vector3(-4.0, 0, 32), 1.5, 14.0)
+	await t._wait(0.4)
+	return h.done.has("wrack")
+
+
+func _climb(tops: Array) -> bool:
+	for w: Walkable in tops:
+		var at := w.global_position
+		at.y = w.height(at)
+		if at.y < p.global_position.y - 0.8 or at.y < RoomHafen.TOP + 0.4:
+			continue
+		if not await hop_to(at, 1.5):
+			print("HAFEN hängt vor Stufe %s bei %s" % [at, p.global_position])
+			return false
+	return true
+
+
+func _play_brief(h: RoomHafen) -> bool:
+	await _make(h, false)
+	await _go_to(Vector3(6, 0, -13), 1.5, 14.0)
+	for tries in 3:
+		await _make(h, false)
+		await _wait_then_tip(func() -> bool: return steps_fit(h.geysers.map(func(g: TipThings.Geyser) -> float: return g.tall), RoomHafen.ROCK_TOP))
+		if await _climb(h.geysers):
+			break
+		await _go_to(Vector3(6, 0, -13), 1.5, 14.0)
+	await hop_to(Vector3(33.6, RoomHafen.TOP + RoomHafen.ROCK_TOP, -5.6), 1.6)
+	await walk_to(Vector3(36.4, 0, -6), 3.0)
+	await t._wait(0.3)
+	print("HAFEN trägt '%s' auf %.1f m" % [h.carry, p.global_position.y - RoomHafen.TOP])
+	await _go_to(h.who["brief"].global_position, 4.0, 16.0)
+	await t._wait(0.4)
+	return h.done.has("brief")
+
+
+func _play_piraten(h: RoomHafen) -> bool:
+	await _make(h, true)
+	for round_no in 7:
+		if h.done.has("piraten"):
+			break
+		await _go_to(RoomHafen.RAFT + Vector3(-7, 0, -5), 3.0, 14.0)
+		await _make(h, false)
+		await t._wait(0.5)
+		await _make(h, true)
+		await t._until(func() -> bool: return p.grounded, 2.0)
+		for i in 120 * 5:
+			var best: Pirat = null
+			for e: Pirat in h.pirates:
+				if is_instance_valid(e) and e.sunk and not e.tossed and (best == null or t._flat_dist(e.global_position) < t._flat_dist(best.global_position)):
+					best = e
+			if best == null:
+				break
+			t._go(t._toward(best.global_position))
+			await tick()
+		for bit: Node in get_tree().get_nodes_in_group("enemy"): # Teilstücke des Anführers
+			for i in 120 * 6:
+				if not is_instance_valid(bit) or bit is Pirat or bit is Qualle or (bit as Enemy).tossed:
+					break
+				t._go(t._toward((bit as Enemy).global_position))
+				if t._flat_dist((bit as Enemy).global_position) < 2.0 and i % 40 < 20:
+					Input.action_press("whirl")
+				else:
+					Input.action_release("whirl")
+				await tick()
+		Input.action_release("whirl")
+	t._go(Vector3.ZERO)
+	await t._wait(0.5)
+	print("HAFEN Piraten übrig %d, Herzen %d" % [h.pirates.size(), p.hearts])
+	return h.done.has("piraten")
+
+
+func _play_finale(h: RoomHafen) -> bool:
+	for tries in 4:
+		await _go_to(Vector3(-17, 0, -5), 1.5, 16.0)
+		await _make(h, false)
+		await t._until(func() -> bool: return h.whale.leap() > 0.0 and h.whale.leap() < 0.1, 12.0)
+		Input.action_press("stomp")
+		await t._until(func() -> bool: return h.whale.leap() > 0.5, 25.0)
+		Input.action_release("stomp")
+		await t._until(func() -> bool: return p.grounded, 3.0)
+		await t._wait(0.3)
+		if not h.sea.solid or not await _climb(h.crown):
+			continue
+		var w := h.whale.global_position
+		var at := Vector3(clampf(p.global_position.x, -3, 3), 0, w.z + 1.0)
+		at.y = h.whale.height(at)
+		print("HAFEN letzte Stufe %.1f m, Walrücken %.1f m, Balkon %.1f m" % [p.global_position.y - RoomHafen.TOP, at.y - RoomHafen.TOP, RoomHafen.GALLERY - RoomHafen.TOP])
+		if not await hop_to(at, 2.0):
+			continue
+		var edge := Vector3(clampf(p.global_position.x, -2, 2), 0, w.z - 1.5)
+		await walk_to(edge, 2.0)
+		if await hop_to(Vector3(0, RoomHafen.GALLERY, RoomHafen.TOWER.z + 2.6), 1.8):
+			break
+	await t._wait(0.5)
+	return h.festival
+
+
+func enten() -> void:
+	ok("Entchen heimgebracht", await _play_enten(await _start_hafen()), p.global_position)
+
+
+func ball() -> void:
+	ok("drei Tore geschossen", await _play_ball(await _start_hafen()), p.global_position)
+
+
+func wrack() -> void:
+	ok("Laterne aus dem Wrack geholt", await _play_wrack(await _start_hafen()), p.global_position)
+
+
+func brief() -> void:
+	ok("Päckchen aus dem Nest geholt", await _play_brief(await _start_hafen()), p.global_position)
+
+
+func piraten() -> void:
+	ok("Piraten versenkt", await _play_piraten(await _start_hafen()), p.global_position)
+
+
+func finale() -> void:
+	var h := await _start_hafen()
+	ok("Wal schläft am Anfang", not h.whale.awake)
+	for quest: String in ["enten", "ball", "wrack"]:
+		h.lantern(quest, "")
+	ok("Fest auf dem Leuchtturm", await _play_finale(h), p.global_position)
+	await t._wait(11.0)
+	ok("nach dem Fest geht es weiter", not p.frozen and not level.camera.stage.is_valid(), p.frozen)
+
+
+## Alles am Stück, ohne ein einziges Versetzen.
+func ganz() -> void:
+	var h := await _start_hafen()
+	ok("Entchen", await _play_enten(h))
+	ok("Fußball", await _play_ball(h))
+	ok("Wrack", await _play_wrack(h))
+	ok("Fest", await _play_finale(h), p.global_position)
+
+
+## Andere Zufallswerte: raum_hafen-elfer-<startwert>
+func elfer() -> void:
+	seed(t._group.get_slice("-", 2).to_int() * 77 + 1)
+	ok("drei Tore geschossen", await _play_ball(await _start_hafen()), p.global_position)
+
+
+## Aus dem Wasser versetzt (Neustart): steht danach fest auf festem Boden und kann springen.
+func neustart() -> void:
+	var h := await _start_hafen(Vector3(8, RoomHafen.TOP - 5.0, 8))
+	ok("taucht", (p.form as DiveForm).swimming)
+	p.to_checkpoint()
+	p.place(Vector3(0, RoomHafen.TOP + 1.8, 36))
+	await t._wait(0.6)
+	ok("steht auf dem Steg", p.grounded and not (p.form as DiveForm).swimming, p.global_position)
+	var y := p.global_position.y
+	Input.action_press("jump")
+	await t._wait(0.3)
+	Input.action_release("jump")
+	ok("kann dort springen", p.global_position.y > y + 0.8, p.global_position.y - y)
+	ok("Leute sind da", h.folk.size() >= 16, h.folk.size())
+
+
+## Wildes Drücken im Hafen: raum_hafen-wild-<startwert>. Nie eingeschlossen, nie draußen, nie Zeitlupe übrig.
+func wild() -> void:
+	var rng := RandomNumberGenerator.new()
+	var run: int = t._group.get_slice("-", 2).to_int()
+	rng.seed = 500 + run
+	var h := await _start_hafen()
+	if run % 2: # die Hälfte der Läufe am Abend mit springendem Wal
+		for quest: String in ["enten", "ball", "wrack"]:
+			h.lantern(quest, "")
+	var tips := [0]
+	h.sea.tipped.connect(func(_on: bool) -> void: tips[0] += 1)
+	var trapped := 0
+	var worst := 0
+	var stuck := 0
+	var stuck_most := 0
+	var last := p.global_position
+	var way := 0.0
+	for i in 120 * 45:
+		if i % 25 == 0:
+			_stick(Vector2.from_angle(-PI / 2 + rng.randf_range(-1.2, 1.2)) * rng.randf_range(0.5, 1.0))
+			if i % 300 == 0:
+				var to := Vector3(rng.randf_range(-25, 25), 0, rng.randf_range(-20, 25)) - p.global_position # auf eine Stelle im Meer zu, sonst klebt er am Ufer
+				level.camera.yaw = atan2(-to.x, -to.z) if i % 600 == 0 else rng.randf() * TAU
+			level.camera.pitch = rng.randf_range(-1.0, 0.5)
+			for action: Array in [["jump", 0.35, 0.6], ["whirl", 0.08, 1.0], ["stomp", 0.4, 0.3]]:
+				if not Input.is_action_pressed(action[0]) and rng.randf() < action[1]:
+					Input.action_press(action[0])
+				elif Input.is_action_pressed(action[0]) and rng.randf() < action[2]:
+					Input.action_release(action[0])
+		await tick()
+		var me := p.global_position
+		way += me.distance_to(last)
+		stuck = stuck + 1 if me.distance_to(last) < 0.002 and not p.frozen else 0
+		stuck_most = maxi(stuck_most, stuck)
+		last = me
+		var form := p.form as DiveForm
+		var inside: bool = h.sea.solid and form._cork == null and me.y < maxf(h.sea.level(me), h.ground(me)) - 1.2 and not p.dead
+		trapped = trapped + 1 if inside else 0
+		if trapped == 60:
+			print("GEFANGEN ", me)
+		worst = maxi(worst, trapped)
+		if not me.is_finite() or Vector2(me.x, me.z).length() > 71.0 or me.y < h.ground(me) - 3.0 or me.y > RoomHafen.TOP + 60.0:
+			ok("bleibt in der Schüssel", false, "%s Boden %.1f" % [me, h.ground(me)])
+			return
+	_stick(Vector2.ZERO)
+	for action: String in ["jump", "whirl", "stomp"]:
+		Input.action_release(action)
+	await t._wait(1.0)
+	ok("nie eingeschlossen", worst < 60, "%d Schritte, %d-mal gekippt, %.0f m unterwegs" % [worst, tips[0], way])
+	ok("oft genug gekippt und weit genug herumgekommen", tips[0] >= 4 and way > 100.0, "%d, %.0f m" % [tips[0], way])
+	ok("hängt nirgends", stuck_most < 240, stuck_most)
+	ok("Zeit läuft normal", is_equal_approx(Engine.time_scale, 1.0), Engine.time_scale)
+
+
+## Das Tor zurück: hindurchlaufen tut nichts, stehen bleiben schon.
+func tor() -> void:
+	await _start_hafen(Vector3(0, RoomHafen.TOP + 3.0, 54))
+	var door: Backstube.Door = level.get_children().filter(func(c: Node) -> bool: return c is Backstube.Door)[0]
+	var at := door.global_position
+	await t._until(func() -> bool: return p.grounded, 2.0)
+	t._go(Vector3.BACK)
+	await t._until(func() -> bool: return p.global_position.z > at.z + 1.2, 3.0)
+	t._go(Vector3.ZERO)
+	ok("lief durch das Tor", p.global_position.z > at.z + 1.0, p.global_position)
+	await t._wait(0.5)
+	ok("Hindurchlaufen verlässt den Hafen nicht", not door._used)
+	p.place(at + Vector3.UP * 0.3)
+	await t._wait(0.7)
+	ok("noch nicht nach 0,7 s", not door._used)
+	await t._until(func() -> bool: return door._used, 1.5)
+	ok("Stehenbleiben geht zurück", door._used)

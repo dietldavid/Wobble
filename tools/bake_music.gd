@@ -33,6 +33,12 @@ const SONGS := {
 		"chords": [0, 0, 4, 4, 0, 0, 4, 0, 3, 3, 0, 0, 5, 4, 0, 4],
 		"melody": ["4.2 7.1 6.1 7.2", "4.4 2.2", "1.2 3.1 2.1 3.2", "1.4 -1.2", "0.2 2.1 1.1 2.2", "4.2 7.2 9.2", "8.2 6.2 4.2", "7.4 r.2",
 			"10.2 9.1 8.1 7.2", "5.4 3.2", "9.2 8.1 7.1 6.2", "7.4 4.2", "5.1 7.1 9.2 7.2", "6.1 8.1 10.2 8.2", "9.2 7.2 4.2", "4.1 3.1 2.1 1.1 -1.2"]},
+	"hafen": {"bpm": 152, "root": 55, "scale": MAJOR, "beats": 3, "swing": 0.0, "lead": "accordion", "comp": "uke",
+		"chords": [0, 0, 3, 0, 0, 5, 1, 4, 0, 0, 3, 0, 3, 4, 0, 0, 5, 5, 2, 2, 3, 0, 1, 4, 3, 3, 0, 5, 1, 4, 0, 0],
+		"melody": ["4.2 2.2 4.2", "7.4 6.2", "5.2 3.2 5.2", "4.6", "4.2 2.2 4.2", "7.3 8.1 7.2", "5.2 3.2 1.2", "4.4 r.2",
+			"4.2 2.2 4.2", "7.4 9.2", "8.2 7.2 5.2", "7.4 4.2", "5.2 7.2 5.2", "6.2 4.2 1.2", "0.6", "r.2 4.2 6.2",
+			"7.4 9.2", "9.2 8.2 7.2", "6.4 8.2", "6.2 4.2 2.2", "5.3 6.1 7.2", "4.4 2.2", "3.2 5.2 3.2", "4.4 6.2",
+			"8.4 7.2", "5.2 7.2 8.2", "9.3 8.1 7.2", "7.4 5.2", "8.2 5.2 3.2", "4.2 6.2 8.2", "7.6", "7.4 r.2"]},
 	"hub": {"bpm": 96, "root": 60, "scale": MAJOR, "beats": 4, "swing": 0.18, "lead": "musicbox", "comp": "organ",
 		"chords": [0, 3, 0, 4, 5, 3, 4, 0],
 		"melody": ["2.2 4.1 2.1 0.2 r.2", "3.2 5.1 3.1 0.2 r.2", "2.1 4.1 7.2 6.1 4.1 2.2", "1.2 4.2 1.2 r.2",
@@ -143,7 +149,7 @@ func _note(kind: String, f: float, length: float) -> PackedFloat32Array:
 	var key := "%s%.1f_%.2f" % [kind, f, length]
 	if _notes.has(key):
 		return _notes[key]
-	var tail: float = {"bass": 0.1, "uke": 0.35, "organ": 0.12, "whistle": 0.12, "marimba": 0.35, "brass": 0.1, "musicbox": 0.9}[kind]
+	var tail: float = {"bass": 0.1, "uke": 0.35, "organ": 0.12, "whistle": 0.12, "marimba": 0.35, "brass": 0.1, "musicbox": 0.9, "accordion": 0.14}[kind]
 	var out := PackedFloat32Array()
 	out.resize(int((length + tail) * RATE))
 	var w := TAU * f / RATE
@@ -168,6 +174,12 @@ func _note(kind: String, f: float, length: float) -> PackedFloat32Array:
 				phase += w * (1.0 + 0.005 * sin(TAU * 5.0 * t) * minf(t * 3.0, 1.0))
 				var bright := minf(t * 14.0, 1.0) * 0.5 + 0.25
 				v = (sin(phase) + bright * sin(2.0 * phase) + bright * 0.7 * sin(3.0 * phase) + bright * 0.35 * sin(4.0 * phase)) * 0.55 * minf(t * 60.0, 1.0) * hold
+			"accordion": # zwei leicht verstimmte Zungen
+				phase += w
+				for side: float in [0.9965, 1.0035]:
+					var q := phase * side
+					v += sin(q) + 0.5 * sin(2.0 * q) + 0.38 * sin(3.0 * q) + 0.2 * sin(4.0 * q) + 0.14 * sin(5.0 * q)
+				v *= 0.24 * minf(t * 22.0, 1.0) * hold * (1.0 + 0.1 * sin(TAU * 4.6 * t))
 			"musicbox":
 				v = (sin(w * i) + 0.3 * sin(3.0 * w * i) * exp(-t * 9.0) + 0.15 * sin(5.4 * w * i) * exp(-t * 22.0)) * exp(-t * 5.0) * hold
 		out[i] = v

@@ -21,6 +21,7 @@ func _initialize() -> void:
 		"brummer_wing": _brummer_wing, "baronesse_body": _baronesse_body,
 		"baronesse_head": _baronesse_head, "baronesse_arm": _baronesse_arm,
 		"strawberry": _strawberry, "cupcake": _cupcake, "bear": _bear,
+		"ente": _ente, "haus": _haus, "turmhaus": _turmhaus, "boot": _boot, "wal": _wal, "walschwanz": _walschwanz, "moewe": _moewe,
 	}
 	var want := OS.get_cmdline_user_args()
 	for key: String in all:
@@ -293,3 +294,126 @@ func _bear() -> ArrayMesh:
 		s.with(J, 0.08).limb(Vector3(x * 0.33, 0.85, 0.12), Vector3(x * 0.3, 0.68, 0.38), 0.13, 0.12, TINT).limb(Vector3(x * 0.24, 0.25, 0.1), Vector3(x * 0.28, 0.16, 0.42), 0.19, 0.16, TINT)
 		s.with(CUT, 0.02).ball(Vector3(x * 0.13, 1.35, 0.34), 0.035, TINT)
 	return s.bake(Vector3(-0.56, -0.04, -0.42), Vector3(0.56, 1.76, 0.62), 0.027)
+
+
+# --- Hafen. Alle schauen nach +Z, Ursprung am Boden oder in der Mitte (Wal). ---
+
+func _ente() -> ArrayMesh:
+	var y := Color(1.0, 0.8, 0.12)
+	var s := Sculpt.new().with(J, 0.12)
+	s.egg(Vector3(0, 0.3, 0), Vector3(0.36, 0.28, 0.46), y).egg(Vector3(0, 0.42, -0.42), Vector3(0.14, 0.12, 0.2), y, Vector3(-40, 0, 0))
+	s.with(J, 0.07).ball(Vector3(0, 0.72, 0.2), 0.25, y).ball(Vector3(0, 0.98, 0.14), 0.06, y)
+	for x: float in [-1.0, 1.0]:
+		s.with(J, 0.04).egg(Vector3(x * 0.34, 0.36, -0.05), Vector3(0.08, 0.17, 0.28), Color(1.0, 0.68, 0.05), Vector3(-15, 0, 0))
+		s.with(P).ball(Vector3(x * 0.13, 0.78, 0.41), 0.055, DARK)
+	s.with(J, 0.03).egg(Vector3(0, 0.67, 0.47), Vector3(0.13, 0.045, 0.13), Color(1.0, 0.38, 0.08))
+	return s.bake(Vector3(-0.5, -0.05, -0.75), Vector3(0.5, 1.1, 0.68), 0.021)
+
+
+func _icing(s: Sculpt, a: Vector3, b: Vector3, drops: int) -> void:
+	s.with(J, 0.06).limb(a, b, 0.13, 0.13, WHITE)
+	for i in drops:
+		var at := a.lerp(b, (i + 0.5) / drops)
+		s.limb(at, at + Vector3.DOWN * (0.22 + 0.16 * absf(sin(i * 2.3 + a.x))), 0.11, 0.085, WHITE)
+
+
+func _haus() -> ArrayMesh:
+	var dough := Color(0.72, 0.4, 0.17)
+	var s := Sculpt.new().with(J, 0.05)
+	s.box(Vector3(0, 1.5, 0), Vector3(1.75, 1.6, 1.55), 0.18, dough)
+	s.box(Vector3(0, 3.0, 0), Vector3(1.24, 1.24, 1.5), 0.1, dough, Vector3(0, 0, 45))
+	s.with(J, 0.03)
+	for x: float in [-1.0, 1.0]:
+		s.box(Vector3(x * 1.12, 3.85, 0), Vector3(1.72, 0.17, 2.0), 0.15, TINT, Vector3(0, 0, -x * 43))
+	for z: float in [-1.98, 1.98]:
+		for x: float in [-1.0, 1.0]:
+			_icing(s, Vector3(0, 5.0, z), Vector3(x * 2.32, 2.72, z), 5)
+	s.with(J, 0.08).limb(Vector3(0, 5.06, -1.95), Vector3(0, 5.06, 1.95), 0.17, 0.17, WHITE)
+	for x: float in [-1.0, 1.0]:
+		s.with(J, 0.05).limb(Vector3(x * 1.72, 0.15, 1.52), Vector3(x * 1.72, 2.7, 1.52), 0.13, 0.13, WHITE)
+		s.with(J, 0.03).box(Vector3(x * 1.0, 1.95, 1.56), Vector3(0.42, 0.46, 0.09), 0.08, WHITE)
+		s.with(CUT, 0.03).box(Vector3(x * 1.0, 1.95, 1.72), Vector3(0.29, 0.33, 0.14), 0.05, Color(0.35, 0.12, 0.1))
+	s.with(J, 0.03).box(Vector3(0, 0.85, 1.55), Vector3(0.52, 0.85, 0.1), 0.09, Color(0.33, 0.12, 0.05)).disc(Vector3(0, 1.7, 1.55), 0.52, 0.1, 0.08, Color(0.33, 0.12, 0.05), Vector3(90, 0, 0))
+	s.with(J, 0.01).ball(Vector3(0.32, 0.9, 1.7), 0.075, Color(1, 0.8, 0.2))
+	s.with(J, 0.03).ball(Vector3(0, 3.35, 1.55), 0.26, BERRY)
+	s.with(J, 0.04).box(Vector3(1.05, 4.75, -0.8), Vector3(0.28, 0.75, 0.28), 0.1, Color(0.85, 0.5, 0.25)).ball(Vector3(1.05, 5.5, -0.8), 0.36, WHITE)
+	return s.bake(Vector3(-2.75, -0.15, -2.35), Vector3(2.75, 6.0, 2.35), 0.1)
+
+
+## Schmales Törtchenhaus mit Sahnedach.
+func _turmhaus() -> ArrayMesh:
+	var s := Sculpt.new().with(J, 0.06)
+	s.disc(Vector3(0, 1.9, 0), 1.5, 2.0, 0.2, TINT)
+	for i in 14:
+		var a := TAU * i / 14.0
+		s.with(J, 0.08).limb(Vector3(cos(a) * 1.47, 0.1, sin(a) * 1.47), Vector3(cos(a) * 1.5, 1.5, sin(a) * 1.5), 0.17, 0.17, Color(0.98, 0.9, 0.78))
+	s.with(J, 0.1)
+	for i in 12:
+		var a := TAU * i / 12.0
+		s.limb(Vector3(cos(a) * 1.5, 3.95, sin(a) * 1.5), Vector3(cos(a) * 1.58, 3.5 - 0.25 * absf(sin(i * 1.7)), sin(a) * 1.58), 0.27, 0.17, WHITE)
+	s.with(J, 0.2).disc(Vector3(0, 4.1, 0), 1.75, 0.35, 0.3, WHITE).disc(Vector3(0.05, 4.75, 0), 1.3, 0.38, 0.33, WHITE).disc(Vector3(0, 5.35, 0.04), 0.88, 0.36, 0.3, WHITE).ball(Vector3(0, 5.95, 0), 0.5, WHITE)
+	s.with(J, 0.03).ball(Vector3(0, 6.55, 0), 0.34, BERRY)
+	s.with(J, 0.03).box(Vector3(0, 0.8, 1.52), Vector3(0.46, 0.8, 0.16), 0.1, Color(0.33, 0.12, 0.05)).disc(Vector3(0, 1.6, 1.52), 0.46, 0.16, 0.1, Color(0.33, 0.12, 0.05), Vector3(90, 0, 0))
+	s.with(J, 0.03).ring(Vector3(0, 2.85, 1.5), 0.42, 0.1, WHITE, Vector3(90, 0, 0))
+	return s.bake(Vector3(-2.1, -0.15, -2.1), Vector3(2.1, 7.0, 2.1), 0.1)
+
+
+## Nussschale. Ursprung auf der Wasserlinie.
+func _boot() -> ArrayMesh:
+	var nut := Color(0.62, 0.32, 0.12)
+	var s := Sculpt.new().with(J, 0.1)
+	s.egg(Vector3(0, 0.45, 0), Vector3(1.45, 1.05, 2.4), nut).egg(Vector3(0, 0.75, 1.9), Vector3(0.5, 0.5, 0.75), nut)
+	s.with(CUT, 0.06).box(Vector3(0, 1.75, 0), Vector3(3, 1.05, 4), 0.05, Color(0.9, 0.66, 0.36)).egg(Vector3(0, 0.95, 0), Vector3(1.22, 0.72, 2.1), Color(0.9, 0.66, 0.36))
+	s.with(J, 0.05)
+	for z: float in [-0.9, 0.55]:
+		s.box(Vector3(0, 0.5, z), Vector3(1.15, 0.07, 0.22), 0.06, Color(0.98, 0.86, 0.6))
+	for i in 7:
+		s.with(P).box(Vector3(0, 0.0, -2.1 + i * 0.7), Vector3(2, 0.62, 0.035), 0.01, Color(0.4, 0.18, 0.06))
+	return s.bake(Vector3(-1.65, -0.75, -2.65), Vector3(1.65, 1.15, 2.85), 0.065)
+
+
+func _wal() -> ArrayMesh:
+	var blue := Color(0.3, 0.55, 0.98)
+	var cream := Color(1.0, 0.9, 0.8)
+	var s := Sculpt.new().with(J, 1.2)
+	s.egg(Vector3.ZERO, Vector3(5.6, 4.6, 9.5), blue).egg(Vector3(0, 0.1, -8.6), Vector3(1.7, 1.5, 3.4), blue)
+	s.with(P).egg(Vector3(0, -3.6, 2.2), Vector3(5.3, 3.4, 8.6), cream)
+	for i in 7: # Kehlfalten
+		var x := (i - 3) * 1.05
+		s.with(CUT, 0.25).limb(Vector3(x, -4.75 + absf(x) * 0.28, -2.5), Vector3(x * 0.8, -3.4 + absf(x) * 0.1, 7.4), 0.13, 0.1, Color(0.95, 0.72, 0.62))
+	# Lächeln
+	var last := Vector3(-4.7, 0.5, 5.4)
+	for i in 15:
+		var a := lerpf(-1.05, 1.05, i / 14.0)
+		var at := Vector3(sin(a) * 5.45, -0.95 + 1.5 * a * a, cos(a) * 9.35 * (1.0 - 0.05 * a * a))
+		if i > 0:
+			s.with(CUT, 0.15).limb(last, at, 0.2, 0.2, Color(0.12, 0.12, 0.45))
+		last = at
+	for x: float in [-1.0, 1.0]:
+		s.with(J, 0.35).egg(Vector3(x * 4.55, 1.35, 5.0), Vector3(0.75, 0.95, 0.9), WHITE)
+		s.with(P).ball(Vector3(x * 5.1, 1.3, 5.55), 0.62, DARK).ball(Vector3(x * 5.35, 1.62, 5.75), 0.24, WHITE)
+		s.with(P).egg(Vector3(x * 4.9, -0.3, 4.6), Vector3(1.2, 0.65, 0.95), Color(1.0, 0.55, 0.65))
+		s.with(J, 0.7).egg(Vector3(x * 6.6, -2.0, 1.3), Vector3(2.9, 0.5, 1.5), blue, Vector3(0, x * 25, -x * 28))
+	s.with(J, 0.4).ring(Vector3(0, 4.45, 3.2), 0.65, 0.22, Color(0.2, 0.42, 0.9), Vector3(12, 0, 0))
+	for spot: Vector3 in [Vector3(-2.6, 3.7, -1.0), Vector3(2.2, 3.75, -2.4), Vector3(-1.4, 4.0, -4.0), Vector3(2.9, 3.4, 1.2), Vector3(-3.2, 3.2, 2.6)]:
+		s.with(P).ball(spot, 0.75, Color(0.5, 0.72, 1.0))
+	return s.bake(Vector3(-9.8, -5.2, -12.4), Vector3(9.8, 5.4, 10.1), 0.21)
+
+
+## Fluke; Ursprung am Ansatz, zeigt nach -Z.
+func _walschwanz() -> ArrayMesh:
+	var blue := Color(0.3, 0.55, 0.98)
+	var s := Sculpt.new().with(J, 0.7)
+	s.limb(Vector3(0, 0, 0.6), Vector3(0, 0.1, -3.0), 1.25, 0.6, blue)
+	for x: float in [-1.0, 1.0]:
+		s.egg(Vector3(x * 2.2, 0.15, -3.9), Vector3(2.6, 0.4, 1.25), blue, Vector3(0, x * 28, 0))
+	return s.bake(Vector3(-5.0, -1.5, -6.0), Vector3(5.0, 1.5, 2.0), 0.14)
+
+
+func _moewe() -> ArrayMesh:
+	var s := Sculpt.new().with(J, 0.06)
+	s.egg(Vector3(0, 0.3, 0), Vector3(0.23, 0.22, 0.42), WHITE).ball(Vector3(0, 0.58, 0.3), 0.18, WHITE).egg(Vector3(0, 0.34, -0.45), Vector3(0.15, 0.05, 0.2), Color(0.75, 0.8, 0.9))
+	s.with(J, 0.02).egg(Vector3(0, 0.54, 0.52), Vector3(0.05, 0.045, 0.13), Color(1, 0.6, 0.1))
+	for x: float in [-1.0, 1.0]:
+		s.with(P).ball(Vector3(x * 0.1, 0.63, 0.44), 0.04, DARK)
+	return s.bake(Vector3(-0.35, -0.02, -0.75), Vector3(0.35, 0.85, 0.75), 0.02)

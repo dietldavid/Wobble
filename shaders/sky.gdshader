@@ -5,6 +5,7 @@ uniform vec3 horizon : source_color = vec3(1.0, 0.8, 0.75);
 uniform vec3 cloud : source_color = vec3(1.0, 0.93, 0.95);
 uniform vec3 cloud_shade : source_color = vec3(1.0, 0.65, 0.78);
 uniform float cover = 0.5;
+uniform float stars = 0.0;
 
 float hash2(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -43,5 +44,13 @@ void sky() {
 	}
 	float sun = max(dot(d, LIGHT0_DIRECTION), 0.0);
 	col += LIGHT0_COLOR * (pow(sun, 900.0) * 3.0 + pow(sun, 24.0) * 0.22);
+	if (stars > 0.0 && d.y > 0.02) {
+		vec3 g = d * 90.0;
+		vec3 c = floor(g);
+		float s = hash2(c.xy + c.z * 17.3);
+		float dot_size = smoothstep(0.32, 0.0, length(fract(g) - 0.5));
+		float clear = 1.0 - smoothstep(0.35, 0.75, dot(col, vec3(0.6)));
+		col += vec3(1.0, 0.92, 0.75) * step(0.985, s) * dot_size * (0.7 + 0.3 * sin(TIME * 3.0 + s * 900.0)) * stars * clear * 1.6 * smoothstep(0.02, 0.2, d.y);
+	}
 	COLOR = col;
 }

@@ -7,7 +7,7 @@ const ROOMS := [
 	["raum_glocke", "Taucherglocke", Color(0.2, 0.75, 1.0)],
 	["raum_lasso", "Karamell-Lasso", Color(1.0, 0.6, 0.1)],
 	["raum_arena", "Krawallkuchen", Color(0.9, 0.12, 0.25)],
-	["raum_kipp", "Das Meer kippt", Color(0.15, 0.85, 0.8)],
+	["raum_hafen", "Der Hafen", Color(0.15, 0.85, 0.8)],
 	["raum_wind", "Windbeutel", Color(0.95, 0.75, 0.5)],
 	["raum_lampe", "Knisterlampe", Color(0.6, 0.35, 1.0)],
 	["raum_sahne", "Spritzbeutel", Color(0.6, 0.9, 1.0)],
@@ -27,6 +27,7 @@ static func make_room(id: String) -> Level:
 		"raum_sahne": return RoomCream.new()
 		"raum_arena": return RoomArena.new()
 		"raum_kipp": return RoomKipp.new()
+		"raum_hafen": return RoomHafen.new()
 		"raum_becken": return RoomBecken.new()
 	push_error("Unbekannter Raum: " + id)
 	return Spielplatz.new()

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx;
+render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_disabled; // sonst steht die Sonne als greller Fleck im Bild
 // Das Meer, solange es flüssig ist: klar und glänzend.
 #include "pudding_sea.gdshaderinc"
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -9,9 +9,7 @@ void fragment() {
 	float edge = abs(distance(at.xz, front.xy) - front.z);
 	float line = smoothstep(1.6, 0.0, edge) * step(front.z, 200.0);
 
-	vec2 q = at.xz * 0.5;
-	float net = abs(sin(q.x + sin(q.y * 1.3 + wave_time * 0.8)) * sin(q.y * 1.1 + sin(q.x * 0.9 - wave_time * 0.6)));
-	net = smoothstep(0.14, 0.0, net);
+	float net = smoothstep(0.14, 0.0, cream_net(at.xz, wave_time));
 	float z = texture(depth_tex, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
 	float thick = max(-v.z / v.w + VERTEX.z, 0.0);

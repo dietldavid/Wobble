@@ -30,8 +30,9 @@ func put_oven(on: Walkable, at: Vector3) -> void:
 	add_child(oven)
 
 
-func gate_home(pos: Vector3, turn := PI) -> void:
+func gate_home(pos: Vector3, turn := PI, patience := 0.0) -> void:
 	var d := Backstube.Door.new("spielplatz", Color(0.3, 0.75, 1.0), "Zurück")
+	d.patience = patience
 	d.position = pos
 	d.rotation.y = turn
 	add_child(d)

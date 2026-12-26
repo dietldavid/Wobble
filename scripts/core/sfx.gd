@@ -30,6 +30,7 @@ func _ready() -> void:
 	_loops["wind"] = _loop(_hum(300.0, 0.92))
 	_loops["fuse"] = _loop(_hum(520.0, 0.8))
 	_loops["aim"] = _loop(_hum(330.0, 0.15))
+	_loops["surf_beach"] = _loop(_surge())
 
 
 func play(sound: String, pitch := 1.0, volume_db := -8.0) -> void:
@@ -211,7 +212,42 @@ func _build_sounds() -> void:
 		"cream": _tone(420, 240, 0.09, 0.45),
 		"grow": _wobbly(240, 0.3, 7.0, 0.6),
 		"target": _bell(1046.5, 0.4),
+		"gull": _wobbly(1250, 0.42, 5.5, 0.22),
+		"quack": _wobbly(430, 0.13, 26.0, 0.35),
+		"cheer": _crowd(),
+		"whale": _wobbly(105, 1.9, 1.7, 0.3),
+		"rocket": _tone(500, 1900, 0.55, 0.3),
+		"whistle": _wobbly(1850, 0.32, 36.0, 0.05),
 	}
+
+
+## Brandung: Rauschen, das langsam an- und abschwillt.
+func _surge() -> AudioStreamWAV:
+	var n := RATE * 6
+	var samples := PackedFloat32Array()
+	samples.resize(n)
+	var soft := 0.0
+	for i in n:
+		var k := float(i) / n
+		soft = lerpf(soft, randf_range(-1, 1), 0.1 + 0.12 * sin(k * PI))
+		samples[i] = soft * (0.25 + 0.75 * pow(sin(k * PI), 2.0)) * minf(1.0, minf(i, n - i) / 300.0)
+	return _wav(samples)
+
+
+## Viele kleine Stimmen rufen durcheinander.
+func _crowd() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(RATE * 1.3))
+	for voice in 9:
+		var start := int(randf() * 0.3 * RATE)
+		var f := randf_range(480.0, 950.0)
+		var n := int(randf_range(0.5, 0.9) * RATE)
+		var phase := 0.0
+		for i in mini(n, samples.size() - start):
+			var k := float(i) / n
+			phase += TAU * f * (0.85 + 0.45 * sin(k * PI)) / RATE
+			samples[start + i] += (sin(phase) + 0.4 * sin(phase * 2.0) + 0.2 * sin(phase * 3.0)) * sin(k * PI) * 0.13
+	return _wav(samples)
 
 
 func _bell(freq: float, length: float) -> AudioStreamWAV:

@@ -6,6 +6,7 @@ extends Enemy
 
 const HOP_EVERY := 2.4
 const WAVE := 0.75
+var wave := WAVE ## Höhe der Landewelle
 
 var _timer := 1.2
 var _air := false
@@ -34,7 +35,7 @@ func _behave(delta: float, player: Player) -> void:
 		global_position += (_dir * _hop_speed + Vector3.UP * _vy) * delta
 		if _vy < 0.0 and island.edge_distance(global_position) > 0.0 and global_position.y <= island.height(global_position):
 			_air = false
-			Waves.add(global_position, WAVE * (0.6 if small else 1.0), false)
+			Waves.add(global_position, wave * (0.6 if small else 1.0), false)
 			Sfx.at("land", global_position, 0.7, -8.0)
 			body.scale = Vector3(1.35, 0.6, 1.35)
 		elif global_position.y < Tuning.SEA_Y:
