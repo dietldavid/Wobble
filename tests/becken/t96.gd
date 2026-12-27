@@ -52,9 +52,9 @@ func schluck() -> void:
 	b.settle(true)
 	p.place(b.sections[5].LAND + Vector3.UP)
 	await t._wait(0.5)
-	await walk_to_near(Vector3(36, 40, -1088), 2.0, 9.0)
+	await walk_to_near(Karte.SEAMS[7][0], 2.0, 9.0)
 	var s: Node = b.sections[7]
-	var going := walk_to_near.bind(Vector3(22, 40, -1112), 2.0, 14.0)
+	var going := walk_to_near.bind(Vector3(18, 40, -1126), 2.0, 14.0)
 	going.call()
 	await t._until(func() -> bool: return s.inside, 25.0)
 	for i in 6:

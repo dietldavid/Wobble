@@ -8,6 +8,9 @@ const X := 2000.0
 const SEA := Karte.LOW
 const WHALE := Vector3(8, SEA + 0.9, -1146) ## hier döst er draußen
 const WHALE_SIZE := 1.5
+## Tortenwand um Arena und Walbucht: x, Oberkante, z. Die Arena sitzt genau darin, hinten bleibt der Blick aufs Meer.
+const CLIFF := [Vector3(34, 47, -1178), Vector3(38, 51, -1160), Vector3(37, 54, -1140), Vector3(37, 55, -1122), Vector3(41.5, 54, -1109), Vector3(50, 53, -1103), Vector3(60, 53, -1098), Vector3(68, 53, -1086), Vector3(69, 54, -1074), Vector3(63.5, 56, -1061), Vector3(54, 58, -1054.5), Vector3(43, 59, -1052.6), Vector3(31, 58, -1056), Vector3(22, 56, -1065), Vector3(18.4, 55, -1077), Vector3(20, 54, -1088),
+	Vector3(20.5, 53, -1097), Vector3(14, 54, -1107), Vector3(2, 55, -1115), Vector3(-13, 54, -1125), Vector3(-23, 52, -1140), Vector3(-26, 50, -1158), Vector3(-22, 46, -1178)]
 const DOORS := [-44.0, -84.0, -126.0]
 const END := -176.0
 const LEDGE := 46.2 ## Magenfalte: nur mit der Riesenwelle zu erreichen
@@ -40,7 +43,7 @@ var _excited := 0.0
 func build() -> void:
 	song = "becken"
 	mood = "6"
-	lay_path([Vector3(44, 41, -1076), Vector3(34, 41, -1096), Vector3(16, 41, -1126), Vector3(8, 41, -1144)])
+	lay_path([Vector3(33, 41, -1099), Vector3(26, 41, -1113), Vector3(16, 41, -1130), Vector3(8, 41, -1144)])
 	_outside()
 	sea = Meer.room(Vector3(36, 12, 171), true, 26.0)
 	sea.position = Vector3(X, SEA, -79.6)
@@ -65,10 +68,15 @@ func _outside() -> void:
 	add_child(whale)
 	whale.lead(Transform3D(Basis.looking_at(Vector3(36, 0, 68)), WHALE))
 	whale.mood("schlaeft")
-	coins(Vector3(41, 41.2, -1083), Vector3(24, 41.2, -1112), 7)
+	coins(Vector3(31, 41.2, -1102), Vector3(17, 41.2, -1129), 7)
+	fern.add_child(Tortenwand.new(CLIFF, {"seed": 7, "wide": 11.0, "icing": Color(1.0, 0.93, 0.84)}))
+	var bed := func(x: float, z: float) -> float: return 27.0 + 1.6 * sin(x * 0.13) * sin(z * 0.11) + 0.5 * sin(x * 0.4 + z * 0.3)
+	var pit := Grund.new(Rect2(-40, -1186, 126, 100), bed, Color(0.86, 0.66, 0.8), Color(0.5, 0.35, 0.72), 2.4)
+	add_child(pit)
+	wall(Vector3(4, 65, -1172), Vector3(70, 110, 2)) # hinter dem Wal ist Schluss
 	for i in 5: # Glockenbojen spielen eine kleine Melodie
 		var k := Spielerei.Wackel.new()
-		k.position = Vector3(38 - i * 5.5, SEA, -1080 - i * 7.0) + Vector3(5.0 if i % 2 else -5.0, 0, 0)
+		k.position = Vector3(29.5 - i * 3.0, SEA, -1105 - i * 5.0) + Vector3(4.6 if i % 2 else -4.6, 0, 0)
 		k.on = level.sea_low.skin
 		k.sound = ""
 		k.stiff = 40.0

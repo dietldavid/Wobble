@@ -1,11 +1,16 @@
 extends BeckenProbe
 ## Krawallkuchen: klug-<Grad> kippt und kickt, stur-<Grad> haut nur drauf, wild-<Start>.
 
+func loads(_nr: int) -> Array:
+	return [5, 6, 7]
+
+
 func spots() -> Array:
 	return [
-		{"name": "von_weitem", "at": Vector3(44, 40.3, -1076), "yaw": -1.15, "solid": true, "pitch": -0.2},
-		{"name": "drinnen", "at": Vector3(63, 40.3, -1088), "yaw": -1.4, "solid": true, "pitch": -0.3},
-		{"name": "oben", "cam": Vector3(52, 58, -1072), "look": Vector3(75, 40, -1090), "near": Vector3(63, 40.3, -1088), "solid": true},
+		{"name": "landung", "at": Vector3(44, 40.3, -1076), "yaw": 0.0, "solid": true, "pitch": -0.2},
+		{"name": "drinnen", "at": Vector3(50, 40.3, -1068), "yaw": 0.35, "solid": true, "pitch": -0.3},
+		{"name": "tor", "at": Vector3(37, 40.3, -1091), "yaw": 0.48, "solid": true, "pitch": -0.2},
+		{"name": "oben", "cam": Vector3(38, 92, -1034), "look": Vector3(30, 40, -1100), "near": Vector3(44, 40.3, -1076), "solid": true},
 	]
 
 
@@ -16,9 +21,9 @@ func a() -> Node:
 func _enter_ring() -> void:
 	if not through:
 		b.settle(true)
-		p.place(Vector3(66, 40.4, -1088.5))
+		p.place(Karte.ARENA + Vector3(0, 0.4, 2))
 	await t._wait(0.5)
-	await walk_to_near(Karte.ARENA, 1.6, 6.0)
+	await walk_to_near(a().gong.global_position, 1.6, 6.0)
 	await press("whirl", 0.05)
 	ok("Gong startet den Kampf", await t._until(func() -> bool: return a().wave == 0, 2.0))
 

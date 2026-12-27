@@ -10,11 +10,11 @@ func spots() -> Array:
 	return [
 		{"name": "k_ankunft", "at": Vector3(0, 34, -965), "solid": false},
 		{"name": "k_oben", "at": Vector3(0, 40.4, -965), "solid": true},
-		{"name": "k_vogel", "cam": Vector3(-30, 135, -885), "look": Vector3(25, 40, -1060), "near": Vector3(0, 33, -962), "solid": false},
-		{"name": "k_vogel2", "cam": Vector3(150, 120, -1010), "look": Vector3(30, 45, -1085), "near": Vector3(0, 33, -962), "solid": false},
-		{"name": "k_luecke_l", "at": Vector3(-46, 40.4, -1010), "solid": true},
+		{"name": "k_vogel", "cam": Vector3(-10, 120, -900), "look": Vector3(25, 40, -1060), "near": Vector3(0, 33, -962), "solid": false},
+		{"name": "k_vogel2", "cam": Vector3(70, 150, -1190), "look": Vector3(25, 45, -1075), "near": Vector3(44, 41, -1076), "solid": true},
+		{"name": "k_vorn", "at": Vector3(-24, 30, -1005), "yaw": 0.25, "solid": false, "pitch": -0.1},
 		{"name": "k_luecke_r", "at": Vector3(51, 40.4, -1010), "solid": true},
-		{"name": "k_dahinter", "at": Vector3(44, 40.4, -1062), "solid": true},
+		{"name": "k_haus", "at": Vector3(-24, 40.4, -996), "solid": true, "yaw": 0.1, "pitch": -0.1},
 		{"name": "bucht", "cam": Vector3(0, 66, -906), "look": Vector3(2, 40, -1000), "near": Vector3(0, 33, -962), "solid": false},
 		{"name": "unten", "at": Vector3(-4, 31, -975), "yaw": 0.2, "pitch": 0.0},
 		{"name": "laden", "at": Vector3(-29, 29, Z), "wait": 2.2, "solid": false},
@@ -404,3 +404,27 @@ func zurueck() -> void:
 	ok("Turm ist wieder bereit", not s.done and not s.rising and s.gate.open and s._cork.visible and s._cork.position.distance_to(Vector3(38.5, 90.2, Z)) < 0.2, "geschafft %s, steigt %s, Rollo offen %s, Korken %s" % [s.done, s.rising, s.gate.open, s._cork.position])
 	await side(Vector2(36, p.global_position.y), 0.8, 4.0)
 	ok("kommt wieder hinein", p.global_position.x > 34.0, p.global_position)
+
+
+## Will am Haus vorbei: springt, schwebt, stampft und taucht immer wieder gegen die Wand. Darf nur durchs Haus gehen.
+func vorbei() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 50 + arg(0, 1)
+	grade(1)
+	var out := 0
+	var far := 0.0
+	for i in 60:
+		if i % 10 == 0: # jedes Mal an einer anderen Stelle der Bucht beginnen, abwechselnd fest und flüssig
+			b.settle(i % 20 == 0)
+			p.place(Vector3(rng.randf_range(-50, 50), 41.0 if b.is_solid() else 33.0, rng.randf_range(-1015, -960)))
+			await t._wait(0.2)
+		t._go(Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 0.2)).normalized())
+		t._tap(["jump", "jump", "stomp", "whirl"][rng.randi() % 4], rng.randf_range(0.1, 0.9))
+		await t._wait(0.9)
+		var at := p.global_position
+		far = maxf(far, at.y)
+		if not h().inside and (at.z < -1027.0 or absf(at.x - 2.0) > 68.0 or at.z > -900.0):
+			out += 1
+			print("   draußen bei ", at)
+	t._go(Vector3.ZERO)
+	ok("niemand kommt am Haus vorbei", out == 0, "%d mal, höchstens %.1f m" % [out, far])

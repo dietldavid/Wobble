@@ -24,7 +24,12 @@ const TOWER_TOP := 83.0
 const TOWER_LID := 66.0
 const TOWER_WAIT := 63.8 ## so hoch steigt es unter der Decke: Darüber muss beim Festmachen noch Platz für die Glocke sein
 const FOAM_GAP := [15.0, 11.0, 9.0] ## Abstand des Schaums zum Pegel je Grad
-const LAND := Vector3(44, Karte.LOW, -1076)
+const LAND := Karte.ARENA + Vector3(0, 0, 2)
+## Die Bucht steckt in einer hohen Torte, das Haus ist in ihre Rückwand gebaut: Es ist der einzige Weg hindurch.
+## Linie der Wand: x, Oberkante, z
+const CLIFF := [Vector3(-19, 50, -921), Vector3(-39.2, 53, -936), Vector3(-55, 57, -956), Vector3(-61.8, 58, -980.5), Vector3(-58.6, 56, -1005.7), Vector3(-50.5, 55, -1021), Vector3(-45.8, 55, -1028.5), Vector3(-40.5, 55, -1036.4),
+	Vector3(-30, 55.5, -1037), Vector3(-14, 58, -1037), Vector3(0, 61, -1037), Vector3(14, 63, -1037), Vector3(28, 65, -1037), Vector3(40, 65, -1037), Vector3(49.5, 63, -1036.4), Vector3(52.5, 61, -1028.5), Vector3(56, 60, -1021),
+	Vector3(62.6, 58, -1005.7), Vector3(65.8, 56, -980.5), Vector3(59, 54, -956), Vector3(43.2, 52, -936), Vector3(21, 49, -921)]
 
 var shop: Meer
 var bakery: Meer
@@ -52,6 +57,8 @@ var _firm := 0.0 ## s auf festem Pudding, ohne dass es weitergeht
 var _under := 0.0 ## s unter der Schokodecke im Turm, während der Schaum steigt
 var _tune := 0
 var _crumbs: Node3D
+var _front: HausFront
+var _lost := 0.0 ## s in der Bucht auf festem Pudding: Der Eingang liegt darunter
 
 
 func build() -> void:
@@ -63,6 +70,8 @@ func build() -> void:
 	store = _pool(10, 30, 35.0, 8.0, 17.0)
 	tower = _pool(TOWER.x, TOWER.y, TOWER_LOW, 60.0, 41.0)
 	_bay()
+	_front = HausFront.new(level.sea_low)
+	add_child(_front)
 	_shell()
 	_shop()
 	_bakery()
@@ -104,31 +113,11 @@ func _dry(wide: bool) -> void:
 func _bay() -> void:
 	var ground := func(x: float, z: float) -> float:
 		var d := Vector2(x - BAY.x, z - BAY.y).length() / BAY_R
-		return GROUND - 0.6 + 1.0 * sin(x * 0.11) * sin(z * 0.13) * smoothstep(-1020.0, -1008.0, z) + 7.0 * smoothstep(0.72, 1.02, d) * smoothstep(-1015.0, -1000.0, z)
+		var r := Vector2(x - Karte.BOWL_LOW.x, z - Karte.BOWL_LOW.z).length() / Karte.BOWL_LOW_R
+		var shell := Karte.LOW - 34.0 * (1.0 - pow(minf(r, 1.0), 10.0)) + 0.7 # der Sand liegt über der Schüssel, sonst scheint das Porzellan durch
+		return maxf(GROUND - 0.6 + 1.0 * sin(x * 0.11) * sin(z * 0.13) * smoothstep(-1020.0, -1008.0, z) + 7.0 * smoothstep(0.72, 1.02, d) * smoothstep(-1015.0, -1000.0, z), minf(shell, Karte.LOW - 3.0))
 	add_child(Grund.new(Rect2(-66, -1040, 136, 124), ground, Color(0.86, 0.72, 0.78), Color(0.45, 0.45, 0.75), 2.2))
-	# Ring aus Schichttorte, offen nur unter dem Wasserfall
-	var layers := [[0.0, 22.0, Teig.COCOA, Teig.BISKUIT], [0.8, 28.0, Teig.CREAM, Teig.SAHNE], [0.6, 29.4, Color(0.62, 0.8, 0.78), Teig.BISKUIT], [2.4, 35.0, Teig.CREAM, Teig.SAHNE], [2.1, 36.6, Color(0.9, 0.6, 0.7), Teig.BISKUIT],
-		[4.2, 43.0, Teig.CREAM, Teig.SAHNE], [3.8, 44.6, Color(0.66, 0.5, 0.75), Teig.BISKUIT], [6.0, 51.0, Color(1, 0.75, 0.82), Teig.GUSS], [5.0, 52.6, Color(1, 0.78, 0.85), Teig.GUSS], [12.0, 53.0]]
-	var from := 0.3
-	var to := TAU - 0.3
-	var n := 150
-	var m := Teig.Masse.new()
-	var at := func(i: int, a: float, off: float, h: float) -> Vector3:
-		var r: float = BAY_R + off + 1.4 * sin(a * 11.0 + i * 0.7) + 0.7 * sin(a * 27.0 + i)
-		var y: float = h + (1.3 * sin(a * 7.0 + i * 0.9) if h > 24.0 else 0.0)
-		return Vector3(BAY.x + sin(a) * r, y, BAY.y + cos(a) * r)
-	for i in layers.size() - 1:
-		var cream: bool = layers[i][3] == Teig.SAHNE
-		m.sheet(3, n, func(k: int, j: int) -> Vector3:
-			var a := lerpf(from, to, float(j) / n)
-			var f := k / 3.0
-			return at.call(i, a, lerpf(layers[i][0], layers[i + 1][0], f) - (0.7 * sin(f * PI) if cream else 0.0), lerpf(layers[i][1], layers[i + 1][1], f)), layers[i][2], layers[i][3], Callable(), true)
-	Teig.show(self, m.mesh())
-	for i in 40: # unsichtbare Wand, höher als jeder Sprung
-		var a := TAU * i / 40.0
-		var pos := Vector3(BAY.x + sin(a) * (BAY_R + 3.0), 50, BAY.y + cos(a) * (BAY_R + 3.0))
-		if pos.z > FRONT + 1.0:
-			wall(pos, Vector3(11, 70 if absf(sin(a)) > 0.25 or cos(a) < 0.0 else 30, 2), a, Walkable.LAYER_SOLID)
+	fern.add_child(Tortenwand.new(CLIFF, {"seed": 5}))
 	# Garten: Korallen, Tang, ein versunkenes Café
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -664,6 +653,7 @@ func _look_around(p: Player) -> void:
 	if now != inside:
 		inside = now
 		_dry(inside)
+		_front.open(inside)
 	if not inside:
 		return
 	var room := 0 if at.x < -17.5 else 1 if at.x < 7.0 else 2 if at.x < 31.0 and at.y < ATTIC - 0.6 else 3 if at.x < 32.5 else 4
@@ -688,6 +678,11 @@ func _solved() -> void:
 
 ## Zeigt nach einer Weile die Taste, und nur wenn sie gerade etwas bringt.
 func _help(p: Player, delta: float) -> void:
+	if not inside:
+		_lost = _lost + delta if level.is_solid() and p.global_position.z > FRONT else 0.0
+		if _lost > 5.0:
+			level.show_key("stomp", "hold")
+		return
 	_time += delta
 	_under = _under + delta if _room == 4 and not lids[1].broken and tower.position.y > TOWER_WAIT - 0.6 and not level.is_solid() else 0.0
 	if _under > 2.0: # die Beere liegt immer richtig, es fehlt nur das Festmachen
@@ -834,3 +829,4 @@ func leave() -> void:
 	if inside:
 		inside = false
 		_dry(false)
+		_front.open(false)

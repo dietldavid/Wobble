@@ -5,7 +5,8 @@ extends Abschnitt
 const C := Karte.ARENA
 const R := 15.0
 const FLOOR := 34.0
-const DOOR := PI - 0.42 ## Eingang zeigt zum Landeplatz unter dem Turm
+const DOOR := Karte.GATE ## Das Tor zeigt zum Wal
+const GONG := Vector3(5.5, 0.1, -7.5) ## steht gegenüber der Landung, neben dem Weg zum Tor
 const ROUNDS := [[0.6, 2.7, 4.8], [0.2, 1.5, 2.8, 4.0, 5.3], [0.0, 1.05, 2.1, 3.14, 4.2, 5.2]] ## Winkel der Gegner
 
 var wave := -1
@@ -24,13 +25,14 @@ var _spots: Array[Node3D] = []
 func build() -> void:
 	song = "becken_krawall"
 	mood = "6"
-	lay_path([Vector3(46, 40, -1078), Vector3(58, 40, -1084), C])
+	var way := Vector3(cos(DOOR), 0, sin(DOOR))
+	lay_path([C + Vector3(0, 0.5, 2), C + way * 12.0 + Vector3.UP * 0.5, C + way * 26.0 + Vector3.UP * 0.5])
 	_ring()
 	_floor()
 	_audience()
 	_gong()
-	coins(Vector3(46.5, 41, -1077.3), Vector3(59, 41, -1082.8), 5)
-	rast(Vector3(54.7, 40.2, -1071.6), Vector3(50.8, 40.4, -1079.2), PI / 2 - DOOR, Karte.SOLID).near = 6.0
+	coins(C + way * 5.0 + Vector3.UP, C + way * 21.0 + Vector3.UP, 5)
+	rast(C + way.rotated(Vector3.UP, 0.62) * 12.5 + Vector3.UP * 0.2, C + way * 5.0 + Vector3.UP * 0.4, atan2(-way.x, -way.z), Karte.SOLID).near = 16.0
 	level.total += 25
 
 
@@ -60,7 +62,7 @@ func _ring() -> void:
 		var a := DOOR + TAU * (i + 0.5) / 28.0
 		if absf(angle_difference(a, DOOR)) < gap + 0.02:
 			continue
-		wall(C + Vector3(cos(a), -0.06, sin(a)) * (R + 5.0) + Vector3.UP * -2.0, Vector3(8.6, 20, 3.9), -a, Walkable.LAYER_SOLID)
+		wall(C + Vector3(cos(a), -0.06, sin(a)) * (R + 5.0) + Vector3.UP * -2.0, Vector3(8.6, 20, 3.9), -a)
 	_facade(gap)
 	# Scheinwerfer auf Zuckerstangen
 	for i in 4:
@@ -207,7 +209,7 @@ func _audience() -> void:
 
 func _gong() -> void:
 	gong = Spielerei.Wackel.new()
-	gong.position = C + Vector3.UP * 0.1
+	gong.position = C + GONG
 	gong.on = level.sea_low.skin
 	gong.sound = ""
 	gong.reach = 1.8

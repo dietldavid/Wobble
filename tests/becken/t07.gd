@@ -7,8 +7,8 @@ const STARTS := [Vector3(X, 40.5, -9), Vector3(X + 1, 40.5, -48), Vector3(X, 40.
 
 func spots() -> Array:
 	return [
-		{"name": "draussen", "at": Vector3(40, 40.3, -1088), "yaw": 0.55, "solid": true, "pitch": -0.2},
-		{"name": "wal_nah", "cam": Vector3(35, 49, -1104), "look": Vector3(12, 41, -1138), "near": Vector3(38, 40.3, -1092), "solid": true},
+		{"name": "draussen", "at": Vector3(31, 40.3, -1102), "yaw": 0.48, "solid": true, "pitch": -0.2},
+		{"name": "wal_nah", "cam": Vector3(35, 49, -1104), "look": Vector3(12, 41, -1138), "near": Vector3(31, 40.3, -1102), "solid": true},
 		{"name": "kammer1", "at": Vector3(X, 40.3, -13), "yaw": 0.0, "solid": true, "pitch": -0.25},
 		{"name": "kammer2", "at": Vector3(X, 40.3, -48), "yaw": 0.0, "solid": false, "pitch": -0.35},
 		{"name": "kammer3", "at": Vector3(X, 40.3, -88), "yaw": 0.0, "solid": true, "pitch": -0.2},
@@ -31,7 +31,7 @@ func schluck() -> void:
 func _swallowed() -> void:
 	if not through:
 		b.settle(true)
-		p.place(Vector3(41, 40.4, -1083))
+		p.place(Karte.SEAMS[7][0])
 	await t._wait(0.3)
 	for i in 1500:
 		if a()._busy:

@@ -42,15 +42,14 @@ func stadt() -> void:
 
 func _to_mouth() -> void:
 	await make(true)
-	ok("vom Turm zum Wal", await walk_to_near(Vector3(41, 40, -1083), 2.5, 14.0), p.global_position)
+	ok("vom Turm zum Wal", await walk_to_near(Karte.SEAMS[7][0], 2.5, 14.0), p.global_position)
 
 
 func kuchen() -> void:
 	p.place(b.sections[5].LAND + Vector3.UP)
 	await make(true)
-	ok("zur Arena", await walk_to_near(Vector3(66, 40, -1088.5), 2.5, 14.0), p.global_position)
 	await _of(6).klug()
-	ok("aus der Arena zum Wal", await walk_to_near(Vector3(66, 40, -1088.5), 2.5, 9.0) and await walk_to_near(Vector3(41, 40, -1083), 2.5, 14.0), p.global_position)
+	ok("aus der Arena zum Wal", await walk_to_near(Karte.ARENA + Vector3(cos(Karte.GATE), 0, sin(Karte.GATE)) * 10.0, 2.5, 9.0) and await walk_to_near(Karte.SEAMS[7][0], 2.5, 14.0), p.global_position)
 	await _of(7)._swallowed()
 
 

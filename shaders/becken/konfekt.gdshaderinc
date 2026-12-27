@@ -218,6 +218,14 @@ void fragment() {
 	if (nah > 0.0) {
 		vec4 a = textureGrad(struktur, vec3(p[ma.y], p[ma.z], float(s)), vec2(dx[ma.y], dx[ma.z]), vec2(dy[ma.y], dy[ma.z]));
 		vec4 b = textureGrad(struktur, vec3(p[me.y], p[me.z], float(s)), vec2(dx[me.y], dx[me.z]), vec2(dy[me.y], dy[me.z]));
+		if (s >= 4 && s <= 6) { // Gebackenes auf großen Flächen: eine zweite, gedrehte und gröbere Lage bricht die Wiederholung auf
+			const mat2 DREH = mat2(vec2(0.33, 0.27), vec2(-0.27, 0.33));
+			vec4 c = textureGrad(struktur, vec3(DREH * vec2(p[ma.y], p[ma.z]) + 0.37, float(s)), DREH * vec2(dx[ma.y], dx[ma.z]), DREH * vec2(dy[ma.y], dy[ma.z]));
+			float t = sin(ort.x * 0.83 + sin(ort.y * 0.9 + ort.z * 0.37) * 1.7) + sin(ort.z * 0.71 + sin(ort.x * 0.53 - ort.y * 0.61) * 1.9);
+			t = clamp(0.5 + t * 0.55 + (c.b - a.b) * 0.8, 0.0, 1.0);
+			a = mix(a, c, t);
+			b = mix(b, vec4(0.5, 0.5, c.b, c.a), t * 0.7);
+		}
 		vec2 w = clamp((vec2(an[ma.x], an[me.x]) - 0.5773) / 0.4227, 0.0, 1.0);
 		w = pow(w, vec2(0.7)) + vec2(1e-4, 0.0);
 		w /= w.x + w.y;
@@ -243,7 +251,7 @@ void fragment() {
 	col = mix(col, fest_farbe, fest * 0.95);
 #endif
 	float fleck = sin(ort.x * 1.3 + sin(ort.z * 1.7) * 1.2) * sin(ort.y * 1.5 + sin(ort.x * 0.9 + ort.z * 0.6) * 1.4);
-	col *= 1.0 + fleck * 0.045;
+	col *= 1.0 + fleck * (s >= 4 && s <= 6 ? 0.1 : 0.045);
 	col *= mix(vec3(1.0), mix(TIEF[s], vec3(1.05), smoothstep(0.05, 0.7, hoch)), re.z);
 	if (s >= 4 && s <= 6) { // Gebackenes: ungleichmäßig gebräunt
 		col *= mix(vec3(0.80, 0.62, 0.45), vec3(1.08, 1.07, 1.05), smoothstep(0.15, 0.7, zusatz));
