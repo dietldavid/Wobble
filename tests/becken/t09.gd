@@ -183,3 +183,27 @@ func views(_id := "") -> void:
 	p.place(Vector3(0, 66.3, -1966))
 	await t._wait(3.4)
 	await t._shot("b09_6")
+
+
+## Der Baron lugt über den Wall, lacht und nimmt Reißaus: Bilder b09_baron_0 bis 4.
+func lugen() -> void:
+	var a := s()
+	await t._wait(1.0)
+	await _freeze()
+	await t._until(func() -> bool: return not b.in_scene, 8.0)
+	p.place(a.whale.steps[-7] + Vector3.UP * 0.2)
+	b.camera.yaw = 0.0
+	b.camera.pitch = 0.05
+	b.camera.snap()
+	await t._until(func() -> bool: return a._peek > 0.95, 8.0)
+	await t._shot("b09_baron_0")
+	await t._wait(0.9)
+	await t._shot("b09_baron_1")
+	ok("der Baron lugt hervor", a._baron.visible, a._baron.global_position)
+	p.place(a.whale.steps[-1] + Vector3.UP * 0.2)
+	await t._until(func() -> bool: return a._flee > 0.3, 5.0)
+	await t._shot("b09_baron_2")
+	await t._wait(0.6)
+	await t._shot("b09_baron_3")
+	await t._wait(1.6)
+	ok("und ist weg, wenn man oben ist", a._flee > 1.7 and not a._baron.visible, a._flee)

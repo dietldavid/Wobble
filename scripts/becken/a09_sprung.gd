@@ -129,7 +129,7 @@ func _dam() -> void:
 			var drip := 3.2 + 2.6 * absf(sin(a * 31.0)) ** 3.0 + 1.6 * absf(sin(a * 17.0 + 1.0)) ** 2.0
 			var v := j / 10.0
 			var top := 26.35 - maxf(v - 0.45, 0.0) / 0.55 * drip
-			var r := (87.0 + sign_ * 13.0 * smoothstep(0.0, 0.5, v)) + sign_ * (0.55 - 0.5 * smoothstep(0.9, 1.0, v))
+			var r := (87.0 + sign_ * 13.0 * smoothstep(0.0, 0.5, v)) + sign_ * (0.55 - 0.5 * smoothstep(0.9, 1.0, v)) * smoothstep(0.0, 0.2, v)
 			return Vector3(cos(a) * r, top - 0.7 * smoothstep(0.32, 0.5, v) * (1.0 - smoothstep(0.5, 0.7, v)), sin(a) * r), Color(1, 0.4, 0.58), Teig.GUSS, Callable(), inside == 1)
 	Teig.show(fern, m.mesh(), POT)
 	var body := StaticBody3D.new()

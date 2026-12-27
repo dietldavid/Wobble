@@ -46,6 +46,11 @@ Pudding pudding(vec2 p, float wrinkle, float far) {
 	o.col = mix(o.col, milk, cream * 0.84);
 	vec3 syrup = big.b > 0.53 ? berry : caramel;
 	o.col = mix(o.col, mix(syrup * 1.35, syrup, deep_pool), o.pool);
+	// Im Sirup ziehen helle Schlieren, am Ufer schimmert er durch, nah sieht man Kernchen
+	float streak = smoothstep(0.34, 0.62, near.r * 0.55 + near.a * 0.45 + (s2.b - 0.5) * 0.25) * o.pool;
+	o.col = mix(o.col, syrup * 1.5 + vec3(0.14, 0.05, 0.05), streak * 0.55);
+	o.col += syrup * o.pool * (1.0 - smoothstep(0.812, 0.85, lake)) * 0.5;
+	o.col = mix(o.col, vec3(1.0, 0.78, 0.4), smoothstep(0.62, 0.8, s.a) * o.pool * smoothstep(38.0, 10.0, far) * 0.7);
 	o.col *= 1.0 - shore * 0.2;
 	float fade = smoothstep(70.0, 12.0, far);
 	vec2 thick = vec2(0.0); // Sahne liegt dick auf

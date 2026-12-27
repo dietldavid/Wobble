@@ -28,6 +28,7 @@ var slide: WalTeile.Rutsche
 var _busy := false
 var _back: StaticBody3D
 var _heart: Node3D
+var _flesh: MeshInstance3D
 var _beat := 0.0
 var _veins: StandardMaterial3D
 var _lamps: Array[OmniLight3D] = []
@@ -365,11 +366,16 @@ func _shaft_walls() -> void:
 		wall(Vector3(HEART.x + sin(a) * (SHAFT_R + 0.7), 64, HEART.z + cos(a) * (SHAFT_R + 0.7)), Vector3(5.2, 60, 2), a)
 	for n in 3: # Spirale aus Adern hinauf zum Blasloch
 		var line := PackedVector3Array()
-		for k in 270:
+		for k in 271:
 			var y := 45.0 + k * 0.15
-			var at: Vector3 = skin.call(TAU * n / 3.0 + k * 0.0233 + 1.0 + 0.08 * sin(k * 0.12), y)
+			var a: float = TAU * n / 3.0 + k * 0.0233 + 1.0 + 0.08 * sin(k * 0.12)
+			if k == 270 or y < 56.5 and absf(angle_difference(a, 0.0)) < gap + 0.1: # in der Öffnung ist keine Wand
+				if line.size() > 3:
+					Kit.part(self, Kit.tube(line, 0.16, 6), _veins).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				line = PackedVector3Array()
+				continue
+			var at: Vector3 = skin.call(a, y)
 			line.append(at.lerp(Vector3(HEART.x, y, HEART.z), 0.015))
-		Kit.part(self, Kit.tube(line, 0.16, 6), _veins).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sky := StandardMaterial3D.new() # Abendhimmel im Blasloch
 	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sky.albedo_color = Color(2.2, 1.35, 0.8)
@@ -377,14 +383,7 @@ func _shaft_walls() -> void:
 	_heart = Node3D.new()
 	_heart.position = Vector3(HEART.x, 52, HEART.z)
 	add_child(_heart)
-	var h := Teig.Masse.new()
-	h.sheet(36, 28, func(i: int, j: int) -> Vector3:
-		var v := TAU * i / 36.0
-		var u := PI * j / 28.0
-		return Vector3(sin(u) * (15.0 * sin(v) - 4.0 * sin(3.0 * v)), sin(u) * (15.0 * cos(v) - 5.0 * cos(2.0 * v) - 2.0 * cos(3.0 * v) - cos(4.0 * v)), 9.0 * cos(u)) * 0.31, Color(1.0, 0.12, 0.25), Teig.GUMMI, Callable(), false)
-	for side: float in [-1.0, 1.0]:
-		h.add(Kit.tube(PackedVector3Array([Vector3(side * 1.2, 2.6, 0), Vector3(side * 1.8, 5.0, 0), Vector3(side * 1.0, 8.0, 0.6), Vector3(side * 1.6, 12.0, 0)]), 0.75, 12), Transform3D.IDENTITY, Color(0.75, 0.1, 0.45) if side < 0 else Color(0.35, 0.2, 0.75), Teig.GUMMI)
-	Teig.show(_heart, h.mesh(), Vector3.ZERO, {"glow": 0.6})
+	_flesh = Konfekt.model(_heart, "bauch_herz", Vector3.ZERO, {"glow": 0.5})
 	_lamp(Vector3(HEART.x, 58, HEART.z + 8), Color(1, 0.35, 0.45), 26.0)
 	_lamp(Vector3(HEART.x, 82, HEART.z), Color(1, 0.75, 0.45), 24.0)
 
@@ -521,7 +520,8 @@ func _things() -> void:
 	bell.stiff = 30.0
 	bell.sound = "wal_ha"
 	add_child(bell)
-	Teig.part(bell.skin, Kit.lathe([Vector2(0.0, 0.0), Vector2(0.75, 0.2), Vector2(0.95, 0.9), Vector2(0.55, 2.2), Vector2(0.35, 5.0), Vector2(0.9, 12.0)] as Array[Vector2], 28), Color(1.0, 0.35, 0.55), Teig.GUMMI)
+	bell.hang = 11.5
+	Konfekt.model(bell.skin, "bauch_zapfen", Vector3.ZERO, {"glow": 0.2})
 	var given := [6]
 	bell.poked.connect(func(_s: float) -> void:
 		if given[0] > 0:
@@ -649,6 +649,7 @@ func _heartbeat(delta: float) -> void:
 	_heart.position.y = shaft.position.y + 6.6 + 0.25 * sin(Waves.time * 1.3)
 	_heart.scale = Vector3.ONE * (1.0 + 0.09 * thump + 0.12 * _excited)
 	_heart.rotation.y = 0.35 * sin(Waves.time * 0.5)
+	_flesh.set_instance_shader_parameter("glow", 0.3 + 0.5 * thump)
 	var p := player()
 	if p and p.global_position.x > 1000.0 and p.global_position.y < shaft.position.y + 12.0: # das Herz selbst ist weich und schiebt weg
 		var d := (p.global_position - _heart.position) * Vector3(1, 0, 1)

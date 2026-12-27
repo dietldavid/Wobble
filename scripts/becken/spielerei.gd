@@ -15,6 +15,7 @@ class Wackel extends Node3D:
 	var volume := -8.0
 	var stiff := 150.0
 	var on: Walkable ## reitet auf dieser Fläche mit
+	var hang := 0.0 ## hängt so hoch über dem Fuß an der Decke und pendelt von dort
 	var _bend := Vector2.ZERO
 	var _speed := Vector2.ZERO
 	var _hop := Vector2.ZERO ## Höhe, Tempo
@@ -68,6 +69,10 @@ class Wackel extends Node3D:
 		_hop.x += _hop.y * delta
 		if _hop.x < 0.0:
 			_hop = Vector2(0.0, -_hop.y * 0.35 if _hop.y < -2.0 else 0.0)
+		if hang > 0.0:
+			skin.rotation = Vector3(-_bend.y, 0, _bend.x) * 1.6 / hang
+			skin.position = Vector3.UP * (hang + _hop.x * 0.25) - skin.basis * Vector3.UP * hang
+			return
 		skin.position.y = _hop.x
 		skin.rotation = Vector3(_bend.y, 0, -_bend.x)
 

@@ -422,8 +422,9 @@ func _party() -> void:
 func _invite() -> void:
 	_guests.process_mode = Node.PROCESS_MODE_DISABLED
 	_isle.add_child(_guests)
-	var list := [["tier_ente", Vector3(5.2, 0, 3.6), 1.5, 0.35], ["tier_ente", Vector3(7.1, 0, 4.9), 0.8, 0.5], ["tier_ente", Vector3(8.1, 0, 4.1), 0.7, 0.3],
-		["tier_krabbe", Vector3(-4.6, 0.32, 4.6), 1.25, -0.4], ["tier_kugelfisch", Vector3(-7.4, 1.1, 2.6), 1.7, -0.9], ["tier_kugelfisch", Vector3(-6.0, 0.8, 6.6), 1.1, -0.5],
+	# alle auf der hinteren Hälfte: Die Kamera schaut am Ende von vorn auf Klecks
+	var list := [["tier_ente", Vector3(5.2, 0, -2.4), 1.5, 0.45], ["tier_ente", Vector3(6.9, 0, -1.5), 0.8, 0.6], ["tier_ente", Vector3(7.4, 0, -2.9), 0.7, 0.4],
+		["tier_krabbe", Vector3(-5.6, 0.32, -2.6), 1.25, -0.5], ["tier_kugelfisch", Vector3(-8.6, 1.1, -0.9), 1.7, -0.9], ["tier_kugelfisch", Vector3(-2.7, 0.8, -5.4), 1.1, -0.2],
 		["tier_qualle", Vector3(3.4, 4.6, -5.4), 1.25, 0.2], ["tier_qualle", Vector3(-4.4, 5.4, -4.6), 0.95, -0.3]]
 	for i in list.size():
 		var g: Array = list[i]
@@ -443,13 +444,13 @@ func _invite() -> void:
 				for k in 3:
 					Konfekt.model(node, "tier_krabbe_bein", Vector3(x * 0.84, 0.26, -0.18 + k * 0.32) * 1.25, {"scale": Vector3(x, 1, 1) * 1.25, "glow": 0.16})
 	_sulker = Baron.new()
-	_sulker.position = Vector3(9.6, 1.25, -1.2)
+	_sulker.position = Vector3(9.8, 1.25, 1.4)
 	_sulker.scale = Vector3.ONE * 0.4
-	_sulker.rotation.y = PI / 2 + 0.3 # zur Mitte der Insel
+	_sulker.rotation.y = PI / 2 + 0.6 # zur Mitte der Insel
 	_guests.add_child(_sulker)
 	_sulker.puff(-0.5)
 	_sulker.mood("traurig")
-	Konfekt.model(_isle, "toertchen", Vector3(8.4, 0, 0.9), {"scale": Teig.fit("toertchen", 1.3)})
+	Konfekt.model(_isle, "toertchen", Vector3(8.2, 0, 2.9), {"scale": Teig.fit("toertchen", 1.3)})
 
 
 func _process(_delta: float) -> void:

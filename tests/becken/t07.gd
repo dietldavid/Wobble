@@ -279,3 +279,11 @@ func film_kette() -> void:
 		await t._wait(1.0)
 		await t._shot("b07_kette_%d" % i)
 
+
+
+## Bilder von drinnen brauchen das Licht des Bauchs; sonst schaltet es der Schluck ein.
+func _set_up(s: Dictionary) -> void:
+	await super(s)
+	if p.global_position.x > 1000.0 and not a().inside:
+		a().enter()
+		await t._wait(0.5)

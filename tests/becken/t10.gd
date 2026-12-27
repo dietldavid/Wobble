@@ -262,8 +262,15 @@ func _finish() -> void:
 
 func insel() -> void:
 	s().arrive()
-	await t._wait(2.5)
+	await t._wait(1.4)
+	await t._shot("b10_insel_0")
+	await t._wait(1.6)
+	await t._shot("b10_insel_1")
 	await _finish()
+	await t._wait(1.0)
+	await t._shot("b10_insel_2")
+	await t._wait(1.4)
+	await t._shot("b10_insel_3")
 
 
 func views(_id := "") -> void:
