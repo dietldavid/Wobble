@@ -39,6 +39,8 @@ var rising := false
 var foam := 30.0
 var inside := false
 var done := false
+var _popping := false ## Klecks schießt gerade durch den Flaschenhals
+var _cork_flight: Tween
 var _foam: Node3D
 var _cork: Node3D
 var _hands: Array[Node3D] = []
@@ -689,7 +691,8 @@ func _help(p: Player, delta: float) -> void:
 	_time += delta
 	_under = _under + delta if _room == 4 and not lids[1].broken and tower.position.y > TOWER_WAIT - 0.6 and not level.is_solid() else 0.0
 	if _under > 2.0: # die Beere liegt immer richtig, es fehlt nur das Festmachen
-		level.show_key("stomp", "hold")
+		if (p.form as DiveForm)._room_above(tower): # unter der Schale oder dem Zahnrad ginge es nicht
+			level.show_key("stomp", "hold")
 		return
 	var wait := false # fest, aber so kommt man nicht weiter: erst muss es wieder flüssig werden
 	match _room:
@@ -742,14 +745,17 @@ func _climb(p: Player, delta: float) -> void:
 
 func _tipped(solid: bool) -> void:
 	var p := player()
-	if not solid or done or p == null or level.here != nr or _room != 4 or tower.position.y < TOWER_TOP - 0.6 or p.global_position.y < 74.0:
+	if not solid or done or p == null or p.dead or level.here != nr or _room != 4 or tower.position.y < TOWER_TOP - 0.6 or p.global_position.y < 74.0:
 		return
 	_pop_out.call_deferred(p)
 
 
 ## Klecks ist der Korken.
 func _pop_out(p: Player) -> void:
+	if done or p.dead: # im selben Augenblick verloren
+		return
 	done = true
+	_popping = true
 	var form := p.form as DiveForm
 	form.held = true
 	var mid := (TOWER.x + TOWER.y) / 2
@@ -758,10 +764,15 @@ func _pop_out(p: Player) -> void:
 	var time := 0.0
 	while time < 0.34:
 		await get_tree().physics_frame
+		if not _popping or p.dead: # unterwegs verloren oder über das Menü zurück
+			form.held = false
+			_popping = false
+			return
 		time += get_physics_process_delta_time()
 		p.velocity = Vector3.ZERO
 		p.global_position = from.lerp(Vector3(mid, 89.0, Z), smoothstep(0.0, 1.0, minf(time / 0.34, 1.0)))
 	form.held = false
+	_popping = false
 	form.reset()
 	p.global_position = Vector3(mid, 92.4, Z)
 	Sfx.play("pop", 0.5, 2.0)
@@ -775,22 +786,36 @@ func _pop_out(p: Player) -> void:
 	Music.stage(1)
 	var start := _cork.position
 	var t := create_tween()
+	_cork_flight = t
 	t.tween_method(func(s: float) -> void:
 		_cork.position = start + Vector3(4.0 * s, 26.0 * s - 13.0 * s * s, -19.0 * s)
 		_cork.rotation = Vector3(-6.0 * s, 0, 2.0 * s), 0.0, 4.0, 4.0)
 	t.tween_callback(func() -> void: _cork.visible = false)
 
 
+## Der Korken steckt wieder, der Turm lässt sich noch einmal schaffen.
+func _cork_back() -> void:
+	done = false
+	_popping = false
+	if _cork_flight:
+		_cork_flight.kill()
+	_cork.position = Vector3((TOWER.x + TOWER.y) / 2, 90.2, Z)
+	_cork.rotation = Vector3.ZERO
+	_cork.visible = true
+
+
 func restart() -> void:
 	for b in berries:
 		if b.sea != tower or not lids[1].broken:
 			b.reset()
-	if rising and not done:
+	if rising: # auch nach dem Abflug: Vor dem nächsten Rückkehrpunkt geht es noch einmal durch den Turm
 		rising = false
+		if not done:
+			Music.stage(1)
+		_cork_back()
 		tower.position.y = TOWER_LOW
 		_foam.visible = false
 		gate.set_open(true, true)
-		Music.stage(1)
 		if lids[1].broken: # der Aufstieg beginnt neu, also auch die Decke
 			lids[1].mend()
 			var lid := lids[1]

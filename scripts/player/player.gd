@@ -9,6 +9,7 @@ signal wave_jumped(height: float)
 signal respawned
 signal form_changed
 signal defeated ## alle Herzen verloren
+signal went_back ## über das Pausenmenü zurück zum Rückkehrpunkt, noch bevor Klecks dort steht
 
 enum Stomp { NONE, WINDUP, FALL }
 
@@ -513,6 +514,7 @@ func place(pos: Vector3) -> void:
 func to_checkpoint() -> void:
 	hearts = max_hearts
 	hearts_changed.emit(hearts)
+	went_back.emit()
 	_safe = checkpoint
 	_come_back()
 

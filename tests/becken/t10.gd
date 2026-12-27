@@ -343,3 +343,17 @@ func abfluss() -> void:
 	for i in 6:
 		await t._wait(0.35)
 		await t._shot("b10_ab%d" % i)
+
+
+## Mitten im Strudel wählt jemand im Pausenmenü "Zum Checkpoint": Die Fahrt läuft weiter und endet im Ziel.
+func strudelmenue() -> void:
+	s().met = true
+	s().fight.state = BaronKampf.GONE
+	s().ride_down()
+	var f: Fluss = s().strudel.fluss
+	await t._until(func() -> bool: return f.on, 10.0)
+	await t._wait(3.0)
+	p.to_checkpoint()
+	await t._wait(0.5)
+	ok("Fahrt läuft weiter", f.on and p.ride == f, "%s, bei %.0f" % [p.global_position, f.s])
+	await surf()

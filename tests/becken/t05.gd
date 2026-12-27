@@ -357,3 +357,43 @@ func decke() -> void:
 		if not s.lids[1].broken:
 			fails += "x %.1f (fest %s, Klecks %s); " % [x, b.is_solid(), p.global_position.snapped(Vector3.ONE * 0.1)]
 	ok("Decke bricht auch nach langem Warten", fails == "", fails)
+
+
+## Nach jeder Art zu verlieren muss der Turm wieder offen und zu schaffen sein: 0 im selben Augenblick wie der Abflug,
+## 1 über das Pausenmenü mitten im Aufstieg, 2 nach dem Abflug, noch vor dem nächsten Rückkehrpunkt.
+func zurueck() -> void:
+	grade(arg(1, 1))
+	var s := h()
+	b.settle(true)
+	p.place(STARTS[4])
+	await t._wait(1.0)
+	b.settle(false)
+	p.place(Vector3(38.5, 48, Z))
+	await t._until(func() -> bool: return s.rising, 3.0)
+	match arg(0, 0):
+		0, 2:
+			s.lids[1].smash()
+			s.tower.position.y = s.TOWER_TOP
+			s.foam = 70.0
+			p.place(Vector3(38.5, 79, Z))
+			await t._wait(0.3)
+			if arg(0, 0) == 0:
+				p.hearts = 1
+				p.invincible = 0.0
+				p.hurt(p.global_position + Vector3.DOWN)
+				b.settle(true)
+				s._tipped(true)
+			else:
+				await hold_tip()
+				ok("fliegt hinaus", await t._until(func() -> bool: return s.done and p.global_position.y > 91.0, 3.0), p.global_position)
+				p.hearts = 1
+				p.invincible = 0.0
+				p.hurt(p.global_position + Vector3.DOWN)
+		1:
+			await t._wait(1.0)
+			p.to_checkpoint()
+	await t._wait(2.5)
+	ok("steht wieder vor dem Turm", p.global_position.x < 32.5 and p.global_position.y < 48.0, p.global_position)
+	ok("Turm ist wieder bereit", not s.done and not s.rising and s.gate.open and s._cork.visible and s._cork.position.distance_to(Vector3(38.5, 90.2, Z)) < 0.2, "geschafft %s, steigt %s, Rollo offen %s, Korken %s" % [s.done, s.rising, s.gate.open, s._cork.position])
+	await side(Vector2(36, p.global_position.y), 0.8, 4.0)
+	ok("kommt wieder hinein", p.global_position.x > 34.0, p.global_position)

@@ -241,3 +241,19 @@ func _cost(view: RID) -> Array:
 		for k in 5:
 			sum[k] += one[k] / 60.0
 	return sum
+
+
+
+## "Zum Checkpoint" im Pausenmenü mitten in der Strömung: Sie nimmt Klecks am Rückkehrpunkt sofort wieder mit.
+func menue() -> void:
+	grade(arg(0, 1))
+	var f := await _start()
+	await t._wait(4.0)
+	var there := p.checkpoint
+	var far := f.s
+	print("  Menü bei ", p.global_position, ", Rückkehrpunkt ", there)
+	p.to_checkpoint()
+	ok("Strömung nimmt wieder mit", await t._until(func() -> bool: return f.on and f.s < far, 3.0), "%s, fährt %s" % [p.global_position, f.on])
+	var s_now := f.s
+	await t._wait(1.5)
+	ok("fährt weiter", f.on and f.s > s_now + 10.0, "%.0f nach %.0f" % [s_now, f.s])

@@ -278,6 +278,30 @@ func walk_to_near(at: Vector3, near := 1.2, timeout := 8.0) -> bool:
 var _pic := 0
 var _pic_at := 1.0
 
+## Wie weg oder klug, aber mitten in jeder geführten Fahrt wählt jemand im Pausenmenü "Zum Checkpoint".
+var _menu_rides: Array = []
+var _menu_on := false
+var _menu_time := 0.0
+
+func fahrtmenue() -> void:
+	_menu_on = true
+	await call("klug" if nr() == 10 else "weg")
+	ok("Pausenmenü in jeder Fahrt probiert", _menu_rides.size() > 0, _menu_rides)
+
+
+func _physics_process(delta: float) -> void:
+	if not _menu_on or p == null:
+		return
+	var name_of: String = p.ride.get_script().get_global_name() if p.ride else &""
+	if p.ride == null or p.ride is Wurf or p.ride in _menu_rides:
+		_menu_time = 0.0
+		return
+	_menu_time += delta
+	if _menu_time > 0.5:
+		_menu_rides.append(p.ride)
+		print("  Menü während der Fahrt ", name_of, " bei ", p.global_position)
+		p.to_checkpoint()
+
 func _process(_delta: float) -> void:
 	if t == null or through or not t._group.ends_with("-film") or Waves.time < _pic_at:
 		return

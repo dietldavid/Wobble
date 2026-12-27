@@ -75,6 +75,7 @@ func started() -> void:
 	if Karte.SEAMS[first][3]:
 		player.become(DiveForm.new(player))
 	player.defeated.connect(func() -> void: _back_to_rast.call_deferred())
+	player.went_back.connect(_called_back)
 	_go_to(first)
 
 
@@ -133,6 +134,13 @@ func add_rast(r: Rast) -> void:
 		last = r
 		if id:
 			Game.remember_checkpoint(id, index, player.coins))
+
+
+## Über das Pausenmenü zurück. Geführte Fahrten (Walmaul, Walritt, Strudel) laufen weiter: An ihnen hängt, wie es weitergeht.
+func _called_back() -> void:
+	if player.ride and not player.ride is Wurf and here != 4:
+		return
+	_back_to_rast()
 
 
 ## Alle Herzen verloren: Meer wie am Rückkehrpunkt, Abschnitt neu aufstellen.
