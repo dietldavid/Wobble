@@ -42,6 +42,7 @@ class Reticle extends Control:
 
 func enter() -> void:
 	title = "Spritzbeutel"
+	hands_free = false
 	p.visual.whisk.visible = false
 	_bag = Node3D.new()
 	_bag.position = Vector3(-0.06, -0.36, 0.1)

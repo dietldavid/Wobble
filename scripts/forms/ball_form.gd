@@ -23,6 +23,7 @@ var _dots: MultiMeshInstance3D
 
 func enter() -> void:
 	title = "Bonbonkugel"
+	hands_free = false
 	facing = PI
 	_ball = Node3D.new()
 	_ball.top_level = true

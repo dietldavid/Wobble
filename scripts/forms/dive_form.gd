@@ -176,7 +176,7 @@ func _swim(pool: Water, delta: float) -> void:
 	p.surface = null
 	if p._pressed("stomp") and _pulse_wait <= 0.0:
 		_pulse()
-	if p._pressed("whirl") and _wait <= 0.0:
+	if (p._pressed("whirl") or p._pressed("dash")) and _wait <= 0.0:
 		_start_dash(wish)
 	p.can_wave_jump = _since > Tuning.PULSE_RIDE_FROM and _since < Tuning.PULSE_RIDE_TO and _wait <= 0.0
 	p.whirl_left = maxf(_dash, 0.0)

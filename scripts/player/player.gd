@@ -29,6 +29,9 @@ var surfing := false
 var chasing := false
 var crest: Waves.Crest ## nächster Wellenkamm, falls einer in Reichweite ist
 var whirl_left := 0.0
+var long_whirl := 0.0 ## Sekunden im langen Kreisel
+var spin_turn := 0.0 ## Drehwinkel beim Wirbeln
+var dash_left := 0.0 ## > 0: Düsenstoß
 var invincible := 0.0
 var dead := false
 var teetering := false
@@ -61,6 +64,12 @@ var _ride_height := 0.0
 var _ride_dir := Vector3.ZERO
 var _whirl_wait := 0.0
 var _whirl_lift := true
+var _dash_dir := Vector3.FORWARD
+var _dash_wait := 0.0
+var _air_dash := true ## einmal pro Sprung
+var _gentle := false ## nach einem Wellensprung schwebt er nur, der Schub käme sonst obendrauf
+var _jetting := false ## Schub läuft, bis die Taste losgelassen wird oder der Tank leer ist
+var _spin_on := false ## die Taste wird seit dem Schlag gehalten
 var _dead_time := 0.0
 var _safe := Vector3.ZERO
 var _safe_wait := 0.0
@@ -112,6 +121,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_sense_waves(delta)
+	_dash(delta)
 	_move_flat(delta)
 	_move_vertical(delta)
 	_whirl(delta)
@@ -126,6 +136,8 @@ func _physics_process(delta: float) -> void:
 	var before := global_position.y
 	var fall_speed := -velocity.y
 	move_and_slide()
+	if dash_left > 0.0 and is_on_wall() and get_wall_normal().dot(_dash_dir) < -0.75:
+		_bump()
 	_resolve_ground(before, fall_speed)
 	_sense_ground(delta)
 	check_sea()
@@ -169,9 +181,16 @@ func _sense_waves(delta: float) -> void:
 
 
 func _move_flat(delta: float) -> void:
+	if dash_left > 0.0:
+		velocity.x = _dash_dir.x * Tuning.DASH_SPEED
+		velocity.z = _dash_dir.z * Tuning.DASH_SPEED
+		sliding = false
+		return
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var slow := surface.speed_factor if surface else 1.0
 	var boost := rush.speed() * (form.speed() if form else 1.0)
+	if long_whirl > 0.0:
+		boost *= Tuning.WHIRL_LONG_SPEED
 	var target := wish * (Tuning.RUN_SPEED * slow if grounded else _air_speed) * boost
 	if gust != Vector3.ZERO:
 		target += gust
@@ -205,6 +224,8 @@ func _move_flat(delta: float) -> void:
 
 
 func _move_vertical(delta: float) -> void:
+	if not Input.is_action_pressed("jump") or grounded or stomp != Stomp.NONE:
+		_jetting = false
 	hovering = false
 	match stomp:
 		Stomp.WINDUP:
@@ -221,6 +242,10 @@ func _move_vertical(delta: float) -> void:
 			if form and form.lift(delta):
 				Sfx.loop("hover", false, delta)
 				return
+			if dash_left > 0.0: # der Stoß hält ihn auf gleicher Höhe
+				velocity.y = move_toward(velocity.y, 0.0, 70.0 * delta)
+				Sfx.loop("hover", true, delta, 1.5, -14.0)
+				return
 			var held := Input.is_action_pressed("jump") and not frozen
 			var g := Tuning.GRAVITY
 			if velocity.y > 0.0 and _can_cut and not held:
@@ -230,11 +255,18 @@ func _move_vertical(delta: float) -> void:
 			elif velocity.y < 0.0:
 				g *= Tuning.FALL_GRAVITY
 			velocity.y = maxf(velocity.y - g * delta, -Tuning.MAX_FALL)
-			if held and velocity.y < 0.3 and _hover > 0.0 and not (form and form.plain):
+			if held and velocity.y < (0.3 if _gentle else Tuning.JET_START) and _hover > 0.0 and not (form and form.plain) or hovering_on(held):
 				_hover -= delta
-				velocity.y = move_toward(velocity.y, Tuning.HOVER_RISE, 90.0 * delta)
+				var push := 0.0 if _gentle else smoothstep(0.0, 0.9, _hover / Tuning.HOVER_TIME)
+				velocity.y = move_toward(velocity.y, lerpf(Tuning.HOVER_RISE, Tuning.JET_RISE, push), 90.0 * delta)
+				_jetting = true
 				hovering = true
 	Sfx.loop("hover", hovering, delta, 1.0 + (1.0 - _hover / Tuning.HOVER_TIME) * 0.5, -16.0)
+
+
+## Einmal gezündet, trägt der Schub auch über JET_START hinaus.
+func hovering_on(held: bool) -> bool:
+	return _jetting and held and _hover > 0.0 and not _gentle
 
 
 # --- Aktionen ---
@@ -242,6 +274,9 @@ func _move_vertical(delta: float) -> void:
 func _jump() -> void:
 	_buffer = 0.0
 	var on_wave := _ride_memory > 0.0
+	_gentle = on_wave
+	var from_dash := dash_left > 0.0 and not on_wave
+	dash_left = 0.0
 	if on_wave:
 		velocity.y = sqrt(2.0 * Tuning.GRAVITY * _ride_height)
 		_can_cut = false
@@ -260,6 +295,9 @@ func _jump() -> void:
 	else:
 		velocity.y = sqrt(2.0 * Tuning.GRAVITY * Tuning.JUMP_HEIGHT * (surface.jump_factor if surface else 1.0))
 		_can_cut = true
+		if from_dash: # flach und weit, dafür mit halbem Tank
+			_air_speed = Tuning.WAVE_JUMP_SPEED
+			_hover = Tuning.HOVER_TIME * Tuning.DASH_JUMP_FUEL
 		Kit.burst(get_parent(), global_position, Color(1, 0.8, 0.85), 6, 3.0, 0.07)
 		Sfx.play("jump")
 	if surface:
@@ -267,6 +305,50 @@ func _jump() -> void:
 	_ride_memory = 0.0
 	visual.jumped(on_wave)
 	_leave_ground()
+
+
+## Düsenstoß: Der Rucksack schiebt waagrecht, der Schneebesen fegt voraus. In der Luft kostet er Tank.
+func _dash(delta: float) -> void:
+	_dash_wait -= delta
+	dash_left = maxf(dash_left - delta, 0.0)
+	if _pressed("dash") and _dash_wait <= 0.0 and stomp == Stomp.NONE and not surface is Slide and not (form and not form.hands_free):
+		if not grounded and (not _air_dash or _hover < 0.15):
+			return
+		var flat := Vector3(sin(visual.yaw()), 0, cos(visual.yaw()))
+		_dash_dir = wish.normalized() if wish.length() > 0.25 else flat
+		dash_left = Tuning.DASH_TIME
+		_dash_wait = Tuning.DASH_TIME + Tuning.DASH_WAIT
+		whirl_left = 0.0
+		_can_cut = false
+		if not grounded:
+			_air_dash = false
+			_hover = maxf(_hover - Tuning.HOVER_TIME * Tuning.DASH_FUEL, 0.0)
+		Kit.ring(get_parent(), global_position + Vector3.UP * 0.7 - _dash_dir * 0.6, Color(1, 0.75, 0.82), 1.7, 0.25)
+		Kit.burst(get_parent(), global_position + Vector3.UP * 0.6 - _dash_dir * 0.7, Color(1, 0.94, 0.95), 14, 5.0, 0.12)
+		Sfx.play("k_duese", 1.0, -9.0)
+		visual.life.say("hepp", 1.2)
+		Juice.rumble(0.35, 0.2, 0.18)
+	if dash_left <= 0.0:
+		return
+	if wish.length() > 0.3 and _dash_dir.dot(wish.normalized()) > -0.5:
+		_dash_dir = _dash_dir.slerp(wish.normalized(), minf(5.0 * delta, 1.0)).normalized()
+	if grounded and surface:
+		surface.touched(global_position, 0.05)
+	for e: Node3D in get_tree().get_nodes_in_group("hittable"):
+		var d := e.global_position - global_position - _dash_dir * 0.6
+		if Vector2(d.x, d.z).length() < Tuning.DASH_REACH and absf(d.y) < 1.8:
+			e.whirled(global_position - _dash_dir)
+
+
+## Frontal gegen eine Wand: Er prallt ab.
+func _bump() -> void:
+	dash_left = 0.0
+	velocity = -_dash_dir * 5.0
+	bounce(4.5)
+	Kit.burst(get_parent(), global_position + _dash_dir * 0.5 + Vector3.UP * 0.8, Color(1, 0.9, 0.4), 10, 5.0, 0.09)
+	Sfx.play("bonk", 1.2, -10.0)
+	Juice.add_shake(0.12)
+	visual.dizzy()
 
 
 ## Zweiter Sprung aus Brausepulver.
@@ -296,6 +378,10 @@ func _whirl(delta: float) -> void:
 		pass
 	elif _pressed("whirl") and _whirl_wait <= 0.0 and stomp == Stomp.NONE:
 		whirl_left = Tuning.WHIRL_TIME
+		spin_turn = TAU * 2.0
+		_spin_on = true
+		long_whirl = 0.0
+		dash_left = 0.0
 		_whirl_wait = Tuning.WHIRL_TIME + Tuning.WHIRL_COOLDOWN
 		if not grounded and _whirl_lift: # kleiner Rettungshüpfer, einmal pro Sprung
 			_whirl_lift = false
@@ -304,15 +390,37 @@ func _whirl(delta: float) -> void:
 		Sfx.play("whirl", 1.0, -13.0)
 		Juice.rumble(0.3, 0.0, 0.15)
 	if whirl_left <= 0.0:
+		long_whirl = 0.0
 		return
+	var rate := TAU * 2.0 / Tuning.WHIRL_TIME
 	whirl_left -= delta
+	spin_turn -= rate * delta
+	_spin_on = _spin_on and Input.is_action_pressed("whirl") and long_whirl < Tuning.WHIRL_LONG
+	if whirl_left < 0.12 and _spin_on and stomp == Stomp.NONE and not frozen and not (form and not form.hands_free):
+		whirl_left = 0.12 # Taste gehalten: Er kreiselt weiter
+		long_whirl += delta
+		Sfx.loop("k_kreisel", true, delta, 0.9 + long_whirl * 0.25, -17.0)
+	elif long_whirl > 0.0:
+		if long_whirl > 0.7:
+			visual.dizzy()
+		_whirl_wait = 0.4
+		long_whirl = 0.0
+		spin_turn = fposmod(spin_turn, TAU)
+		whirl_left = maxf(spin_turn / rate, 0.02)
+		Sfx.loop("k_kreisel", false, 1.0)
 	for e: Node3D in get_tree().get_nodes_in_group("hittable"):
 		var d := e.global_position - global_position
-		if Vector2(d.x, d.z).length() < Tuning.WHIRL_RADIUS and absf(d.y) < 1.8:
+		if Vector2(d.x, d.z).length() < whirl_reach() and absf(d.y) < 1.8:
 			e.whirled(global_position)
 
 
+func whirl_reach() -> float:
+	return lerpf(Tuning.WHIRL_RADIUS, Tuning.WHIRL_LONG_RADIUS, clampf(long_whirl * 3.0, 0.0, 1.0))
+
+
 func bounce(strength: float) -> void:
+	_gentle = false
+	dash_left = 0.0
 	stomp = Stomp.NONE
 	velocity.y = strength
 	_can_cut = false
@@ -395,6 +503,8 @@ func _resolve_ground(before: float, fall_speed: float) -> void:
 	velocity.y = 0.0
 	_hover = Tuning.HOVER_TIME
 	_whirl_lift = true
+	_air_dash = true
+	_gentle = false
 	_air_speed = Tuning.SLIDE_SPEED if surface is Slide else Tuning.RUN_SPEED
 
 
@@ -477,6 +587,9 @@ func _fell() -> void:
 	velocity = Vector3.ZERO
 	surfing = false
 	hovering = false
+	dash_left = 0.0
+	long_whirl = 0.0
+	Sfx.loop("k_kreisel", false, 1.0)
 	can_wave_jump = false
 	Waves.hot = Vector3.ZERO
 	Sfx.loop("surf", false, 1.0)
@@ -503,6 +616,8 @@ func place(pos: Vector3) -> void:
 	velocity = Vector3.ZERO
 	stomp = Stomp.NONE
 	whirl_left = 0.0
+	long_whirl = 0.0
+	dash_left = 0.0
 	_ride_memory = 0.0
 	_buffer = 0.0
 	_leave_ground()

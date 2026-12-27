@@ -10,7 +10,7 @@ var through := false ## Teil eines ganzen Durchlaufs (t00.gd): nicht versetzen, 
 
 ## Welche Abschnitte dieser Test lädt; leer = alle.
 func loads(nr: int) -> Array:
-	return [nr]
+	return [nr] if not t._group.contains("-seite-") else [maxi(nr - 1, 1), nr, nr + 1]
 
 
 ## Orte für Bilder und Bildrate. Aus Klecks' Sicht: {name, at (Füße), yaw, pitch, solid, wait}
@@ -351,3 +351,44 @@ func stufenbild() -> void:
 	await t._wait(0.4)
 	await t._shot("b_stufe_tief")
 	ok("niedrigste Stufe", get_viewport().scaling_3d_scale < 0.55, get_viewport().scaling_3d_scale)
+
+
+## Kommt man seitlich an einem Hindernis vorbei? Läuft auf fester Haut an vielen Stellen gegen die Linie z = arg(0).
+## b02-luecke-200 (Betrag von z), Ergebnis: alle x, an denen Klecks dahinter ankommt.
+func luecke() -> void:
+	var line := -float(arg(0))
+	var through_at := []
+	for x in range(-72, 73, 8):
+		b.settle(true)
+		p.place(Vector3(x, Karte.sea_at(Vector3(x, 0, line)) + 1.0, line + 9.0))
+		await t._wait(0.1)
+		var side := 1.0 if x < 0 else -1.0
+		for i in 5:
+			t._go(Vector3(side * [0.0, 0.0, 0.5, -0.5, 0.0][i], 0, -1).normalized())
+			t._tap("jump", 0.4)
+			await t._wait(0.55)
+		if p.global_position.z < line - 2.0 and p.global_position.y > Karte.sea_at(Vector3(x, 0, line)) - 1.0:
+			through_at.append([x, p.global_position.round()])
+	t._go(Vector3.ZERO)
+	print("   hinter z = %.0f bei: %s" % [line, through_at])
+
+
+## Kommt man seitlich vom Weg? b01-seite-10-100: läuft und springt alle 12 m zwischen z = -10 und -100 nach beiden Seiten.
+func seite() -> void:
+	var out := []
+	for z in range(arg(0), arg(1), 12):
+		for side: float in [-1.0, 1.0]:
+			var at := Vector3(side * 10.0, 0, -z)
+			b.settle(true)
+			p.place(at + Vector3.UP * (Karte.sea_at(at) + 1.0))
+			await t._wait(0.1)
+			for i in 6:
+				t._go(Vector3(side, 0, [0.0, 0.3, -0.3, 0.0, 0.2, -0.2][i]).normalized())
+				t._tap("jump", 0.5)
+				await t._wait(0.7)
+			out.append([-z, side, p.global_position.round()])
+	t._go(Vector3.ZERO)
+	for o: Array in out:
+		if absf((o[2] as Vector3).x) > 31.0:
+			print("   vom Weg bei z = %d: %s" % [o[0], o[2]])
+	print("   weiteste Stelle: %.0f" % out.map(func(o: Array) -> float: return absf((o[2] as Vector3).x)).max())

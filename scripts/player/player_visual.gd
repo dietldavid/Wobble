@@ -2,7 +2,7 @@ class_name PlayerVisual
 extends Node3D
 ## Aussehen und Animation von Klecks. Liest nur den Zustand des Players.
 
-enum Mood { CALM, HAPPY, STAR, SHOCK, FOCUS, DIZZY }
+enum Mood { CALM, HAPPY, STAR, SHOCK, FOCUS, DIZZY, SLEEP }
 
 const HIP := 0.8 ## Drehpunkt für Salto und Pirouette
 
@@ -15,7 +15,6 @@ var _head: Node3D
 var _arms: Array[Node3D] = []
 var _feet: Array[Node3D] = []
 var _visor: ShaderMaterial
-var _jets: Array[CPUParticles3D] = []
 var _spray: CPUParticles3D
 var _swoosh: MeshInstance3D
 var _swoosh_mat: StandardMaterial3D
@@ -38,10 +37,21 @@ var _dance := 0.0
 var hand: Node3D ## rechte Hand mit dem Schneebesen, hier bauen Verwandlungen an
 var trunk: Node3D ## Rumpf
 var whisk: Node3D
+var life: KlecksLeben
+var _hat: Node3D
+var _hat_swing := Vector3.ZERO ## Neigung der Mütze (x, z) und Stauchung (y)
+var _hat_speed := Vector3.ZERO
+var _was_velocity := Vector3.ZERO
+var _skid := 0.0 ## bremst quietschend beim Umkehren
+var _daze := 0.0 ## Drehwurm nach dem Kreisel
+var _open := 1.0 ## Augen kneifen kurz, wenn die Laune wechselt
+var _mood := Mood.CALM
+var _funnel: MeshInstance3D ## Sahnewirbel beim Kreisel
 
 
 func _init(player: Player) -> void:
 	_p = player
+	life = KlecksLeben.new(player)
 
 
 func _ready() -> void:
@@ -64,6 +74,8 @@ func jumped(on_wave: bool) -> void:
 func landed(hit: float) -> void:
 	_squash.y += 2.5 + hit * 6.5
 	_twirl = 0.0
+	if hit > 0.75:
+		life.say("uff", 1.5)
 
 
 func smooth_step(height: float) -> void:
@@ -74,8 +86,22 @@ func cheer(seconds: float) -> void:
 	_cheer = maxf(_cheer, seconds)
 
 
+func yaw() -> float:
+	return _yaw
+
+
+func won() -> void:
+	life.won()
+
+
+## Ende des langen Kreisels: Ihm dreht sich alles.
+func dizzy() -> void:
+	_daze = 0.75
+
+
 func hurt() -> void:
 	_ouch = 0.8
+	life.say("aua", 1.0)
 	_squash.y += 5.0
 
 
@@ -98,6 +124,13 @@ func _physics_process(delta: float) -> void:
 		s += 0.1
 	_tilt.scale = Vector3(1.0 + s * 0.55, 1.0 - s, 1.0 + s * 0.55)
 
+	if _p.grounded and speed > 4.0 and _p.wish.length() > 0.3 and flat.normalized().dot(_p.wish.normalized()) < -0.4 and _skid <= 0.0:
+		_skid = 0.24
+		Kit.burst(_p.get_parent(), _p.global_position + Vector3.UP * 0.1, Color(1, 0.95, 0.88), 10, 3.5, 0.08)
+		Sfx.play("squeak", 0.7, -20.0)
+	_skid = maxf(_skid - delta, 0.0)
+	_daze = maxf(_daze - delta, 0.0)
+	life.tick(delta, _idle)
 	# Blickrichtung
 	if speed > 0.5 and _p.wish.length() > 0.1:
 		var want := atan2(flat.x, flat.z)
@@ -109,6 +142,8 @@ func _physics_process(delta: float) -> void:
 	var turned := _p.ride.facing() if _p.ride else (_p.form.facing if _p.form else INF)
 	if turned < INF:
 		_yaw = turned
+	elif life.turn < INF:
+		_yaw = life.turn
 	_turn.rotation.y = lerp_angle(_turn.rotation.y, _yaw + (0.95 if _p.surfing or _p.sliding else 0.0), 1.0 - exp(-16.0 * delta))
 
 	_phase += speed * delta * 2.3
@@ -124,6 +159,9 @@ func _physics_process(delta: float) -> void:
 	var mood := Mood.CALM
 	var look := Vector2.ZERO
 	var head := Vector3(0, 0, 0)
+	var hop := 0.0
+	var foot_out := 0.0
+	var flat_out := 0.0 ## liegt beim Düsenstoß flach in der Luft
 
 	if _p.stomp == Player.Stomp.WINDUP:
 		arm_l = Vector2(-0.6, 1.2)
@@ -134,6 +172,13 @@ func _physics_process(delta: float) -> void:
 		arm_r = arm_l
 		foot_drop = 0.08
 		mood = Mood.FOCUS
+	elif _p.dash_left > 0.0:
+		arm_l = Vector2(-0.25, 0.25)
+		arm_r = Vector2(-2.9, 0.1) # Schneebesen voraus
+		foot_drop = 0.05
+		flat_out = 1.15
+		head.x = -0.85
+		mood = Mood.STAR
 	elif _p.whirl_left > 0.0:
 		arm_l = Vector2(0, 1.5)
 		arm_r = arm_l
@@ -152,11 +197,16 @@ func _physics_process(delta: float) -> void:
 		mood = Mood.SHOCK
 		look = Vector2(0, -0.6)
 	elif _p.hovering:
-		var flap := sin(now * 26.0) * 0.25
-		arm_l = Vector2(0, 1.45 + flap)
-		arm_r = arm_l
-		foot_drop = 0.07
-		lean_x = pace * 0.22
+		var shake := sin(now * 47.0) * 0.05 # der Rucksack rüttelt an ihm, die Beine baumeln
+		arm_l = Vector2(0.25 + shake, 0.95 + sin(now * 5.0) * 0.16)
+		arm_r = Vector2(0.25 - shake, 0.95 - sin(now * 5.0) * 0.16)
+		foot_drop = 0.09
+		foot_z = sin(now * 7.0) * 0.12
+		lean_x = pace * 0.3
+		head.x = -0.12
+		mood = Mood.HAPPY if _p.velocity.y > 1.2 else Mood.CALM
+		if _p._hover < 0.25:
+			mood = Mood.SHOCK
 	elif not _p.grounded:
 		var up := _p.velocity.y > 0.0
 		arm_l = Vector2(-0.5 if up else 0.0, 2.3 if up else 1.3)
@@ -170,14 +220,6 @@ func _physics_process(delta: float) -> void:
 		arm_l.y += breath * 0.05
 		arm_r.y += breath * 0.05
 		_tilt.scale.y *= 1.0 + breath * 0.012
-		var t := fmod(_idle, 11.0)
-		if t > 3.0 and t < 5.5: # umschauen
-			head.y = sin((t - 3.0) / 2.5 * TAU) * 0.7
-			look.x = head.y
-		elif t > 7.0 and t < 9.6: # Teig in der Luft rühren
-			arm_r = Vector2(-1.35 + sin(now * 11.0) * 0.22, 0.15 + cos(now * 11.0) * 0.22)
-			head.z = sin(now * 5.5) * 0.12
-			mood = Mood.HAPPY
 
 	if _p.form or _p.ride:
 		var own := _p.ride.pose() if _p.ride else _p.form.pose()
@@ -187,6 +229,27 @@ func _physics_process(delta: float) -> void:
 		mood = own.get("mood", mood)
 		foot_z = own.get("foot", foot_z)
 		head = own.get("head", head)
+	elif _skid > 0.0:
+		lean_x = -0.42
+		arm_l = Vector2(-0.9, 0.9)
+		arm_r = Vector2(-0.9, 0.9)
+		foot_z = 0.2
+		mood = Mood.FOCUS
+	if not _p.ride and _p.stomp == Player.Stomp.NONE and _p.whirl_left <= 0.0 and _p.dash_left <= 0.0 and not (_p.form is DiveForm and (_p.form as DiveForm).swimming):
+		var extra := life.pose()
+		arm_l = extra.get("arm_l", arm_l)
+		arm_r = extra.get("arm_r", arm_r)
+		lean_x = extra.get("lean", lean_x)
+		mood = extra.get("mood", mood)
+		head = extra.get("head", head)
+		look = extra.get("look", look)
+		hop = extra.get("hop", 0.0)
+		foot_out = extra.get("foot_out", 0.0)
+		if life.act == KlecksLeben.Act.NONE:
+			head += Vector3(-life.gaze.y * 0.6, life.gaze.x * 0.8, 0)
+			look = life.gaze
+		if life.wary and mood == Mood.CALM:
+			mood = Mood.FOCUS
 	if _dance > 0.0:
 		_dance -= delta
 		var beat := sin(now * 9.0)
@@ -205,6 +268,10 @@ func _physics_process(delta: float) -> void:
 		mood = Mood.STAR
 	elif _cheer > 0.0 and mood == Mood.CALM:
 		mood = Mood.HAPPY
+	if _daze > 0.0 and _ouch <= 0.0: # Drehwurm: torkelt
+		mood = Mood.DIZZY
+		head = Vector3(sin(now * 9.0) * 0.2, 0, cos(now * 9.0) * 0.28)
+		_lean.y = sin(now * 7.0) * 0.16 * _daze
 
 	var quick := 1.0 - exp(-18.0 * delta)
 	_pose_arm(_arms[0], arm_l, 1.0, quick)
@@ -215,25 +282,38 @@ func _physics_process(delta: float) -> void:
 	for i in 2:
 		var side := 1.0 if i == 0 else -1.0
 		var lift := maxf(0.0, cos(_phase) * side) * 0.17 * minf(pace, 1.0) if _p.grounded and not _p.surfing and not _p.sliding else 0.0
-		var at := Vector3(side * (0.18 if not _p.surfing else 0.27), 0.12 + lift - foot_drop - HIP, 0.03 + foot_z * side)
+		var at := Vector3(side * (0.18 if not _p.surfing else 0.27), 0.12 + lift - foot_drop - HIP + foot_out * 0.26, 0.03 + foot_z * side + foot_out * 0.34)
 		_feet[i].position = _feet[i].position.lerp(at, 1.0 - exp(-30.0 * delta))
-	_flip.position.y = HIP + absf(sin(_phase)) * 0.05 * minf(pace, 1.0) * float(_p.grounded and not _p.surfing and not _p.sliding)
+	_flip.position.y = HIP + hop - foot_out * 0.3 + absf(sin(_phase)) * 0.05 * minf(pace, 1.0) * float(_p.grounded and not _p.surfing and not _p.sliding)
 
 	# Salto beim Ausholen, Pirouette beim Wellensprung und Wirbeln
 	if _p.stomp == Player.Stomp.WINDUP:
 		_flip_angle = minf(_flip_angle + TAU * 4.6 * delta, TAU)
 	else:
-		_flip_angle = 0.0
+		_flip_angle = lerpf(fmod(_flip_angle, TAU), flat_out, 1.0 - exp(-20.0 * delta)) if flat_out > 0.0 or _flip_angle < 1.3 else 0.0
 	_twirl = maxf(_twirl - delta * 1.7, 0.0)
 	var spin := ease(_twirl, 2.0) * TAU * 2.0
 	if _p.whirl_left > 0.0:
-		spin += _p.whirl_left / Tuning.WHIRL_TIME * TAU * 2.0
+		spin += _p.spin_turn
 	_flip.rotation = Vector3(_flip_angle, spin, 0)
 
 	_step = lerpf(_step, 0.0, 1.0 - exp(-18.0 * delta))
 	_update_dent(delta)
 	_update_effects(speed)
+	_swing_hat(delta)
 	_update_eyes(delta, mood, look)
+
+
+## Die Mütze hängt an einer Feder: Sie kippt gegen jede Beschleunigung und staucht sich bei der Landung.
+func _swing_hat(delta: float) -> void:
+	var jolt := (_p.velocity - _was_velocity).limit_length(14.0)
+	_was_velocity = _p.velocity
+	var local := jolt.rotated(Vector3.UP, -_turn.rotation.y)
+	_hat_speed += Vector3(-local.z, local.y, local.x) * Vector3(0.5, 0.35, 0.5)
+	_hat_speed += (-_hat_swing * 210.0 - _hat_speed * 9.0) * delta
+	_hat_swing = (_hat_swing + _hat_speed * delta).clamp(Vector3(-0.5, -0.3, -0.5), Vector3(0.5, 0.3, 0.5))
+	_hat.rotation = Vector3(_hat_swing.x, 0, _hat_swing.z)
+	_hat.scale = Vector3(1.0 + _hat_swing.y * 0.4, 1.0 - _hat_swing.y, 1.0 + _hat_swing.y * 0.4)
 
 
 func _pose_arm(arm: Node3D, pose: Vector2, side: float, weight: float) -> void:
@@ -254,14 +334,17 @@ func _update_dent(delta: float) -> void:
 
 
 func _update_effects(speed: float) -> void:
-	for j in _jets:
-		j.emitting = _p.hovering
 	_spray.emitting = _p.surfing or _p.chasing or _p.sliding
 	_swoosh.visible = _p.whirl_left > 0.0
 	if _swoosh.visible:
-		var k := _p.whirl_left / Tuning.WHIRL_TIME
-		_swoosh.scale = Vector3(1, 0.5, 1) * lerpf(Tuning.WHIRL_RADIUS, 0.8, k * k)
+		var k := clampf(_p.whirl_left / Tuning.WHIRL_TIME, 0.0, 1.0)
+		_swoosh.scale = Vector3(1, 0.5, 1) * lerpf(_p.whirl_reach(), 0.8, k * k)
 		_swoosh_mat.albedo_color.a = k * 0.75
+	var long := clampf(_p.long_whirl * 3.0, 0.0, 1.0)
+	_funnel.visible = long > 0.0
+	if _funnel.visible:
+		_funnel.rotation.y -= 0.3
+		_funnel.scale = Vector3(1.0, 0.75 + 0.25 * long, 1.0) * (0.45 + 0.55 * long)
 	if _p.grounded and speed > 2.0 and not _p.surfing and not _p.sliding:
 		var foot := signf(sin(_phase))
 		if foot != _last_foot:
@@ -270,6 +353,12 @@ func _update_effects(speed: float) -> void:
 
 
 func _update_eyes(delta: float, mood: Mood, look: Vector2) -> void:
+	if mood != _mood:
+		_mood = mood
+		_open = 0.0
+	_open = move_toward(_open, 1.0, delta * 9.0)
+	_visor.set_shader_parameter("open", _open)
+	_visor.set_shader_parameter("talk", absf(sin(life.talk * 34.0)) if life.talk > 0.0 else 0.0)
 	_blink -= delta
 	if _blink < 0.0:
 		_blink = randf_range(1.8, 4.5)
@@ -296,6 +385,10 @@ func _build() -> void:
 	Kit.model(body, "klecks_body", white, Vector3.ZERO, lack)
 	_head = _node(body, Vector3(0, 0.85, 0))
 	Kit.model(_head, "klecks_head", white, Vector3.ZERO, lack)
+	_hat = _node(_head, Vector3(0, 0.66, -0.03))
+	Kit.model(_node(_hat, Vector3.ZERO), "klecks_hat", white, Vector3.ZERO, lack).rotation = Vector3(-0.07, 0, -0.09)
+	body.add_child(Rucksack.new(_p))
+	add_child(Halstuch.new(_p, body))
 	_visor = ShaderMaterial.new()
 	_visor.shader = preload("res://shaders/visor.gdshader")
 	var visor := Kit.part(_head, Kit.sphere(1.0), _visor, Vector3(0, 0.28, 0.165), Vector3(0.375, 0.275, 0.3))
@@ -311,18 +404,6 @@ func _build() -> void:
 		var foot := _node(_flip, Vector3(x * 0.18, 0.12 - HIP, 0.03))
 		Kit.model(foot, "klecks_foot", white, Vector3.ZERO, lack)
 		_feet.append(foot)
-		var jet := Kit.particles(Color(0.6, 1.0, 0.95), 26, 7.0, 0.09)
-		var glow := jet.mesh.surface_get_material(0) as StandardMaterial3D
-		glow.emission_enabled = true
-		glow.emission = Color(0.3, 0.9, 0.8)
-		jet.direction = Vector3.DOWN
-		jet.spread = 9.0
-		jet.gravity = Vector3.ZERO
-		jet.lifetime = 0.28
-		jet.position = Vector3(x * 0.18, 0.05, 0)
-		jet.emitting = false
-		_turn.add_child(jet)
-		_jets.append(jet)
 	_spray = Kit.particles(Color(1.0, 0.8, 0.5), 30, 4.5, 0.07)
 	_spray.lifetime = 0.45
 	_spray.emitting = false
@@ -337,6 +418,36 @@ func _build() -> void:
 	_swoosh = Kit.part(self, torus, _swoosh_mat, Vector3(0, 0.6, 0))
 	_swoosh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_swoosh.visible = false
+	var cream := StandardMaterial3D.new()
+	cream.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cream.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cream.vertex_color_use_as_albedo = true
+	cream.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_funnel = Kit.part(self, _swirl(), cream, Vector3.ZERO)
+	_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_funnel.visible = false
+
+
+## Sahnewirbel: Bänder, die sich vom Boden nach außen hochschrauben, an den Enden durchsichtig.
+static func _swirl() -> Mesh:
+	return Kit.cached("sahnewirbel", func() -> Mesh:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 5:
+			var tone: Color = [Color(1, 0.99, 0.97), Color(1.0, 0.72, 0.8)][i % 2]
+			var rows: Array[PackedVector3Array] = []
+			for k in 31:
+				var f := k / 30.0
+				var a := TAU * (i / 5.0 + f * 0.62)
+				var at := Vector3(cos(a), 0, sin(a)) * lerpf(0.9, 2.5, f) + Vector3.UP * (0.1 + 0.28 * (i % 3) + f * f * 1.1)
+				var half := (Vector3(cos(a), 0, sin(a)) * 0.45 + Vector3.UP).normalized() * 0.2 * sin(PI * pow(f, 0.7))
+				rows.append(PackedVector3Array([at - half, at + half]))
+			for k in 30:
+				for c: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]:
+					tone.a = 0.85 * sin(PI * (k + c.x) / 30.0)
+					st.set_color(tone)
+					st.add_vertex(rows[k + c.x][c.y])
+		return st.commit())
 
 
 ## Schneebesen: Griff und vier Drahtschlaufen in einem Stück, Spitze nach vorne.

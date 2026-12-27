@@ -6,6 +6,7 @@ const CREAM := Color(0.96, 0.92, 0.84)
 const MINT := Color(0.03, 0.6, 0.53)
 const BERRY := Color(0.82, 0.05, 0.24)
 const DARK := Color(0.035, 0.025, 0.06)
+const GOLD := Color(0.95, 0.6, 0.12)
 const WHITE := Color(1, 1, 1)
 const TINT := Color(1, 1, 1, 0) # wird im Spiel eingefärbt
 const J := Sculpt.Op.JOIN
@@ -16,7 +17,7 @@ const P := Sculpt.Op.PAINT
 func _initialize() -> void:
 	var all := {
 		"klecks_body": _klecks_body, "klecks_head": _klecks_head, "klecks_arm": _klecks_arm,
-		"klecks_foot": _klecks_foot, "gummidrop": _gummidrop, "konditor": _konditor,
+		"klecks_foot": _klecks_foot, "klecks_hat": _klecks_hat, "klecks_pack": _klecks_pack, "gummidrop": _gummidrop, "konditor": _konditor,
 		"knacker": _knacker, "spritzer": _spritzer, "brummer": _brummer,
 		"brummer_wing": _brummer_wing, "baronesse_body": _baronesse_body,
 		"baronesse_head": _baronesse_head, "baronesse_arm": _baronesse_arm,
@@ -47,9 +48,11 @@ func _klecks_body() -> ArrayMesh:
 	s.with(J, 0.02).ring(Vector3(0, 0.47, 0), 0.345, 0.022, MINT)
 	s.with(J, 0.03).egg(Vector3(0, 0.4, 0.335), Vector3(0.13, 0.085, 0.03), Color(0.08, 0.75, 0.66))
 	s.with(J, 0.01).ball(Vector3(0, 0.63, 0.285), 0.042, BERRY).ball(Vector3(0, 0.745, 0.235), 0.036, BERRY)
-	# Schleife am Rücken
-	s.with(J, 0.02).egg(Vector3(0.11, 0.5, -0.35), Vector3(0.11, 0.07, 0.04), MINT, Vector3(0, 0, 20))
-	s.egg(Vector3(-0.11, 0.5, -0.35), Vector3(0.11, 0.07, 0.04), MINT, Vector3(0, 0, -20)).ball(Vector3(0, 0.48, -0.36), 0.05, MINT)
+	# Träger des Düsenrucksacks, siehe _klecks_pack
+	s.with(J, 0.015)
+	for x: float in [-1.0, 1.0]:
+		s.limb(Vector3(x * 0.13, 0.79, -0.19), Vector3(x * 0.19, 0.795, 0.02), 0.032, 0.032, DARK.lightened(0.16)).limb(Vector3(x * 0.19, 0.795, 0.02), Vector3(x * 0.215, 0.64, 0.2), 0.032, 0.03, DARK.lightened(0.16))
+		s.ball(Vector3(x * 0.212, 0.66, 0.21), 0.042, GOLD)
 	return s.bake(Vector3(-0.45, 0.05, -0.48), Vector3(0.45, 0.95, 0.45), 0.0145)
 
 
@@ -63,14 +66,42 @@ func _klecks_head() -> ArrayMesh:
 	for x: float in [-1.0, 1.0]:
 		s.with(J, 0.05).disc(Vector3(x * 0.485, 0.29, 0), 0.155, 0.06, 0.05, BERRY, Vector3(0, 0, 90))
 		s.with(J, 0.015).disc(Vector3(x * 0.55, 0.29, 0), 0.085, 0.03, 0.025, MINT, Vector3(0, 0, 90))
-	# Kochmütze: Band und aufgeplusterte Haube, leicht schief
-	s.with(J, 0.035).disc(Vector3(0.0, 0.7, -0.03), 0.27, 0.085, 0.05, BERRY, Vector3(-4, 0, -4))
-	s.with(J, 0.09)
-	for i in 6:
-		var a := TAU * i / 6.0
-		s.ball(Vector3(cos(a) * 0.18 + 0.02, 0.9 + sin(a * 2.0 + 1.0) * 0.02, sin(a) * 0.17 - 0.04), 0.15, WHITE)
-	s.ball(Vector3(0.05, 1.03, -0.04), 0.17, WHITE)
-	return s.bake(Vector3(-0.66, -0.12, -0.54), Vector3(0.66, 1.26, 0.52), 0.0165)
+	# Naht über dem Scheitel und Nieten an den Ohren, damit die Kopfschale nach Blech aussieht
+	s.with(CUT, 0.012).ring(Vector3(0, 0.3, -0.02), 0.475, 0.012, CREAM.darkened(0.25), Vector3(90, 0, 0))
+	s.with(J, 0.008)
+	for i in 5:
+		var a := PI * (0.18 + 0.16 * i)
+		s.ball(Vector3(cos(a) * 0.4, 0.27 + sin(a) * 0.3, -0.245), 0.02, GOLD)
+	return s.bake(Vector3(-0.66, -0.12, -0.54), Vector3(0.66, 0.76, 0.52), 0.0165)
+
+
+## Kochmütze, Ursprung = Mitte des Bandes: Sie wippt auf einer Feder.
+func _klecks_hat() -> ArrayMesh:
+	var s := Sculpt.new().with(J, 0.035)
+	s.disc(Vector3(0, 0.04, 0), 0.27, 0.1, 0.05, BERRY)
+	s.with(J, 0.01).ring(Vector3(0, -0.02, 0), 0.272, 0.016, GOLD).ring(Vector3(0, 0.1, 0), 0.266, 0.014, GOLD)
+	s.with(J, 0.075)
+	for i in 7: # Falten: aufgeplusterte Wülste rundum
+		var a := TAU * i / 7.0
+		s.egg(Vector3(cos(a) * 0.19, 0.27 + sin(a * 2.0 + 1.0) * 0.02, sin(a) * 0.18), Vector3(0.14, 0.17, 0.14), WHITE)
+	s.egg(Vector3(0.03, 0.38, -0.01), Vector3(0.2, 0.13, 0.19), WHITE)
+	s.with(J, 0.03).ball(Vector3(0.05, 0.5, -0.01), 0.055, WHITE)
+	return s.bake(Vector3(-0.42, -0.1, -0.42), Vector3(0.42, 0.62, 0.42), 0.0125)
+
+
+## Düsenrucksack: Halterung, Deckel und Boden des Sahnetanks, zwei Spritztüllen. Das Glas kommt im Spiel dazu.
+func _klecks_pack() -> ArrayMesh:
+	var s := Sculpt.new().with(J, 0.04)
+	s.egg(Vector3(0, 0.55, -0.33), Vector3(0.2, 0.23, 0.09), BERRY)
+	s.with(J, 0.015).disc(Vector3(0, 0.77, -0.47), 0.15, 0.045, 0.035, GOLD).ball(Vector3(0, 0.83, -0.47), 0.05, BERRY)
+	s.disc(Vector3(0, 0.4, -0.47), 0.15, 0.04, 0.03, GOLD)
+	for x: float in [-1.0, 1.0]:
+		s.with(J, 0.03).limb(Vector3(x * 0.1, 0.56, -0.4), Vector3(x * 0.24, 0.5, -0.45), 0.045, 0.05, GOLD)
+		s.with(J, 0.02).ball(Vector3(x * 0.25, 0.49, -0.46), 0.095, MINT)
+		s.with(J, 0.012).limb(Vector3(x * 0.25, 0.42, -0.46), Vector3(x * 0.255, 0.24, -0.465), 0.06, 0.09, Color(0.78, 0.8, 0.86))
+		s.ring(Vector3(x * 0.255, 0.2, -0.465), 0.085, 0.022, GOLD)
+		s.with(CUT, 0.01).ball(Vector3(x * 0.255, 0.15, -0.465), 0.075, DARK)
+	return s.bake(Vector3(-0.4, 0.1, -0.68), Vector3(0.4, 0.92, -0.2), 0.0115)
 
 
 func _klecks_arm() -> ArrayMesh:

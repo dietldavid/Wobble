@@ -6,6 +6,7 @@ extends Node3D
 var p: Player
 var title := ""
 var plain := false ## nimmt das normale Schweben weg
+var hands_free := true ## Düsenstoß und langer Kreisel gehen auch verwandelt
 var facing := INF ## feste Blickrichtung (rad), INF = Klecks dreht sich selbst
 
 

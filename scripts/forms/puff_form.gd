@@ -20,6 +20,7 @@ var _lifted := false
 
 func enter() -> void:
 	title = "Windbeutel"
+	hands_free = false
 	plain = true
 	_bun = Node3D.new()
 	p.visual.trunk.add_child(_bun)

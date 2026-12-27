@@ -32,6 +32,7 @@ var _loose := 0.0 ## kurz nach dem Absprung zählt Gegenlenken noch nicht
 
 func enter() -> void:
 	title = "Karamell-Lasso"
+	hands_free = false
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/rope.gdshader")
 	var line := PackedVector3Array()

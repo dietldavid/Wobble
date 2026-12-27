@@ -51,6 +51,7 @@ func _ready() -> void:
 	_loops["wind"] = _loop(_hum(300.0, 0.92))
 	_loops["fuse"] = _loop(_hum(520.0, 0.8))
 	_loops["aim"] = _loop(_hum(330.0, 0.15))
+	_loops["k_kreisel"] = _loop(_hum(150.0, 0.7))
 	_loops["surf_beach"] = _loop(_surge())
 
 
@@ -351,6 +352,18 @@ func _build_sounds() -> void:
 		"whale": _wobbly(105, 1.9, 1.7, 0.3),
 		"rocket": _tone(500, 1900, 0.55, 0.3),
 		"whistle": _wobbly(1850, 0.32, 36.0, 0.05),
+		# Klecks: Roboterstimme (Silben: von, bis, Sekunden) und Rucksack
+		"k_hallo": _voice([[520, 700, 0.09], [700, 610, 0.16]]),
+		"k_juhu": _voice([[560, 640, 0.08], [780, 1040, 0.24]]),
+		"k_oh": _voice([[430, 640, 0.13]]),
+		"k_hm": _voice([[330, 300, 0.12], [340, 420, 0.16]]),
+		"k_huh": _voice([[480, 900, 0.1], [900, 620, 0.1]]),
+		"k_aua": _voice([[820, 520, 0.12], [600, 360, 0.18]]),
+		"k_puh": _voice([[460, 250, 0.3]]),
+		"k_uff": _voice([[300, 170, 0.16]]),
+		"k_hepp": _voice([[430, 760, 0.12]]),
+		"k_schlaf": _voice([[200, 150, 0.55]]),
+		"k_duese": _tone(380, 1050, 0.36, 0.6),
 	}
 
 
@@ -391,6 +404,24 @@ func _bell(freq: float, length: float) -> AudioStreamWAV:
 		var fade := minf(1.0, (length - t) * 60.0)
 		samples[i] = (sin(TAU * freq * t) * exp(-t * 9.0) + 0.4 * sin(TAU * freq * 2.76 * t) * exp(-t * 20.0)
 				+ 0.25 * sin(TAU * freq * 2.0 * t) * exp(-t * 13.0)) * 0.55 * minf(t * 900.0, 1.0) * fade
+	return _wav(samples)
+
+
+## Klecks' Stimme: kurze Silben mit rundem Vokalklang und einem Hauch Blech.
+func _voice(words: Array) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	var phase := 0.0
+	for w: Array in words:
+		var n := int(RATE * float(w[2]))
+		for i in n:
+			var k := float(i) / n
+			var f := lerpf(w[0], w[1], smoothstep(0.0, 1.0, k)) * (1.0 + 0.018 * sin(TAU * 31.0 * i / RATE))
+			phase += TAU * f / RATE
+			var open := 0.35 + 0.65 * sin(k * PI)
+			var v := sin(phase) * 0.6 + sin(phase * 2.0) * 0.3 * open + sin(phase * 3.0) * 0.2 * open * open + sin(phase * 5.02) * 0.05
+			samples.append(v * minf(k * 14.0, 1.0) * pow(1.0 - k, 0.55) * 0.75)
+		for i in int(RATE * 0.018):
+			samples.append(0.0)
 	return _wav(samples)
 
 

@@ -7,7 +7,7 @@ const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN],
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE], "stomp": [KEY_SHIFT], "whirl": [KEY_E], "pause": [KEY_ESCAPE],
-	"rush": [KEY_Q], "aim": [], "shoot": [],
+	"rush": [KEY_Q], "dash": [KEY_CTRL], "aim": [], "shoot": [],
 	"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 }
 const AXES := {
@@ -17,11 +17,11 @@ const AXES := {
 	"look_up": [JOY_AXIS_RIGHT_Y, -1.0], "look_down": [JOY_AXIS_RIGHT_Y, 1.0],
 	"aim": [JOY_AXIS_TRIGGER_LEFT, 1.0], "shoot": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
 }
-const BUTTONS := {"jump": JOY_BUTTON_A, "stomp": JOY_BUTTON_X, "whirl": JOY_BUTTON_B, "pause": JOY_BUTTON_START, "rush": JOY_BUTTON_Y}
+const BUTTONS := {"jump": JOY_BUTTON_A, "stomp": JOY_BUTTON_X, "whirl": JOY_BUTTON_B, "pause": JOY_BUTTON_START, "rush": JOY_BUTTON_Y, "dash": JOY_BUTTON_RIGHT_SHOULDER}
 const GLYPHS := {
 	"move": ["WASD", "linker Stick"], "jump": ["Leertaste", "A"], "stomp": ["Shift", "X"],
 	"whirl": ["linke Maustaste", "B"], "look": ["Maus", "rechter Stick"], "pause": ["Esc", "Start"],
-	"rush": ["Q", "Y"], "aim": ["rechte Maustaste", "LT"], "shoot": ["linke Maustaste", "RT"],
+	"rush": ["Q", "Y"], "dash": ["rechte Maustaste", "RB"], "aim": ["rechte Maustaste", "LT"], "shoot": ["linke Maustaste", "RT"],
 }
 
 var gamepad := false
@@ -48,7 +48,7 @@ func _init() -> void:
 			var b := InputEventJoypadButton.new()
 			b.button_index = BUTTONS[action]
 			InputMap.action_add_event(action, b)
-	for pair: Array in [["whirl", MOUSE_BUTTON_LEFT], ["shoot", MOUSE_BUTTON_LEFT], ["aim", MOUSE_BUTTON_RIGHT]]:
+	for pair: Array in [["whirl", MOUSE_BUTTON_LEFT], ["shoot", MOUSE_BUTTON_LEFT], ["aim", MOUSE_BUTTON_RIGHT], ["dash", MOUSE_BUTTON_RIGHT]]:
 		var click := InputEventMouseButton.new()
 		click.button_index = pair[1]
 		InputMap.action_add_event(pair[0], click)

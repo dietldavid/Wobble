@@ -1,11 +1,13 @@
 shader_type spatial;
-// LED-Gesicht. mood wie PlayerVisual.Mood: 0 ruhig, 1 fröhlich, 2 Sterne, 3 Schreck, 4 entschlossen, 5 schwindlig
+// LED-Gesicht. mood wie PlayerVisual.Mood: 0 ruhig, 1 fröhlich, 2 Sterne, 3 Schreck, 4 entschlossen, 5 schwindlig, 6 schläfrig
 
 uniform vec3 eye_color : source_color = vec3(0.1, 1.0, 0.8);
 uniform vec3 star_color : source_color = vec3(1.0, 0.7, 0.1);
 uniform int mood = 0;
 uniform vec2 look = vec2(0.0);
 uniform float lid = 0.0;
+uniform float open = 1.0; // Augen kneifen beim Wechsel der Laune
+uniform float talk = 0.0; // Mund beim Reden
 
 varying vec3 at;
 
@@ -33,7 +35,9 @@ void fragment() {
 	vec2 p = vec2(-at.x, at.y) * vec2(0.37, 0.27) - look * vec2(0.05, 0.04);
 	p.y -= 0.005;
 	p.x = abs(p.x) - 0.135;
+	p.y /= mix(0.12, 1.0, open);
 	float eye = disc(p, vec2(0.05, 0.078));
+	eye -= disc(p - vec2(0.012, 0.03), vec2(0.014, 0.018)) * 0.55; // Lichtpunkt, damit der Blick lebt
 	vec3 tint = eye_color;
 	if (mood == 1) {
 		vec2 q = p + vec2(0.0, 0.025);
@@ -48,6 +52,9 @@ void fragment() {
 	} else if (mood == 5) {
 		float line = min(abs(p.x + p.y), abs(p.x - p.y));
 		eye = smoothstep(0.022, 0.014, line) * step(max(abs(p.x), abs(p.y)), 0.055);
+	} else if (mood == 6) {
+		vec2 q = p - vec2(0.0, 0.02);
+		eye = smoothstep(0.018, 0.010, abs(length(q) - 0.05)) * step(q.y, -0.012);
 	}
 	if (lid > 0.5 && mood == 0) {
 		eye = disc(p, vec2(0.055, 0.012));
@@ -58,6 +65,9 @@ void fragment() {
 		eye = max(eye, smoothstep(0.014, 0.008, abs(length(m - vec2(0.0, 0.02)) - 0.05)) * step(m.y, 0.0));
 	} else if (mood == 3) {
 		eye = max(eye, disc(m + vec2(0.0, 0.01), vec2(0.028, 0.026)));
+	}
+	if (talk > 0.01) { // beim Reden geht der Mund auf und zu
+		eye = max(eye, disc(m + vec2(0.0, 0.004), vec2(0.03, 0.008 + 0.022 * talk)));
 	}
 	eye *= step(at.z, 0.0);
 	float led = 0.8 + 0.2 * step(0.3, fract(at.y * 26.0));

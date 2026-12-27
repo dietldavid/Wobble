@@ -113,7 +113,7 @@ func feels_wave(limit := 0.45) -> bool:
 ## Nach einem Angriff oder mit einer Welle ist er dagegen offen.
 func _watch_out(delta: float, player: Player) -> void:
 	_alert -= delta
-	if _alert > 0.0 or player.form or not player.grounded or not _can_dodge():
+	if _alert > 0.0 or player.form or not player.grounded or player.dash_left > 0.0 or not _can_dodge():
 		return
 	var to := _to(player)
 	var flat := Vector3(player.velocity.x, 0, player.velocity.z)
@@ -139,7 +139,7 @@ func _contact(player: Player) -> void:
 	if d.y > tall * 0.45 and player.velocity.y < 0.0:
 		player.bounce(bounce_power)
 		jumped_on(player)
-	elif player.whirl_left <= 0.0:
+	elif player.whirl_left <= 0.0 and player.dash_left <= 0.0:
 		player.hurt(global_position)
 
 
@@ -196,6 +196,8 @@ func pop() -> void:
 	Brawl.done(self)
 	if Player.current:
 		Player.current.rush.beaten(kind)
+		if Player.current.global_position.distance_to(global_position) < 9.0:
+			Player.current.visual.won()
 	var drop := Zutat.new("gold" if strong and randf() < 0.25 else kind)
 	get_parent().add_child(drop)
 	drop.global_position = global_position + Vector3.UP * 0.5

@@ -19,9 +19,19 @@ const COYOTE_TIME := 0.13
 const JUMP_BUFFER := 0.15
 const LEDGE_HELP := 0.55 ## so knapp darunter wird man noch auf die Kante gehoben
 
-# --- Schweben ---
-const HOVER_TIME := 1.0
-const HOVER_RISE := 0.35
+# --- Düsenrucksack ---
+const HOVER_TIME := 1.0 ## Sekunden Schub im Tank
+const HOVER_RISE := 0.35 ## Steigen mit leerem Tank, und nach einem Wellensprung durchgehend
+const JET_RISE := 4.4 ## Steigen mit vollem Tank: aus dem Stand gut 4 m Höhe
+const JET_START := 1.6 ## ab diesem Steigtempo zündet der Schub
+
+# --- Düsenstoß ---
+const DASH_SPEED := 14.0
+const DASH_TIME := 0.34
+const DASH_WAIT := 0.45 ## Pause danach
+const DASH_FUEL := 0.45 ## Anteil des Tanks in der Luft
+const DASH_REACH := 1.7 ## so weit fegt der Schneebesen dabei Gegner weg
+const DASH_JUMP_FUEL := 0.5 ## Tank nach einem Absprung aus dem Stoß
 
 # --- Stampfen ---
 const STOMP_HOP := 7.5
@@ -59,6 +69,9 @@ const WHIRL_TIME := 0.42
 const WHIRL_COOLDOWN := 0.12
 const WHIRL_RADIUS := 2.1
 const WHIRL_MAGNET := 6.5
+const WHIRL_LONG := 1.3 ## Taste halten: so lange kreiselt er weiter
+const WHIRL_LONG_RADIUS := 2.8
+const WHIRL_LONG_SPEED := 0.85 ## Lauftempo dabei
 
 # --- Leben und Neustart ---
 const HEARTS := 3

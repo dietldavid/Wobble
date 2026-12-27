@@ -8,7 +8,8 @@ const PARTS := {"oben": 1, "stadt": 4, "wal": 7, "ziel": 9, "kuchen": 5}
 
 
 func loads(_nr: int) -> Array:
-	Becken.first = PARTS[t._group.get_slice("-", 1)]
+	var part: String = t._group.get_slice("-", 1)
+	Becken.first = PARTS[part if part != "rund" else t._group.get_slice("-", 2)]
 	return []
 
 
@@ -69,3 +70,19 @@ func ziel() -> void:
 
 func _done(next: int) -> void:
 	ok("kommt in Abschnitt %d an" % next, b.here == next, "%d, %.0f s, %d Herzen, %d Taler, %s" % [b.here, Waves.time, p.hearts, p.coins, p.global_position])
+
+
+## Bilderfolge eines ganzen Teils aus der Spielkamera: b00-rund-<Teil>-<Grad> (werk.sh bild). Zum Beurteilen der Grafik.
+func rund() -> void:
+	var part: String = t._group.get_slice("-", 2)
+	_snap(part)
+	await call(part)
+	set_meta("fertig", true)
+
+
+func _snap(part: String) -> void:
+	var i := 0
+	while not has_meta("fertig") and i < 70:
+		await t._wait(2.6)
+		await t._shot("r_%s_%02d" % [part, i])
+		i += 1
