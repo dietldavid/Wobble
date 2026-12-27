@@ -110,7 +110,8 @@ func lauf() -> void:
 	(load("res://scripts/world/schaerfe.gd") as GDScript).set("on", true)
 	var m := Messung.new()
 	add_child(m)
-	await call("klug" if has_method("klug") else "weg") # weg gibt es immer, bei Baron und Arena aber nur geerbt
+	var fight: bool = (get_script() as Script).resource_path.get_file() in ["t06.gd", "t10.gd"] # beide Wege gibt es überall, sonst aber nur geerbt
+	await call("klug" if fight else "weg")
 	m.report(self)
 
 
@@ -277,3 +278,46 @@ func _process(_delta: float) -> void:
 	_pic_at = Waves.time + 3.0
 	get_viewport().get_texture().get_image().save_jpg("res://shots/film_%s_%02d.jpg" % [t._group.get_slice("-", 0) + t._group.get_slice("-", 1), _pic], 0.9)
 	_pic += 1
+
+
+## Was bringt eine leichtere Darstellung, wenn die Grafikkarte gedrosselt ist? Dazwischen immer wieder die volle, falls die Drosselung schwankt.
+func stufen() -> void:
+	await _set_up(spots()[arg(0)])
+	var view := get_viewport()
+	var tests := {
+		"0,7 FSR": func() -> void:
+			view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+			view.scaling_3d_scale = 0.7,
+		"0,7 einfach": func() -> void: view.scaling_3d_scale = 0.7,
+		"0,5 einfach": func() -> void: view.scaling_3d_scale = 0.5,
+		"ohne Tiefenschärfe": func() -> void: b.look._attributes.dof_blur_far_enabled = false,
+		"MSAA 2x": func() -> void: view.msaa_3d = Viewport.MSAA_2X,
+		"ohne SSAO": func() -> void: b.look.env.ssao_enabled = false,
+		"alles, 0,6": func() -> void:
+			view.scaling_3d_scale = 0.6
+			view.msaa_3d = Viewport.MSAA_2X
+			b.look._attributes.dof_blur_far_enabled = false
+			b.look.env.ssao_enabled = false,
+	}
+	for key: String in tests:
+		var full := await gpu_time()
+		tests[key].call()
+		await t._wait(0.3)
+		var less := await gpu_time()
+		print("  %-20s %.1f statt %.1f ms, %.0f %%" % [key, less, full, 100.0 * less / full])
+		view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		b.look.apply_quality()
+		await t._wait(0.3)
+
+
+## So sieht die niedrigste Stufe des Sicherheitsnetzes aus, daneben die volle.
+func stufenbild() -> void:
+	await _set_up(spots()[arg(0)])
+	await t._shot("b_stufe_voll")
+	var code: GDScript = load("res://scripts/world/schaerfe.gd")
+	for net in b.look.get_children():
+		if net.get_script() == code:
+			net.call("_set_step", 7)
+	await t._wait(0.4)
+	await t._shot("b_stufe_tief")
+	ok("niedrigste Stufe", get_viewport().scaling_3d_scale < 0.55, get_viewport().scaling_3d_scale)
