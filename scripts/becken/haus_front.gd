@@ -11,6 +11,7 @@ const WARM := Color(1.0, 0.74, 0.36)
 const BUOY := Vector3(-30, Karte.LOW, -1016)
 
 var sea: Meer
+var _ground: Callable ## Sandhöhe an (x, z)
 var _walls: Array[Node3D] = [] ## je Zimmer ein Rollladen, Ursprung an seiner Oberkante
 var _yard := Node3D.new() ## Laternen, Boje, Rahmen: stünden drinnen vor der Kamera
 var _open := false
@@ -22,8 +23,9 @@ var _line: MeshInstance3D
 var _glow: OmniLight3D
 
 
-func _init(of: Meer) -> void:
+func _init(of: Meer, ground: Callable) -> void:
 	sea = of
+	_ground = ground
 
 
 func _ready() -> void:
@@ -170,9 +172,10 @@ func _lamps() -> void:
 		var next: Vector3 = way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]
 		var side := Vector3(-next.z, 0, next.x).normalized() * 5.2
 		for s: float in [-1.0, 1.0]:
-			var at: Vector3 = way[i] + side * s + Vector3.UP * 23.6
-			m.add(Kit.cane(4.6, 0.2, 0.0, Color(1, 0.35, 0.5), Teig.CREAM), Transform3D(Basis.IDENTITY, at), Color(0, 0, 0, 0), Teig.ZUCKER)
-			m.add(Kit.pillow(0.8, 0.5, 0.18), Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.35), Teig.CREAM, Teig.GUSS)
+			var at: Vector3 = way[i] + side * s
+			at.y = _ground.call(at.x, at.z)
+			m.add(Zuckerstange.mesh(4.6, 0.2, 0.9), Transform3D(Basis.IDENTITY, at), Color(0, 0, 0, 0), Teig.ZUCKER)
+			m.add(Kit.pillow(0.8, 0.5, 0.18), Transform3D(Basis.IDENTITY, at - Vector3.UP * 0.14), Teig.CREAM, Teig.GUSS)
 			m.add(Kit.lathe([Vector2(0.0, 0.5), Vector2(0.55, 0.3), Vector2(0.8, -0.05), Vector2(0.0, 0.0)] as Array[Vector2], 20), Transform3D(Basis.IDENTITY, at + Vector3.UP * 5.6), Color(0.95, 0.3, 0.45), Teig.GUSS)
 			glow.add(Kit.sphere(0.6), Transform3D(Basis.IDENTITY, at + Vector3.UP * 5.05), Color(1.0, 0.8, 0.42), Teig.LICHT)
 		var light := OmniLight3D.new()

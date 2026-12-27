@@ -72,7 +72,7 @@ func build() -> void:
 	store = _pool(10, 30, 35.0, 8.0, 17.0)
 	tower = _pool(TOWER.x, TOWER.y, TOWER_LOW, 60.0, 41.0)
 	_bay()
-	_front = HausFront.new(level.sea_low)
+	_front = HausFront.new(level.sea_low, ground)
 	add_child(_front)
 	_shell()
 	_shop()
@@ -85,7 +85,9 @@ func build() -> void:
 	zone.position = Vector3((HOUSE.x + HOUSE.y) / 2, 55, Z)
 	add_child(zone)
 	level.tipped.connect(_tipped)
-	rast(Vector3(-5, 31, -975), Vector3(-2, 31, -972), 0.35, Karte.LIQUID).near = 9.0
+	var first := rast(Vector3(-0.6, ground(-0.6, -978.0), -978), Vector3(-2, 31, -972), 0.35, Karte.LIQUID)
+	first.near = 9.0
+	first.wide = 60.0 # steht auf dem Grund und gilt für jeden, der darüber hinwegschwimmt
 	rast(Vector3(-17.4, 34.4, BACK + 1.4), Vector3(-17.5, 34.4, Z), 0.0, Karte.SOLID)
 	rast(Vector3(7, SILL, BACK + 1.4), Vector3(7, SILL, Z), 0.0, Karte.SOLID).near = 4.0
 	rast(Vector3(31.2, ATTIC, BACK + 1.4), Vector3(31.0, ATTIC, Z), 0.0, Karte.SOLID).near = 4.0
@@ -113,12 +115,14 @@ func _dry(wide: bool) -> void:
 
 # --- Bucht vor dem Haus ---
 
+static func ground(x: float, z: float) -> float:
+	var d := Vector2(x - BAY.x, z - BAY.y).length() / BAY_R
+	var r := Vector2(x - Karte.BOWL_LOW.x, z - Karte.BOWL_LOW.z).length() / Karte.BOWL_LOW_R
+	var shell := Karte.LOW - 34.0 * (1.0 - pow(minf(r, 1.0), 10.0)) + 0.7 # der Sand liegt über der Schüssel, sonst scheint das Porzellan durch
+	return maxf(GROUND - 0.6 + 1.0 * sin(x * 0.11) * sin(z * 0.13) * smoothstep(-1020.0, -1008.0, z) + 7.0 * smoothstep(0.72, 1.02, d) * smoothstep(-1015.0, -1000.0, z), minf(shell, Karte.LOW - 3.0))
+
+
 func _bay() -> void:
-	var ground := func(x: float, z: float) -> float:
-		var d := Vector2(x - BAY.x, z - BAY.y).length() / BAY_R
-		var r := Vector2(x - Karte.BOWL_LOW.x, z - Karte.BOWL_LOW.z).length() / Karte.BOWL_LOW_R
-		var shell := Karte.LOW - 34.0 * (1.0 - pow(minf(r, 1.0), 10.0)) + 0.7 # der Sand liegt über der Schüssel, sonst scheint das Porzellan durch
-		return maxf(GROUND - 0.6 + 1.0 * sin(x * 0.11) * sin(z * 0.13) * smoothstep(-1020.0, -1008.0, z) + 7.0 * smoothstep(0.72, 1.02, d) * smoothstep(-1015.0, -1000.0, z), minf(shell, Karte.LOW - 3.0))
 	add_child(Grund.new(Rect2(-66, -1040, 136, 124), ground, Color(0.86, 0.72, 0.78), Color(0.45, 0.45, 0.75), 2.2))
 	fern.add_child(Tortenwand.new(CLIFF, {"seed": 5}))
 	# Garten: Korallen, Tang, ein versunkenes Café
@@ -134,7 +138,7 @@ func _bay() -> void:
 			var z := BAY.y + cos(a) * r
 			if z < -1016.0 or z < -1000.0 and absf(x) < 52.0 or absf(x + 14.0) < 10.0 and z < -970.0:
 				continue
-			spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * Teig.fit(kind, sizes[kind] * rng.randf_range(0.7, 1.3))), Vector3(x, ground.call(x, z) - 0.1, z)))
+			spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * Teig.fit(kind, sizes[kind] * rng.randf_range(0.7, 1.3))), Vector3(x, ground(x, z) - 0.1, z)))
 		Konfekt.scatter(self, kind, spots, {"sway": 0.5 if kind == "saitentang" else 0.0, "tints": [Color("#8e7bff"), Color("#ff7da6"), Color("#ffc46b"), Color("#5fd8d0")]})
 	var plates: Array[Transform3D] = [] # Trittkekse führen vom Wasserfall zur Tür
 	var trail := Curve3D.new()
@@ -142,11 +146,11 @@ func _bay() -> void:
 		trail.add_point(q)
 	for i in int(trail.get_baked_length() / 2.7):
 		var at := trail.sample_baked(1.0 + i * 2.7) + Vector3(0.8 * sin(i * 2.4), 0, 0.5 * cos(i * 1.7))
-		plates.append(Transform3D(Basis.from_euler(Vector3(0.05 * sin(i * 3.1), i * 1.3, 0.05 * cos(i * 2.2))).scaled(Vector3.ONE * Teig.fit("stadt_keks", 2.7 + 0.5 * sin(i * 1.9))), Vector3(at.x, ground.call(at.x, at.z) - 0.02, at.z)))
+		plates.append(Transform3D(Basis.from_euler(Vector3(0.05 * sin(i * 3.1), i * 1.3, 0.05 * cos(i * 2.2))).scaled(Vector3.ONE * Teig.fit("stadt_keks", 2.7 + 0.5 * sin(i * 1.9))), Vector3(at.x, ground(at.x, at.z) - 0.02, at.z)))
 	Konfekt.scatter(self, "stadt_keks", plates, {"glow": 0.1})
 	for i in 4:
 		var pos := Vector3([18.0, 30.0, 10.0, 26.0][i], 0, [-985.0, -996.0, -1003.0, -1010.0][i])
-		pos.y = ground.call(pos.x, pos.z)
+		pos.y = ground(pos.x, pos.z)
 		var table := Spielerei.Wackel.new()
 		table.position = pos
 		table.reach = 2.0
@@ -154,7 +158,8 @@ func _bay() -> void:
 		table.sound = "glass"
 		add_child(table)
 		var set_ := Teig.Masse.new()
-		set_.add(Kit.cane(4.6, 0.16, 0.0, Color(1, 0.35, 0.5), Teig.CREAM), Transform3D.IDENTITY, Color(0, 0, 0, 0), Teig.ZUCKER)
+		set_.add(Zuckerstange.mesh(4.6, 0.16, 0.8), Transform3D.IDENTITY, Color(0, 0, 0, 0), Teig.ZUCKER)
+		set_.add(Kit.pillow(0.85, 0.34, 0.15), Transform3D(Basis.IDENTITY, Vector3(0, -0.08, 0)), Teig.CREAM, Teig.GUSS)
 		set_.add(Kit.pillow(1.3, 0.22, 0.1), Transform3D(Basis.IDENTITY, Vector3(0, 1.3, 0)), Teig.WAFER, Teig.WAFFEL)
 		set_.add(Kit.lathe([Vector2(0.0, 0.9), Vector2(0.9, 0.62), Vector2(1.9, 0.1), Vector2(2.2, -0.25), Vector2(2.0, -0.12), Vector2(0.0, 0.6)] as Array[Vector2], 32, Vector2(8, 0.06)), Transform3D(Basis.IDENTITY, Vector3(0, 4.3, 0)), Color.from_hsv(0.9 + i * 0.13, 0.35, 0.95), Teig.GUSS)
 		Teig.show(table.skin, set_.mesh())

@@ -34,8 +34,14 @@ func nr() -> int:
 
 # --- Bilder und Bildrate ---
 
+## Alle Blickpunkte, oder nur die genannten: b05-views-8-10
 func views(_id := "") -> void:
-	for s: Dictionary in spots():
+	var only: PackedStringArray = (t._group as String).split("-").slice(2)
+	var list := spots()
+	for i in list.size():
+		if only and not str(i) in only:
+			continue
+		var s: Dictionary = list[i]
 		await _set_up(s)
 		await t._shot("b%02d_%s" % [nr(), s.name])
 		b.camera.stage = Callable()

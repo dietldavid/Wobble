@@ -19,7 +19,7 @@ const vec4 RELIEF[16] = {
 	vec4(0.60, 0.10, 0.05, 0.10), vec4(0.80, 0.12, 0.04, 0.08), vec4(0.85, 0.75, 0.30, 0.25), vec4(0.55, 0.20, 0.14, 0.10),
 	vec4(0.70, 0.70, 0.62, 0.16), vec4(0.65, 0.65, 0.60, 0.28), vec4(0.60, 0.40, 0.45, 0.30), vec4(0.55, 0.12, 0.12, 0.30),
 	vec4(0.50, 0.05, 0.00, 0.60), vec4(0.45, 0.14, 0.04, 0.25), vec4(0.70, 0.12, 0.15, 0.35), vec4(0.40, 0.04, 0.00, 0.12),
-	vec4(0.60, 0.55, 0.30, 0.10), vec4(0.80, 0.42, 0.35, 0.22), vec4(0.70, 0.20, 0.15, 0.10), vec4(0.50, 0.05, 0.00, 0.00)};
+	vec4(0.21, 0.50, 0.22, 0.10), vec4(0.80, 0.42, 0.35, 0.22), vec4(0.70, 0.20, 0.15, 0.10), vec4(0.50, 0.05, 0.00, 0.00)};
 //                              weicher Schatten, Durchleuchten, Glitzer, frei
 const vec4 LICHT[16] = {
 	vec4(0.30, 0.10, 0.0, 0.0), vec4(0.30, 1.00, 0.0, 0.0), vec4(0.35, 0.75, 1.0, 0.0), vec4(0.55, 0.28, 0.0, 0.0),
@@ -205,6 +205,9 @@ void fragment() {
 
 	// Feine Struktur aus zwei Richtungen; in der Ferne entfällt sie
 	vec3 p = ort * re.x;
+	if (s == 12) { // Sandrippeln: breit und geschwungen, eng und gerade sähe der Grund gestrickt aus
+		p.xz += 0.16 * vec2(sin(ort.z * 0.21 + sin(ort.x * 0.13) * 1.6), sin(ort.x * 0.17 + sin(ort.z * 0.11) * 1.9)) + 0.03 * sin(ort.zx * 0.9);
+	}
 	vec3 dx = dFdx(p);
 	vec3 dy = dFdy(p);
 	float nah = 1.0 - smoothstep(38.0, 75.0, weit);
