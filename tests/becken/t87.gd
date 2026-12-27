@@ -4,6 +4,8 @@ extends BeckenProbe
 
 func loads(_nr: int) -> Array:
 	Becken.first = 1
+	if t._group.contains("lehre"):
+		return [1]
 	return [] if t._group.contains("zaehlen") or t._group.contains("orte") else [99]
 
 
@@ -110,8 +112,12 @@ func zaehlen() -> void:
 
 ## Bilder der Begegnungen im Level: shots/b87_ort_*.png
 func orte() -> void:
+	var only := arg(0)
 	var river: Bahn = b.sections[4].track
 	var ride: Walritt = b.sections[8].ride
+	while b.in_scene: # Eröffnung überspringen
+		await t._tap("jump", 0.05)
+		await t._wait(0.2)
 	for s: Dictionary in [
 		{"name": "ort_1", "near": Vector3(1, 90.3, -27), "cam": Vector3(-1, 94, -25), "look": Vector3(3, 90.6, -39), "solid": true},
 		{"name": "ort_1b", "near": Vector3(0, 90.3, -76), "cam": Vector3(3, 95, -72), "look": Vector3(-4, 90.6, -94), "solid": true},
@@ -122,7 +128,38 @@ func orte() -> void:
 		{"name": "ort_7", "near": Vector3(31, 40.4, -1104), "cam": Vector3(32, 45, -1101), "look": Vector3(20, 40.6, -1122), "solid": true},
 		{"name": "ort_8", "near": ride.track.at(ride.place_at(5.0), 0, 1), "cam": ride.track.at(ride.place_at(5.0), 0, 7), "look": ride.track.at(ride.place_at(6.2), 0, 0), "solid": false}]:
 		p.invincible = 99.0
+		if only and not (s.name as String).contains(str(only)):
+			continue
 		s.wait = 0.9
+		b._go_to(Karte.nr_at(s.near))
 		await _set_up(s)
 		await t._shot("b87_" + s.name)
 		b.camera.stage = Callable()
+
+
+## Kommen die Tastenbilder für Schub, Stoß und Kreisel, und verschwinden sie nach dem ersten Benutzen?
+func lehre() -> void:
+	Lehre.known.clear()
+	while b.in_scene:
+		await t._tap("jump", 0.05)
+		await t._wait(0.2)
+	var foe := get_tree().get_nodes_in_group("enemy").filter(func(e: Node3D) -> bool: return e.global_position.z > -50.0)[0] as Gummidrop
+	for step: Array in [["jump", Vector3(6, 90.3, -14)], ["dash", Vector3(4, 90.3, -31)], ["whirl", Vector3(3, 90.3, -80)]]:
+		p.invincible = 99.0
+		foe._timer = 9.0
+		if step[0] == "whirl":
+			for e: Gummidrop in get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool: return e is Gummidrop and e != foe):
+				e._timer = 9.0
+				e.global_position = Vector3(e.global_position.x * 0.4 + 2.0, 90, -83)
+		p.place(step[1])
+		await t._wait(1.7)
+		var shown: String = b.hud._key_now
+		await t._shot("b87_lehre_" + step[0])
+		if step[0] == "dash":
+			await t._tap("dash", 0.05)
+		else:
+			Input.action_press(step[0])
+			await t._wait(1.3)
+			Input.action_release(step[0])
+		await t._wait(0.3)
+		ok("Tastenbild %s" % step[0], shown.begins_with(step[0]) and Lehre.known.has(step[0]), "%s, gelernt %s" % [shown, Lehre.known.keys()])

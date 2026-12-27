@@ -161,6 +161,7 @@ func _physics_process(delta: float) -> void:
 	var head := Vector3(0, 0, 0)
 	var hop := 0.0
 	var foot_out := 0.0
+	var reach := 0.0
 	var flat_out := 0.0 ## liegt beim Düsenstoß flach in der Luft
 
 	if _p.stomp == Player.Stomp.WINDUP:
@@ -245,6 +246,7 @@ func _physics_process(delta: float) -> void:
 		look = extra.get("look", look)
 		hop = extra.get("hop", 0.0)
 		foot_out = extra.get("foot_out", 0.0)
+		reach = extra.get("reach", 0.0)
 		if life.act == KlecksLeben.Act.NONE:
 			head += Vector3(-life.gaze.y * 0.6, life.gaze.x * 0.8, 0)
 			look = life.gaze
@@ -275,6 +277,8 @@ func _physics_process(delta: float) -> void:
 
 	var quick := 1.0 - exp(-18.0 * delta)
 	_pose_arm(_arms[0], arm_l, 1.0, quick)
+	_arms[0].position = Vector3(0.33, 0.7, 0) + Vector3(0.05, 0.02, 0.1) * reach # beim Winken neben dem breiten Kopf
+	_arms[0].scale = Vector3.ONE * (1.0 + 0.45 * reach)
 	_pose_arm(_arms[1], arm_r, -1.0, quick)
 	_lean.x = lerpf(_lean.x, lean_x, quick)
 	_tilt.rotation = Vector3(_lean.x, 0, _lean.y)
@@ -433,18 +437,18 @@ static func _swirl() -> Mesh:
 	return Kit.cached("sahnewirbel", func() -> Mesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in 5:
-			var tone: Color = [Color(1, 0.99, 0.97), Color(1.0, 0.72, 0.8)][i % 2]
+		for i in 8:
+			var tone: Color = [Color(1, 1, 1), Color(1.0, 0.45, 0.62)][i % 2]
 			var rows: Array[PackedVector3Array] = []
 			for k in 31:
 				var f := k / 30.0
-				var a := TAU * (i / 5.0 + f * 0.62)
+				var a := TAU * (i / 8.0 + f * 0.7)
 				var at := Vector3(cos(a), 0, sin(a)) * lerpf(0.9, 2.5, f) + Vector3.UP * (0.1 + 0.28 * (i % 3) + f * f * 1.1)
-				var half := (Vector3(cos(a), 0, sin(a)) * 0.45 + Vector3.UP).normalized() * 0.2 * sin(PI * pow(f, 0.7))
+				var half := (Vector3(cos(a), 0, sin(a)) * 0.45 + Vector3.UP).normalized() * 0.24 * sin(PI * pow(f, 0.7))
 				rows.append(PackedVector3Array([at - half, at + half]))
 			for k in 30:
 				for c: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]:
-					tone.a = 0.85 * sin(PI * (k + c.x) / 30.0)
+					tone.a = pow(sin(PI * (k + c.x) / 30.0), 0.5)
 					st.set_color(tone)
 					st.add_vertex(rows[k + c.x][c.y])
 		return st.commit())

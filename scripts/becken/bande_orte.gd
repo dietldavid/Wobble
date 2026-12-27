@@ -10,6 +10,7 @@ static func fill(s: Abschnitt) -> void:
 	var low := s.level.sea_low
 	match s.nr:
 		1: # der Erste allein, dann einer, der über die dünne Haut schießt
+			s.add_child(Lehre.new(s.level))
 			_put(s, Gummidrop.new(high.skin, 1.8), Vector3(4, 0, -38))
 			_put(s, Kanonier.new(high.skin, 1.4), Vector3(-8, 0, -96))
 		2: # Rettungsringe über der Strömung: fest machen, dann stecken sie

@@ -42,6 +42,8 @@ func _process(delta: float) -> void:
 	var wet := _p.form is DiveForm and (_p.form as DiveForm).swimming
 	var fall := Vector3(0, -1.2 if wet else -6.0, 0)
 	var back := -at.basis.z.normalized()
+	if _p.velocity.length() > 9.0: # im Fahrtwind zählt die Richtung der Bewegung, nicht die Haltung
+		back = -_p.velocity.normalized()
 	var t := Waves.time
 	_im.clear_surfaces()
 	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -57,6 +59,8 @@ func _process(delta: float) -> void:
 		var side := at.basis.x.normalized() * (1.0 if i == 0 else -1.0)
 		var flap := sin(t * 11.0 + i * 1.7) * 0.5 + sin(t * 17.0 + i) * 0.3
 		var wind := clampf(_p.velocity.length() / 8.0, 0.12, 1.6)
+		if _p.dash_left > 0.0:
+			wind = 2.6
 		for k in LINKS:
 			var here := pts[k]
 			if k == 0:
@@ -70,7 +74,7 @@ func _process(delta: float) -> void:
 				var d := pts[k] - pts[k - 1]
 				pts[k] = pts[k - 1] + d.normalized() * LONG
 				var inner := at.affine_inverse() * pts[k] # nicht durch Rumpf und Rucksack
-				if inner.y < 0.93 and inner.z > -0.7 and absf(inner.x) < 0.42:
+				if at.basis.y.y > 0.6 and _p.dash_left <= 0.0 and inner.y < 0.93 and inner.z > -0.7 and absf(inner.x) < 0.42:
 					if inner.z > -0.6: # liegt oben auf dem Rucksack
 						inner.y = 0.93
 					else: # hängt dahinter herunter

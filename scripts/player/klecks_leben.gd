@@ -132,7 +132,7 @@ func pose() -> Dictionary:
 			return {"arm_l": Vector2(0.1, 0.5 + beat * 0.25), "arm_r": Vector2(0.1, 0.5 + beat * 0.25), "head": Vector3(0.18 * beat, 0, 0.16 * swing),
 				"hop": beat * 0.05, "mood": PlayerVisual.Mood.HAPPY}
 		Act.WAVE:
-			return {"arm_l": Vector2(-0.35, 1.95 + sin(now * 13.0) * 0.4), "head": Vector3(-0.1, 0, -0.14), "mood": PlayerVisual.Mood.HAPPY}
+			return {"arm_l": Vector2(-0.3, 1.95 + sin(now * 13.0) * 0.35), "reach": smoothstep(0.0, 0.25, t) * smoothstep(2.4, 2.1, t), "head": Vector3(-0.1, 0, -0.14), "mood": PlayerVisual.Mood.HAPPY}
 		Act.STRETCH:
 			var up := sin(clampf(t / 2.0, 0.0, 1.0) * PI)
 			return {"arm_l": Vector2(-0.2, 0.3 + 2.5 * up), "arm_r": Vector2(-0.2, 0.3 + 2.5 * up), "head": Vector3(-0.35 * up, 0, 0), "lean": -0.14 * up, "mood": PlayerVisual.Mood.SLEEP}
