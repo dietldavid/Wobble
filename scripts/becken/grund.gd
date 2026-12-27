@@ -12,12 +12,12 @@ func _init(rect: Rect2, shape_at: Callable, tone := Color(0.98, 0.82, 0.6), low_
 	safe = false
 	var mesh := Kit.surface(int(rect.size.x / cell), int(rect.size.y / cell), func(u: float, v: float) -> Vector3:
 		var x := rect.position.x + u * rect.size.x
-		var z := rect.position.y + v * rect.size.y
+		var z := rect.end.y - v * rect.size.y # so zeigt die Fläche nach oben
 		return Vector3(x, _f.call(x, z), z), func(u: float, v: float) -> Color:
 		var x := rect.position.x + u * rect.size.x
-		var z := rect.position.y + v * rect.size.y
+		var z := rect.end.y - v * rect.size.y # so zeigt die Fläche nach oben
 		return tone.lerp(low_tone, clampf(0.5 + 0.5 * sin(x * 0.4 + sin(z * 0.3) * 2.0), 0.0, 1.0) * 0.35))
-	Kit.candy(self, mesh, Color.WHITE, Vector3.ZERO, {"rough": 0.9, "coat": 0.0, "sugar_amount": 0.6})
+	Teig.part(self, mesh, Color(0, 0, 0, 0), Teig.SAND)
 	var shape := mesh.create_trimesh_shape()
 	shape.backface_collision = true
 	add_body(shape, Vector3.ZERO, LAYER_CAMERA)

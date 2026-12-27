@@ -168,3 +168,42 @@ static func _brick(size: Vector3, r: float) -> ArrayMesh:
 
 static func _corner(k: float) -> float:
 	return signf(k) * (1.0 if absf(k) > 0.9 else 0.45 if absf(k) > 0.6 else 0.0)
+
+
+## Kandiskristall: sechs flache Seiten, schiefe Spitze, unten satt und oben hell. Fuß bei y = 0.
+static func kristall(r: float, h: float, tone: Color, dice: int, tip := 1.1) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = dice
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var low := Color(tone.darkened(0.22), 0.0)
+	low.s = minf(low.s * 1.25, 1.0)
+	var mid := Color(tone, 0.0)
+	var top := Color(tone.lerp(Color.WHITE, 0.45), 0.0)
+	var foot: Array[Vector3] = []
+	var rim: Array[Vector3] = []
+	var turn := rng.randf() * TAU
+	for i in 6:
+		var a := turn + TAU * i / 6.0 + rng.randf_range(-0.14, 0.14)
+		var out := Vector3(cos(a), 0, sin(a)) * r * rng.randf_range(0.88, 1.1)
+		foot.append(out)
+		rim.append(out * 0.9 + Vector3.UP * (h - r * tip * rng.randf_range(0.65, 1.2)))
+	var peak := Vector3(rng.randf_range(-0.3, 0.3) * r, h, rng.randf_range(-0.3, 0.3) * r)
+	for i in 6:
+		var k := (i + 1) % 6
+		_facet(st, [foot[i], foot[k], rim[k]], [low, low, mid])
+		_facet(st, [foot[i], rim[k], rim[i]], [low, mid, mid])
+		_facet(st, [rim[i], rim[k], peak], [mid, mid, top])
+	return st.commit()
+
+
+static func _facet(st: SurfaceTool, p: Array, c: Array) -> void:
+	var n: Vector3 = ((p[1] - p[0]) as Vector3).cross(p[2] - p[0]).normalized()
+	var out: Vector3 = (p[0] + p[1] + p[2]) / 3.0 * Vector3(1, 0, 1)
+	var flip := n.dot(out) < 0.0
+	if flip:
+		n = -n
+	for i: int in ([0, 1, 2] if flip else [0, 2, 1]): # Godot: Vorderseite im Uhrzeigersinn
+		st.set_color(c[i])
+		st.set_normal(n)
+		st.add_vertex(p[i])

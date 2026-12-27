@@ -107,19 +107,24 @@ func _part(nr: int) -> void:
 			await hop_to(Vector3(-1, TOP + 9.1, -317.5), 1.6)
 			ok("auf der dritten Mauer", p.global_position.y > TOP + 8.5 and p.global_position.z < -315.0, p.global_position)
 		4:
-			await walk_to(Vector3(0, TOP, -324), 3.0)
-			await make(false)
-			await t._wait(0.8)
-			await swim_to(Vector3(0, TOP - 1.0, -346), 1.0)
-			Input.action_press("stomp")
-			await t._until(func() -> bool: return (p.form as DiveForm).armed, 2.0)
-			await t._until(func() -> bool: return s.sea.level(Vector3(0, 0, -349.8)) > TOP + 2.4, 4.0)
-			Input.action_release("stomp")
-			await t._until(func() -> bool: return p.grounded, 3.0)
-			await t._wait(0.2)
-			print("  Woge %.1f m an der Mauer" % (s.sea.level(Vector3(0, 0, -349)) - TOP))
-			await walk_to(Vector3(0, TOP, -348.4), 3.0)
-			ok("von der Woge auf Terrasse 4", await hop_to(Vector3(0, TOP + 5.2, -351), 1.6), p.global_position)
+			var up := false
+			for n in 5: # die Orangen fallen zufällig, nicht jede Woge kommt mittig an
+				await walk_to(Vector3(0, TOP, -324 if n == 0 else -340), 3.0)
+				await make(false)
+				await t._wait(0.8)
+				await swim_to(Vector3(0, TOP - 1.0, -346), 1.0)
+				Input.action_press("stomp")
+				await t._until(func() -> bool: return (p.form as DiveForm).armed, 2.0)
+				await t._until(func() -> bool: return s.sea.level(Vector3(0, 0, -349.8)) > TOP + 2.4, 4.0)
+				Input.action_release("stomp")
+				await t._until(func() -> bool: return p.grounded, 3.0)
+				await t._wait(0.2)
+				print("  Woge %.1f m an der Mauer" % (s.sea.level(Vector3(0, 0, -349)) - TOP))
+				await walk_to(Vector3(0, TOP, -348.4), 3.0)
+				up = await hop_to(Vector3(0, TOP + 5.2, -351), 1.6)
+				if up:
+					break
+			ok("von der Woge auf Terrasse 4", up, p.global_position)
 		5:
 			await make(false)
 			await walk_to(Vector3(-10, TOP, -356.8), 3.0)

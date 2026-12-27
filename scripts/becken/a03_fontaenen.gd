@@ -24,6 +24,7 @@ var _next := 1 ## Nummer der Mauer, die als Nächstes kommt
 var _stuck := 0.0 ## Sekunden ohne Fortschritt
 var _stairs := false ## die Treppe steht gerade
 var _drop := 2.0 ## bis zur nächsten Riesenorange
+var _pools: Array = [] ## Ort, Radius, Klecks steht darin
 
 
 func build() -> void:
@@ -58,17 +59,80 @@ func _basin() -> void:
 	add_child(ground)
 	for side: float in [-1.0, 1.0]:
 		wall(Vector3(side * 31.0, 88, -308), Vector3(4, 48, 182))
-		for i in 24:
-			var z := -221.0 - i * 7.4
-			var x := side * (29.5 + 1.4 * sin(i * 2.1))
-			var high := 15.0 + 3.5 * sin(i * 1.3) + 9.0 * smoothstep(-330.0, -380.0, z)
-			var tone: Color = [AMBER[1], PINK[1], MILK[1]][i % 3]
-			var rock := Kit.candy(fern, Kit.pillow(4.7, high + 22.0, 1.4), tone, Vector3(x, TOP - 22.0, z), {"rough": 0.25, "sugar_amount": 0.8, "coat": 1.0})
-			rock.rotation.y = i * 0.7
-			if i % 3 == 0: # Kandisspitzen
-				for k in 3:
-					var spike := Kit.candy(fern, Kit.cyl(0.0, 1.0, 4.4), MILK[0], Vector3(x + k * 1.6 - 1.6, TOP + high + 1.4, z + sin(k * 2.0)), {"rough": 0.05, "glow": 0.3})
-					spike.rotation = Vector3(0.25 * (k - 1), k, 0.2 * (1 - k))
+		_cliff(side)
+	_garden()
+
+
+## Steilufer: große Kandiskristalle, davor ein Sims aus Zuckerguss, der ins Becken tropft.
+func _cliff(side: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31 + int(side)
+	var m := Teig.Masse.new()
+	for row in 3:
+		var z := -219.0
+		while z > -399.0:
+			var r := rng.randf_range(1.5, 2.7) + row * 0.5
+			z -= r * 0.8
+			var high: float = [5.0, 11.0, 17.0][row] + rng.randf_range(-2.5, 4.0) + 7.0 * smoothstep(-330.0, -380.0, z)
+			var share := (z + 219.0) / -180.0 * 4.0 + rng.randf_range(-0.6, 0.6) # die Farben wandern mit den Terrassen
+			var tones: Array[Color] = [AMBER, PINK, MILK, AMBER, PINK][clampi(int(share + 0.5), 0, 4)]
+			var at := Vector3(side * (29.6 + row * 2.7 + rng.randf_range(0.0, 0.8)), 70.0, z)
+			var lean := Basis(Vector3.BACK, -side * (0.05 + 0.09 * row + rng.randf_range(0.0, 0.07))) * Basis(Vector3.RIGHT, rng.randf_range(-0.09, 0.09))
+			m.add(Teig.kristall(r, TOP - 70.0 + high, tones[rng.randi() % 3].lerp(Color.WHITE, 0.12 * row), rng.randi(), 1.3), Transform3D(lean, at), Color(0, 0, 0, 0), Teig.KANDIS, 0.8)
+			z -= r * 0.75
+	Teig.show(fern, m.mesh())
+	var ledge := Teig.Masse.new()
+	var prof := [[4.6, 1.5], [2.0, 1.45], [0.9, 1.25], [0.35, 0.85], [0.3, 0.2], [0.42, -0.5]]
+	ledge.sheet(prof.size() - 1, 420, func(i: int, j: int) -> Vector3:
+		var z := -218.0 - 181.0 * j / 420.0
+		var x := 27.9 + 0.9 * sin(z * 0.21 + side) + 0.5 * sin(z * 0.53)
+		var y: float = prof[i][1]
+		if i >= 3:
+			y -= (i - 2) * (0.35 + 0.45 * sin(z * 1.3) * sin(z * 0.41 + 2.0) + 0.5 * pow(maxf(sin(z * 2.1 + side), 0.0), 5.0))
+		return Vector3(side * (x + prof[i][0]), TOP + y, z), Teig.CREAM, Teig.GUSS, Callable(), side > 0.0, func(i: int, j: int) -> Color:
+			return Teig.CREAM.lerp(PINK[1], 0.55 * smoothstep(0.2, 0.9, 0.5 + 0.5 * sin(j * 0.13 + i * 0.7))))
+	Teig.show(fern, ledge.mesh())
+	var sweets := {"toertchen": [], "macaron": [], "donut": [], "kirsche": [], "haut_lutscher": [], "sahne_tupfen": [], "kandis_mittel": [], "haut_cupcake": []}
+	var names := sweets.keys()
+	var z := -221.0
+	while z > -396.0:
+		z -= rng.randf_range(1.6, 3.4)
+		var kind: String = names[rng.randi() % names.size()]
+		var size: float = {"haut_lutscher": 0.9, "haut_cupcake": 0.8, "donut": 1.1, "macaron": 1.4, "toertchen": 1.3, "kandis_mittel": 1.6}.get(kind, 1.2) * rng.randf_range(0.85, 1.2)
+		var x := side * (30.2 + 0.9 * sin(z * 0.21 + side) + rng.randf_range(0.0, 0.8))
+		var turn := Basis(Vector3.UP, side * -PI / 2 + rng.randf_range(-0.6, 0.6)) * Basis.from_scale(Vector3.ONE * size)
+		if kind == "donut":
+			turn = turn * Basis(Vector3.RIGHT, 1.1)
+		sweets[kind].append(Transform3D(turn, Vector3(x, TOP + 1.42, z)))
+	var tints := {"macaron": [Color("#35c7a6"), Color("#ff8fb0"), Color("#b58cff"), Color("#ffd36b")], "donut": [Color("#f0386b"), Color("#35c7a6"), Color("#8a4a22")], "haut_lutscher": [Color("#f0386b"), Color("#ff9a4d"), Color("#5cc8ff")], "kandis_mittel": [Color("#ffb04a"), Color("#ff7fb0"), Color("#8fd8ff")], "haut_cupcake": [Color("#7a5cff"), Color("#35c7a6")]}
+	for kind: String in sweets:
+		var list: Array[Transform3D] = []
+		list.assign(sweets[kind])
+		Konfekt.scatter(fern, kind, list, {"shadow": true, "far": 170.0, "tints": tints.get(kind, [])})
+
+
+## Korallengarten am Grund.
+func _garden() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var coral: Array = [Color("#ff7f9c"), Color("#ffa25e"), Color("#b58cff"), Color("#ffd36b"), Color("#5fd6d0")]
+	for kind: Array in [["koralle_faecher", 64, 1.5, 0.12], ["koralle_ast", 54, 1.4, 0.0], ["koralle_roehre", 40, 1.3, 0.0], ["saitentang", 70, 1.6, 0.35], ["kandis_mittel", 36, 1.5, 0.0], ["kandis_klein", 90, 1.6, 0.0], ["sahne_tupfen", 40, 0.8, 0.0], ["lagune_licht", 26, 0.8, 0.0]]:
+		var list: Array[Transform3D] = []
+		while list.size() < int(kind[1]):
+			var at := Vector3(rng.randf_range(-28.0, 28.0), 0, rng.randf_range(-396.0, -222.0))
+			if rng.randf() > 0.35 + absf(at.x) / 28.0 or WALLS.values().any(func(w: Array) -> bool: return absf(at.z - w[0]) < w[1] / 2.0 + 1.6):
+				continue
+			at.y = _floor(at.x, at.z) - 0.06
+			list.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * kind[2] * rng.randf_range(0.7, 1.35)), at))
+		var opt := {"far": 70.0, "tints": coral}
+		if kind[3] > 0.0:
+			opt["sway"] = kind[3]
+		if kind[0] == "saitentang":
+			opt["tints"] = [Color("#2fae7a"), Color("#1f9c98"), Color("#7cc850")]
+		elif kind[0] == "lagune_licht":
+			opt = {"glow": 2.4, "far": 90.0}
+		Konfekt.scatter(self, kind[0], list, opt)
+
 
 
 func _geyser(at: Vector3, low: float, high: float, beat: float, shift := 0.0) -> TipThings.Geyser:
@@ -88,10 +152,25 @@ func _jelly(at: Vector3) -> void:
 	add_child(q)
 
 
-## Schale voll Limonade auf einer Terrasse, wie im Sinterbecken.
-func _bowl(at: Vector3, r: float, tone: Color) -> void:
-	Kit.candy(self, Kit.pillow(r, 0.7, 0.3), tone, at, {"rough": 0.15, "coat": 1.0})
-	Kit.candy(self, Kit.pillow(r * 0.82, 0.1, 0.04), Color(0.45, 0.95, 0.95), at + Vector3.UP * 0.66, {"rough": 0.03, "glow": 0.5})
+## Sinterbecken auf einer Terrasse; mit edge läuft es über und fällt nach vorn ins Meer.
+func _bowl(at: Vector3, r: float, tone: Color, edge := 0.0) -> void:
+	Kaskade.pool(self, at, r, tone)
+	_pools.append([at, r, false])
+	if edge != 0.0:
+		Kaskade.fall(self, Vector3(at.x, at.y + 0.1, at.z + r * 0.95), edge, TOP, r * 0.8)
+
+
+## Wer durch ein Becken läuft, spritzt.
+func _splash(p: Player) -> void:
+	for pool: Array in _pools:
+		var off: Vector3 = p.global_position - pool[0]
+		var inside: bool = Vector2(off.x, off.z).length() < pool[1] and absf(off.y) < 0.5
+		if inside != pool[2]:
+			pool[2] = inside
+			if not sea.solid:
+				Sfx.at("splash", p.global_position, 1.7, -12.0)
+				Kit.burst(self, p.global_position + Vector3.UP * 0.2, Color(0.8, 1, 1), 16, 5.0, 0.13)
+
 
 
 # --- 1 Eine Fontäne ---
@@ -103,8 +182,8 @@ func _one() -> void:
 	var t: Terrasse = walls[1]
 	var y := t.position.y
 	rast(Vector3(7.0, y, -250), Vector3(3.0, y + 0.4, -249), 0.0, Karte.LIQUID)
-	for spot: Array in [[Vector3(-15, y, -248), 3.4, AMBER[2]], [Vector3(17, y, -246), 3.0, PINK[1]], [Vector3(20.5, y, -250), 2.0, MILK[1]]]:
-		_bowl(spot[0], spot[1], spot[2])
+	for spot: Array in [[Vector3(-16, y, -246.4), 3.2, AMBER[2], -241.0], [Vector3(17, y, -245.4), 2.8, PINK[1], -241.0], [Vector3(21.5, y, -250.4), 2.0, MILK[1], 0.0], [Vector3(-21.5, y, -250.6), 1.8, AMBER[1], 0.0]]:
+		_bowl(spot[0], spot[1], spot[2], spot[3])
 	var notes := [0, 2, 4, 7, 9, 12, 14, 16] # Kristalle: wer daran entlangläuft, spielt eine Melodie
 	for i in notes.size():
 		var c := Spielerei.Wackel.new()
@@ -115,10 +194,14 @@ func _one() -> void:
 		c.reach = 0.95
 		c.stiff = 420.0
 		add_child(c)
-		var tall := 2.6 - i * 0.2
+		var tall := 3.0 - i * 0.22
 		var tone := Color.from_hsv(0.03 + i * 0.115, 0.55, 1.0)
-		Kit.candy(c.skin, Kit.cyl(0.26, 0.34, tall), tone, Vector3(0, tall / 2, 0), {"rough": 0.03, "glow": 0.7, "coat": 1.0})
-		Kit.candy(c.skin, Kit.cyl(0.0, 0.26, 0.5), tone.lightened(0.3), Vector3(0, tall + 0.25, 0), {"rough": 0.03, "glow": 0.9})
+		var gem := Teig.Masse.new()
+		gem.add(Teig.kristall(0.4, tall, tone, 90 + i, 1.5), Transform3D.IDENTITY, Color(0, 0, 0, 0), Teig.KANDIS, 0.9)
+		for k in 3:
+			var a := i + k * 2.1
+			gem.add(Teig.kristall(0.2, 0.5 + 0.2 * k, tone, 200 + i * 3 + k, 1.4), Transform3D(Basis(Vector3(-sin(a), 0, cos(a)), -0.35), Vector3(cos(a), 0, sin(a)) * 0.34), Color(0, 0, 0, 0), Teig.KANDIS, 0.9)
+		Teig.show(c.skin, gem.mesh(), Vector3.ZERO, {"glow": 0.55})
 	for x: float in [-6.0, 11.0]:
 		var g := Gummidrop.new(t, 2.0)
 		g.position = Vector3(x, y, -246)
@@ -183,7 +266,7 @@ func _swell() -> void:
 	level.total += Getier.Goldkrabbe.WORTH
 	rast(Vector3(8, TOP + 5.2, -352), Vector3(4, TOP + 5.6, -352), 0.0, Karte.LIQUID)
 	for at: Vector3 in [Vector3(-17, TOP + 5.2, -352), Vector3(18, TOP + 5.2, -352)]:
-		_bowl(at, 2.4, AMBER[1])
+		_bowl(at, 1.9, AMBER[1], -349.0)
 
 
 # --- 5 Die Fontänenorgel ---
@@ -226,6 +309,7 @@ func _physics_process(delta: float) -> void:
 	_draw_in(p, delta)
 	_help(p, delta)
 	_rain(p, delta)
+	_splash(p)
 	if not _viewed and p.grounded and p.global_position.z < -384.5 and p.global_position.y > TOP + 11.0:
 		_view()
 

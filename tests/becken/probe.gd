@@ -128,3 +128,15 @@ func walk_to_near(at: Vector3, near := 1.2, timeout := 8.0) -> bool:
 			await press("jump", 0.25)
 	t._go(Vector3.ZERO)
 	return t._flat_dist(at) < near + 0.4
+
+
+## Endung -film: alle paar Sekunden ein Bild aus dem laufenden Spiel, film_<Teil>_<nn>.png
+var _pic := 0
+var _pic_at := 1.0
+
+func _process(_delta: float) -> void:
+	if t == null or through or not t._group.ends_with("-film") or Waves.time < _pic_at:
+		return
+	_pic_at = Waves.time + 3.0
+	get_viewport().get_texture().get_image().save_jpg("res://shots/film_%s_%02d.jpg" % [t._group.get_slice("-", 0) + t._group.get_slice("-", 1), _pic], 0.9)
+	_pic += 1

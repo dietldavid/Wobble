@@ -325,7 +325,7 @@ class Klappe extends Node3D:
 					var r := radius * (1.0 - f)
 					var thick := (0.75 * sin(PI * clampf(0.12 + f * 0.88, 0, 1)) + 0.12) * sqrt(maxf(1.0 - pow(absf(j / 5.0 - 1.0), 4.0), 0.02))
 					return Vector3(r * cos(w) - radius, r * sin(w), (thick if side == 0 else -thick) + 0.5 * f), Color(0.95, 0.28, 0.5).lerp(Color(0.75, 0.12, 0.5), n % 2), Teig.GUMMI, Callable(), side == 0)
-			Teig.show(hinge, m.mesh())
+			Teig.show(hinge, m.mesh(), Vector3.ZERO, {"fade": 5.0})
 			_petals.append(hinge)
 		for i in lights:
 			var a := PI / 2 + (i - (lights - 1) / 2.0) * -0.28

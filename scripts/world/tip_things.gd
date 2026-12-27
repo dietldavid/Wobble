@@ -27,16 +27,13 @@ class Geyser extends Walkable:
 
 	func _ready() -> void:
 		add_to_group("tippy")
-		_column = Kit.candy(self, Kit.cached("geyser", func() -> Mesh:
+		_column = Kit.part(self, Kit.cached("geyser", func() -> Mesh:
 			return Kit.surface(40, 24, func(u: float, v: float) -> Vector3:
 				var a := -u * TAU
 				var rad := (0.8 + 0.75 * pow(v, 2.5)) * (1.0 + 0.05 * sin(a * 7.0 + v * 5.0))
-				return Vector3(cos(a) * rad, v, sin(a) * rad))), _tint, Vector3.ZERO, {"rough": 0.08, "glow": 0.5})
-		_crown = Kit.candy(self, Kit.cached("geyser_crown", func() -> Mesh:
-			return Kit.surface(48, 16, func(u: float, v: float) -> Vector3:
-				var a := u * TAU
-				var rad := sin(v * PI * 0.5) * 1.62 * (1.0 + 0.05 * sin(a * 7.0))
-				return Vector3(cos(a) * rad, 0.0 - pow(v, 6.0) * 0.5 + 0.06 * sin(a * 7.0) * v, sin(a) * rad))), Color(0.85, 1, 1), Vector3.ZERO, {"rough": 0.1, "glow": 0.5})
+				return Vector3(cos(a) * rad, v, sin(a) * rad))), Kaskade.strahl())
+		_column.set_instance_shader_parameter("tint", _tint)
+		_crown = Kit.candy(self, Kaskade.krone(), Color.WHITE, Vector3.ZERO, {"rough": 0.4, "glow": 0.3, "coat": 0.2})
 		_spray = Kit.particles(Color(0.9, 1, 1), 34, 6.0, 0.13)
 		_spray.direction = Vector3.UP
 		_spray.spread = 50.0
@@ -85,10 +82,11 @@ class Geyser extends Walkable:
 		var c := VANILLA if now_solid else _tint
 		_column.set_instance_shader_parameter("tint", c)
 		_crown.set_instance_shader_parameter("tint", c.lerp(Color.WHITE, 0.5))
-		_column.set_instance_shader_parameter("rough", 0.4 if now_solid else 0.08)
+		_column.material_override = Kaskade.strahl(now_solid)
+		_column.set_instance_shader_parameter("fest", 1.0 if now_solid else 0.0)
 
 	func _physics_process(delta: float) -> void:
-		var glow := 0.5 + sea.aim * (1.2 + 0.8 * sin(Time.get_ticks_msec() * 0.012))
+		var glow := 0.3 + sea.aim * (1.2 + 0.8 * sin(Time.get_ticks_msec() * 0.012))
 		_crown.set_instance_shader_parameter("glow", glow)
 		if sea.solid:
 			return
