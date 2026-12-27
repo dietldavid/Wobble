@@ -37,7 +37,7 @@ var _tips: Array[Tritt] = []
 var _crown: MeshInstance3D
 var _drops := MultiMesh.new()
 var _seeds: PackedVector4Array = [] ## je Tropfen Winkel, Schwung nach außen, nach oben, Verspätung
-var _syrup: StandardMaterial3D
+var _syrup: ShaderMaterial
 var _wet: Array[GeometryInstance3D] = [] ## alles, was mit dem Meer fest wird
 var _loop := Curve3D.new()
 var _apex: Transform3D
@@ -203,15 +203,9 @@ func _make_raft() -> void:
 # --- Wasserkrone und Tropfen ---
 
 func _make_crown() -> void:
-	_syrup = Kit.mat(Color(1.0, 0.5, 0.45), 0.05, 1.0)
-	_syrup.emission_enabled = true
-	_syrup.emission = Color(0.5, 0.12, 0.2)
-	_syrup.rim_enabled = true
-	_syrup.rim = 0.5
-	_syrup.rim_tint = 0.6
-	_syrup.backlight_enabled = true # die Abendsonne scheint durch
-	_syrup.backlight = Color(0.9, 0.35, 0.3)
-	_syrup.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_syrup = ShaderMaterial.new()
+	_syrup.shader = preload("res://shaders/becken/krone.gdshader")
+	_syrup.set_shader_parameter("boden", SEA)
 	_crown = MeshInstance3D.new()
 	_crown.mesh = Konfekt.mesh("sprung_krone") # die Tritte im Modell stehen nach STAIR
 	_wet.append(_crown)
