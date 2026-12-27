@@ -97,8 +97,8 @@ func tempo() -> void:
 		times.sort()
 		gpu.sort()
 		worst = maxf(worst, gpu[117])
-		print("  %s: Bild %.1f ms, langsamste 2 %% %.1f ms | Grafikkarte %.1f, Zeichnen %.1f, _process %.1f, Physik %.1f (%.1f Schritte je Bild) | %d Aufrufe, %.2f Mio. Dreiecke" % [s.name, times[60], times[117],
-				gpu[60], sums[0] / 120, sums[1] / 120, sums[2] / 120, ticks / 120.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+		print("  %s: Bild %.1f ms, langsamste 2 %% %.1f ms | Grafikkarte %.1f, Zeichnen %.1f, _process %.1f, Physik %.1f (%.1f Schritte je Bild) | %d Aufrufe, %.2f Mio. Dreiecke | %s" % [s.name, times[60], times[117],
+				gpu[60], sums[0] / 120, sums[1] / 120, sums[2] / 120, ticks / 120.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, _pipelines()])
 	all.sort()
 	var mean: float = all.reduce(func(x: float, y: float) -> float: return x + y) / all.size()
 	var slow := all[int(all.size() * 0.98)]
@@ -110,7 +110,7 @@ func lauf() -> void:
 	(load("res://scripts/world/schaerfe.gd") as GDScript).set("on", true)
 	var m := Messung.new()
 	add_child(m)
-	await call("weg" if has_method("weg") else "klug")
+	await call("klug" if has_method("klug") else "weg") # weg gibt es immer, bei Baron und Arena aber nur geerbt
 	m.report(self)
 
 
@@ -155,21 +155,28 @@ class Messung extends Node:
 		to.ok("60 FPS beim Spielen", times[int(times.size() * 0.98)] < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms, längstes Bild %.0f ms, Grafikkarte Mitte %.1f und Spitze %.1f ms, kleinste innere Auflösung %.2f" % [1000.0 / mean, times[int(times.size() * 0.98)], times[-1], gpu[gpu.size() / 2], gpu[int(gpu.size() * 0.98)], _low])
 
 
+## Übersetzte Shader seit Start: beim Laden, beim ersten Zeichnen, im Hintergrund (bis dahin zeichnet eine langsame Universalfassung)
+func _pipelines() -> String:
+	return "Shader: Netze %d, Flächen %d, Zeichnen %d, Hintergrund %d, %.0f s seit Start" % [Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION), Time.get_ticks_msec() / 1000.0]
+
+
 ## Rechenzeit der Skripte ohne Grafik (werk.sh bot b03-rechnen): je Blick Mittel und Spitze pro Schritt in ms.
 func rechnen() -> void:
 	for s: Dictionary in spots():
 		await _set_up(s)
 		var physics: Array[float] = []
 		var process: Array[float] = []
+		var began := Time.get_ticks_usec()
 		for i in 240:
 			p.invincible = 1.0
 			await get_tree().physics_frame
 			physics.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 			process.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		var whole := (Time.get_ticks_usec() - began) / 240000.0
 		b.camera.stage = Callable()
 		physics.sort()
 		process.sort()
-		print("  %s: Physik %.2f ms (Spitze %.2f), _process %.2f ms (Spitze %.2f), %d Knoten" % [s.name, physics[120], physics[235], process[120], process[235], Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+		print("  %s: ein Schritt samt Bild %.2f ms | Höchstwerte: Physik %.2f ms (Spitze %.2f), _process %.2f ms (Spitze %.2f), %d Knoten" % [s.name, whole, physics[120], physics[235], process[120], process[235], Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
 ## Reine Rechenzeit der Grafikkarte je Bild in ms.

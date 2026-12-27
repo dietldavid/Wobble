@@ -147,7 +147,7 @@ class Beere extends Node3D:
 			var to := p.global_position + Vector3.UP * 0.8 - global_position
 			if Vector2(to.x, to.y).length() < R + 0.95 and p.velocity.x * -to.x > 0.0: # anrempeln
 				_v.x = move_toward(_v.x, signf(-to.x) * 5.0, 30.0 * delta)
-			if absf(global_position.x - dish) < 1.5:
+			if absf(global_position.x - dish) < 2.4: # reicht bis an den rechten Rand, sonst bliebe sie daneben liegen
 				_v.x += (dish - global_position.x) * 26.0 * delta
 				_v.x *= exp(-5.0 * delta)
 			_v.x *= exp(-1.3 * delta)

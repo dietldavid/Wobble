@@ -381,9 +381,20 @@ func _help(p: Player, delta: float) -> void:
 		_firm = 0.0
 		_stairs = false
 	_stuck += delta
-	_firm = _firm + delta if sea.solid and p.global_position.y < TOP + 4.0 else 0.0
+	if not sea.solid:
+		_firm = 0.0
+	elif p.global_position.y < TOP + 4.0: # ein hoher Sprung hält die Uhr nur an
+		_firm += delta
 	if _next <= 5 and (_firm > 9.0 or _stuck > 18.0 and _ripe(p)):
 		level.show_key("stomp", "hold")
+	if _next == 1 and not sea.solid and _stuck > 15.0: # die erste Fontäne ruft
+		var full := solo.tall > 6.9
+		if full and not _stairs:
+			Kit.ring(self, solo.global_position + Vector3.UP * (solo.tall + 0.1), Color(1, 0.85, 0.3), 4.0, 0.8)
+			Sfx.note("perle", Music.tone(4), -9.0)
+		_stairs = full
+		if _ripe(p):
+			solo.clock -= delta * 0.7
 	if sea.solid or not (_next == 2 or _next == 5):
 		return
 	var list: Array = steps if _next == 2 else organ.pipes
@@ -393,7 +404,7 @@ func _help(p: Player, delta: float) -> void:
 			var g: TipThings.Geyser = list[i]
 			Kit.ring(self, g.global_position + Vector3.UP * (g.tall + 0.1), Color(1, 0.85, 0.3), 3.0, 0.7)
 			if _next == 2:
-				Sfx.at("glass", g.global_position, 0.5 * pow(2.0, [0, 4, 7][i] / 12.0), -9.0)
+				Sfx.note("perle", Music.tone(i * 2), -9.0)
 	_stairs = now
 	if now and _stuck > 25.0:
 		var hold := delta * 0.7

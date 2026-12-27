@@ -3,7 +3,7 @@ extends BeckenProbe
 ## Schwimmen), ahnungslos-<Start>-<Raum>, wild-<Start>.
 
 const Z := -1030.0
-const STARTS := [Vector3(0, 33, -962), Vector3(-17.5, 34.6, Z), Vector3(7, 41.6, Z), Vector3(28.7, 45.1, Z), Vector3(28.7, 45.1, Z)]
+const STARTS := [Vector3(0, 33, -962), Vector3(-17.5, 34.6, Z), Vector3(7, 41.6, Z), Vector3(31.0, 45.1, Z), Vector3(31.0, 45.1, Z)]
 
 
 func spots() -> Array:
@@ -80,6 +80,16 @@ func teil() -> void:
 	await _part(nr)
 
 
+## Über die Borde durch das Loch in der Schokodecke
+func _out_of_store() -> void:
+	await side(Vector2(25.2, 41), 0.4)
+	await hop(1.0, 0.45)
+	await side(Vector2(27.6, 43), 0.25)
+	await hop(1.0, 0.4)
+	await side(Vector2(29.2, 44), 0.25)
+	await hop(1.0, 0.4)
+
+
 func _part(nr: int) -> void:
 	var s := h()
 	match nr:
@@ -138,18 +148,11 @@ func _part(nr: int) -> void:
 			await make(true)
 			ok("Schokodecke zerschlagen", await t._until(func() -> bool: return s.lids[0].broken, 3.0), s.store.position.y)
 			await t._wait(1.0)
-			await side(Vector2(26.0, 41), 0.4)
-			await hop(-1.0, 0.6)
-			ok("auf dem Bord", p.global_position.y > 42.0, p.global_position)
-			await side(Vector2(23.4, 43), 0.25)
-			await hop(1.0, 0.6)
-			print("  Bord 2: ", p.global_position)
-			await side(Vector2(27.7, 44), 0.25)
-			await hop(1.0, 0.4)
-			ok("in der Dachkammer", p.global_position.y > 44.7, p.global_position)
+			await _out_of_store()
+			ok("in der Dachkammer oder schon im Turm", p.global_position.x > 29.9 and p.global_position.y > 43.0, p.global_position)
 		3:
-			await side(Vector2(28.8, 46), 0.5)
-			ok("Dachkammer", p.global_position.y > 44.7, p.global_position)
+			await side(Vector2(31.0, 46), 0.5)
+			ok("Dachkammer", p.global_position.x > 29.9 and p.global_position.y > 43.0, p.global_position)
 		4:
 			var tries := 0
 			while not s.done and tries < 3: # wer verliert, versucht es noch einmal
@@ -277,13 +280,21 @@ func ahnungslos() -> void:
 	var from := Waves.time
 	var s := h()
 	var tips := 0
-	while Waves.time - from < 58.0 and p.global_position.x < goal_x and not s.done:
-		if room == 2 and p.global_position.y > 44.7:
+	while Waves.time - from < (85.0 if room == 2 else 58.0) and p.global_position.x < goal_x and not s.done:
+		print("  %4.1f s  %s, Pegel %.1f, fest seit %.1f, Taste %s, Decke %s, Beere %s, %s" % [Waves.time - from, "fest" if b.is_solid() else "flüssig", s.store.position.y, s._firm, "ja" if b.hud._key_time > 0.0 else "nein", "offen" if s.lids[0].broken else "zu", s.berries[1].position.snapped(Vector3.ONE * 0.1), p.global_position.snapped(Vector3.ONE * 0.1)])
+		if room == 2 and p.global_position.x > 29.9 and p.global_position.y > 43.0:
 			break
 		if b.hud._key_time > 0.0 and rng.randf() < 0.6: # wer das Tastenbild sieht, probiert es meistens
 			await hold_tip()
 			tips += 1
 			continue
+		if room == 2 and s.lids[0].broken and rng.randf() < 0.6: # über dem Loch wird es hell: Da geht es hinauf
+			if not b.is_solid():
+				await side(Vector2(26.0, 43), 0.8, 2.5)
+				continue
+			if s.store.position.y > s.TIDE.y - 2.0:
+				await _out_of_store()
+				continue
 		if rng.randf() < 0.3 and b.is_solid() and (room != 0 or s.door.open): # wo es weitergeht, sieht man
 			await side(Vector2(goal_x + 1.0, p.global_position.y), 0.5, 2.0)
 			await hop(1.0, 0.5)
@@ -305,7 +316,7 @@ func ahnungslos() -> void:
 			5:
 				await press("stomp", 0.05)
 				await t._wait(0.5)
-	ok("schafft Raum %d mit Probieren" % room, p.global_position.x >= goal_x or p.global_position.y > 44.7 or s.done, "%.0f s, %d mal gekippt, %s, Tür %s, Beere %s" % [Waves.time - from, tips, p.global_position, s.door.open, s.berries.map(func(x: Node3D) -> Vector3: return x.global_position)])
+	ok("schafft Raum %d mit Probieren" % room, p.global_position.x >= goal_x or room == 2 and p.global_position.x > 29.9 and p.global_position.y > 43.0 or s.done, "%.0f s, %d mal gekippt, %s, Tür %s, Beere %s" % [Waves.time - from, tips, p.global_position, s.door.open, s.berries.map(func(x: Node3D) -> Vector3: return x.global_position)])
 
 
 func wild() -> void:

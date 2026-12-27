@@ -17,7 +17,7 @@ const PERIOD := 8.0
 const ATTIC := 45.0 ## Boden der Dachkammer
 const SILL := 41.4 ## Durchgang zum Lager, knapp über der Flut
 const LID := Vector2(25.25, 44.3) ## Schokodecke im Lager: x, y
-const STEPS := [[21.5, 24.0, 42.3], [27.0, 29.0, 43.7]] ## Borde im Lager: x von, bis, Höhe
+const STEPS := [[26.6, 28.3, 42.7], [28.3, 30.0, 43.9]] ## Treppe aus dem Lager: x von, bis, Höhe. Links davon bleibt frei, dort macht man fest
 const TOWER := Vector2(32, 45)
 const TOWER_LOW := 44.0
 const TOWER_TOP := 83.0
@@ -72,7 +72,7 @@ func build() -> void:
 	rast(Vector3(-5, 31, -975), Vector3(-2, 31, -972), 0.35, Karte.LIQUID).near = 9.0
 	rast(Vector3(-17.4, 34.4, BACK + 1.4), Vector3(-17.5, 34.4, Z), 0.0, Karte.SOLID)
 	rast(Vector3(7, SILL, BACK + 1.4), Vector3(7, SILL, Z), 0.0, Karte.SOLID).near = 4.0
-	rast(Vector3(28.9, ATTIC, BACK + 1.4), Vector3(28.7, ATTIC, Z), 0.0, Karte.SOLID).near = 4.0
+	rast(Vector3(31.2, ATTIC, BACK + 1.4), Vector3(31.0, ATTIC, Z), 0.0, Karte.SOLID).near = 4.0
 
 
 ## deep = so weit reicht die Wasserwand unter den Pegel; was unter dem Boden hängt, verdeckt der Sockel.
@@ -204,7 +204,7 @@ func _shell() -> void:
 	_cake(m, 4, 10, 46.8, 54, cold)
 	_cake(m, -16, 10, 50, 52.5, warm) # Decke Backstube
 	_cake(m, 10, 22, ATTIC - 1.5, ATTIC, warm, true) # Boden Dachkammer
-	_cake(m, 28.5, 32, ATTIC - 1.5, ATTIC, warm, true)
+	_cake(m, 30, 32, ATTIC - 1.5, ATTIC, warm, true)
 	_cake(m, 30, 32, GROUND, ATTIC - 1.5, cold)
 	_cake(m, 30, 32, 50, 54, cold)
 	_cake(m, 10, 32, 54, 56.5, warm)
@@ -689,7 +689,7 @@ func _help(p: Player, delta: float) -> void:
 	match _room:
 		0: wait = not door.open
 		1: wait = bakery.position.y < TIDE.y - 2.0
-		2: wait = not lids[0].broken or store.position.y < TIDE.y - 2.0
+		2: wait = store.position.y < TIDE.y - (0.7 if lids[0].broken else 2.0) or not lids[0].broken
 		4: wait = tower.position.y < TOWER_TOP - 1.0 and not done
 	_firm = _firm + delta if wait and level.is_solid() else 0.0
 	if _firm > (5.0 if _room == 4 else 9.0):
@@ -701,7 +701,7 @@ func _help(p: Player, delta: float) -> void:
 	match _room:
 		0: good = good and not door.open and (p.form as DiveForm).swimming
 		1: good = good and bakery.position.y > TIDE.y - 2.0
-		2: good = good and store.position.y > TIDE.y - 2.0 and (lids[0].broken or absf(berries[1].position.x - LID.x) < 1.0)
+		2: good = good and store.position.y > TIDE.y - (0.5 if lids[0].broken else 2.0) and (lids[0].broken or absf(berries[1].position.x - LID.x) < 2.8)
 	if good:
 		level.show_key("stomp", "hold")
 

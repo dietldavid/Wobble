@@ -250,6 +250,7 @@ func ahnungslos() -> void:
 	var from := Waves.time
 	var tries := 0
 	while Waves.time - from < 55.0:
+		print("  %4.1f s  %s, hier %d, Mauer %d, fest seit %.1f, hängt %.1f, Taste %s, Stufe %s, %s" % [Waves.time - from, "fest" if b.is_solid() else "flüssig", b.here, s3()._next, s3()._firm, s3()._stuck, "ja" if b.hud._key_time > 0.0 else "nein", _next_step(w), p.global_position])
 		if p.grounded and p.global_position.y > TOP + w[2] - 0.5 and p.global_position.z < w[0] + w[1] / 2.0 + 0.5:
 			break
 		if b.hud._key_time > 0.0 and rng.randf() < 0.6: # wer das Tastenbild sieht, probiert es meistens
@@ -262,11 +263,11 @@ func ahnungslos() -> void:
 				var goal := Vector3(rng.randf_range(-9, 9), TOP - 1.4, lerpf(from_z, w[0] + w[1] / 2.0 + 2.0, rng.randf_range(0.3, 1.0)))
 				if rng.randf() < 0.5: # was auffällt, zieht an
 					for g: Node in get_tree().get_nodes_in_group("tippy"):
-						if g is TipThings.Geyser and g.global_position.z < from_z and g.global_position.z > w[0] and rng.randf() < 0.4:
+						if g is TipThings.Geyser and g.global_position.z < from_z and g.global_position.z > w[0] and rng.randf() < (0.4 if s3()._stuck < 16.0 or nr != 1 else 0.8): # klingt sie, lockt sie mehr
 							goal = g.global_position + Vector3.DOWN * 1.4
 				await swim_to(goal, 1.2, 1.8)
 				for k in 90: # hochgeworfen: zur Mauer lenken
-					if p.global_position.y < TOP + 1.5 or p.grounded:
+					if p.global_position.y < TOP + 1.5 or p.grounded or b.hud._key_time > 0.0:
 						break
 					t._go(Vector3(0, 0, -1))
 					await tick()
