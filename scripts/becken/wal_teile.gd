@@ -122,6 +122,8 @@ class Kette extends Node3D:
 	var on := true
 	var finished := false
 	var idle := 0.0 ## s, seit zuletzt etwas geklungen hat
+	var spent := 0.0 ## s, die Klecks schon vor dieser Reihe steht
+	var gulps := 0 ## so viele Wellen hat ein Magenbitter schon verschluckt
 	var _times := {}
 	var _dots: MultiMesh
 
@@ -199,6 +201,8 @@ class Kette extends Node3D:
 
 	func reset() -> void:
 		finished = false
+		spent = 0.0
+		gulps = 0
 		_times.clear()
 
 	## Sitzt zwischen a und b ein Magenbitter, ist die Welle weg.
@@ -206,6 +210,7 @@ class Kette extends Node3D:
 		for m in bitters:
 			if is_instance_valid(m) and not m.is_queued_for_deletion() and m.sits_between(a, b):
 				m.gulp()
+				gulps += 1
 				return true
 		return false
 

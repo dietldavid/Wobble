@@ -81,6 +81,7 @@ class Geyser extends Walkable:
 		_core.set_deferred("disabled", not now_solid)
 		var c := VANILLA if now_solid else _tint
 		_column.set_instance_shader_parameter("tint", c)
+		_crown.mesh = Kaskade.kappe() if now_solid else Kaskade.krone()
 		_crown.set_instance_shader_parameter("tint", c.lerp(Color.WHITE, 0.5))
 		_column.material_override = Kaskade.strahl(now_solid)
 		_column.set_instance_shader_parameter("fest", 1.0 if now_solid else 0.0)

@@ -232,7 +232,7 @@ func _inlay() -> void:
 
 func _water() -> void:
 	var top := track.ribbon(func(k: float, s: float) -> Vector2: return Vector2(k * (track.half(s) + 0.9), 0.0), 8)
-	Meer.flow_band(self, top, 13.0, 5.9)
+	Meer.flow_band(self, top, 13.0, 5.9).mats[1].set_shader_parameter("naht", 38.0)
 	var n := 22 # Wasserfall am Ende
 	var fall := Kit.surface(16, n, func(u: float, v: float) -> Vector3:
 		var t := v * 1.55

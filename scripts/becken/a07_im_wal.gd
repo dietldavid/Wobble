@@ -645,20 +645,29 @@ func _physics_process(delta: float) -> void:
 		if (p.global_position - whale.throat()).length() < 21.0 or p.global_position.z < -1128.0:
 			_swallow()
 		return
-	_help()
+	_help(delta)
 
 
-func _help() -> void:
+## Wer nichts tut, bekommt nach 9 s einen Tipp. Wer lange vergeblich probiert, bekommt ihn schneller, und wessen Wellen
+## verschluckt werden, sobald er beim Magenbitter steht.
+func _help(delta: float) -> void:
 	var i := room()
 	if i < 0 or p_ride():
 		return
 	var row := rows[i]
-	if row.idle < 9.0 or row.finished:
+	if row.finished:
 		return
+	row.spent += delta
+	var quiet := row.idle >= (9.0 if row.spent < 30.0 else 3.0)
 	var foe := row.in_the_way() # erst muss der Magenbitter weg, vorher hilft kein Stampfen
 	if foe:
-		if level.is_solid() and (foe.global_position - player().global_position).length() < 8.0:
+		if not level.is_solid():
+			if quiet:
+				level.show_key("stomp", "hold")
+		elif (quiet or row.gulps >= 2) and row.bitters.any(func(m: Variant) -> bool: return is_instance_valid(m) and (m.global_position - player().global_position).length() < 8.0):
 			level.show_key("whirl", "tap")
+		return
+	if not quiet:
 		return
 	if level.is_solid():
 		if row.linked():

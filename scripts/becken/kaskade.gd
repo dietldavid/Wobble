@@ -110,3 +110,18 @@ static func krone() -> Mesh:
 			var r := rng.randf_range(0.34, 0.52)
 			st.append_from(Kit.sphere(r), 0, Transform3D(Basis.IDENTITY, Vector3(cos(a) * far, -r * 0.62 - 0.1 * far, sin(a) * far)))
 		return st.commit())
+
+
+## Erstarrte Krone: eine glatte Sahnekappe mit geschwungenen Rippen und Tropfnasen. Oben eben, dort steht Klecks.
+static func kappe() -> Mesh:
+	return Kit.cached("sahnekappe", func() -> Mesh:
+		var line: Array[Vector2] = [Vector2(1.2, -0.62), Vector2(1.58, -0.6), Vector2(1.8, -0.38), Vector2(1.73, -0.12), Vector2(1.42, -0.01), Vector2(0.8, 0.0), Vector2(0.0, 0.0)] # Halbmesser, Höhe
+		return Kit.surface(120, 30, func(u: float, v: float) -> Vector3:
+			var at := clampf(v, 0.0, 1.0) * (line.size() - 1)
+			var k := mini(int(at), line.size() - 2)
+			var q := line[k].cubic_interpolate(line[k + 1], line[maxi(k - 1, 0)], line[mini(k + 2, line.size() - 1)], at - k)
+			var a := -u * TAU
+			var rib := sin(a * 9.0 + q.x * 2.4) * smoothstep(0.25, 1.3, q.x)
+			var drip := pow(0.5 + 0.5 * sin(a * 5.0 + sin(a * 2.0)), 2.0) * smoothstep(0.45, 0.1, v)
+			var far := maxf(q.x, 0.0) * (1.0 + 0.04 * rib)
+			return Vector3(cos(a) * far, q.y + 0.04 * rib - 0.3 * drip, sin(a) * far)))
