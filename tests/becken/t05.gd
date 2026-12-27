@@ -280,7 +280,9 @@ func ahnungslos() -> void:
 	var from := Waves.time
 	var s := h()
 	var tips := 0
-	while Waves.time - from < (85.0 if room == 2 else 58.0) and p.global_position.x < goal_x and not s.done:
+	while Waves.time - from < [58.0, 80.0, 85.0, 58.0, 110.0][room] and p.global_position.x < goal_x and not s.done:
+		if room == 4 or room == 1:
+			print("  %4.1f s  %s, Pegel %.1f, Taste %s, Deckel %s, Beere %s, Klecks %s, %d Herzen" % [Waves.time - from, "fest" if b.is_solid() else "flüssig", (s.tower if room == 4 else s.bakery).position.y, "ja" if b.hud._key_time > 0.0 else "nein", "offen" if s.lids[1].broken else "zu", s.berries[2].position.snapped(Vector3.ONE * 0.1), p.global_position.snapped(Vector3.ONE * 0.1), p.hearts])
 		print("  %4.1f s  %s, Pegel %.1f, fest seit %.1f, Taste %s, Decke %s, Beere %s, %s" % [Waves.time - from, "fest" if b.is_solid() else "flüssig", s.store.position.y, s._firm, "ja" if b.hud._key_time > 0.0 else "nein", "offen" if s.lids[0].broken else "zu", s.berries[1].position.snapped(Vector3.ONE * 0.1), p.global_position.snapped(Vector3.ONE * 0.1)])
 		if room == 2 and p.global_position.x > 29.9 and p.global_position.y > 43.0:
 			break
@@ -295,7 +297,7 @@ func ahnungslos() -> void:
 			if s.store.position.y > s.TIDE.y - 2.0:
 				await _out_of_store()
 				continue
-		if rng.randf() < 0.3 and b.is_solid() and (room != 0 or s.door.open): # wo es weitergeht, sieht man
+		if rng.randf() < (0.8 if room == 1 and s.bakery.position.y > 39.0 else 0.3) and b.is_solid() and (room != 0 or s.door.open): # wo es weitergeht, sieht man
 			await side(Vector2(goal_x + 1.0, p.global_position.y), 0.5, 2.0)
 			await hop(1.0, 0.5)
 			continue
@@ -332,3 +334,26 @@ func wild() -> void:
 		await t._wait(1.0)
 		var at := p.global_position
 		ok("noch in der Welt", at.y > 22.0 and at.y < 100.0 and at.x > -44.0 and at.x < 60.0, at)
+
+
+## Wer unter der Schokodecke wartet, bis der Pegel steht, muss immer noch festmachen können. An jeder Stelle, auf jedem Grad.
+func decke() -> void:
+	grade(arg(0, 0))
+	var s := h()
+	var fails := ""
+	for x: float in [33.6, 35.5, 38.5, 41.5, 43.4]:
+		s.restart()
+		b.settle(false)
+		p.hearts = 3
+		p.place(Vector3(38.5, 50, Z))
+		s.rising = true
+		s.tower.position.y = s.TOWER_WAIT - 0.3
+		s.foam = 50.0
+		await t._wait(0.2)
+		p.place(Vector3(x, 62.0, Z))
+		await t._wait(1.2)
+		await hold_tip()
+		await t._wait(1.0)
+		if not s.lids[1].broken:
+			fails += "x %.1f (fest %s, Klecks %s); " % [x, b.is_solid(), p.global_position.snapped(Vector3.ONE * 0.1)]
+	ok("Decke bricht auch nach langem Warten", fails == "", fails)

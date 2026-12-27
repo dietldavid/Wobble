@@ -111,7 +111,13 @@ func lauf() -> void:
 	var m := Messung.new()
 	add_child(m)
 	var fight: bool = (get_script() as Script).resource_path.get_file() in ["t06.gd", "t10.gd"] # beide Wege gibt es überall, sonst aber nur geerbt
-	await call("klug" if fight else "weg")
+	var over := [false]
+	(func() -> void:
+		await call("klug" if fight else "weg")
+		over[0] = true).call()
+	var from := Time.get_ticks_msec()
+	while not over[0] and Time.get_ticks_msec() - from < 62000: # eine Minute genügt, der Bosskampf dauert länger
+		await get_tree().process_frame
 	m.report(self)
 
 

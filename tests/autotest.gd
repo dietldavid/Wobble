@@ -781,6 +781,8 @@ func _walk(target: Vector3, tolerance: float) -> void:
 
 
 func _shot(file: String) -> void:
+	if DisplayServer.get_name() == "headless": # ohne Fenster wird nie ein Bild fertig
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("res://shots/%s.png" % file)
 

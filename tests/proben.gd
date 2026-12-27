@@ -206,6 +206,10 @@ func kugel() -> void:
 		level.add_child(pin)
 	var pins := 6
 	p.place(Vector3(-10, 0.6, 3))
+	t._go(Vector3.ZERO)
+	p.velocity = Vector3.ZERO
+	await t._wait(1.5) # der Boden schwingt noch vom Mauertest, eine Welle würde die Kugel ablenken
+	p.place(Vector3(-10, 0.2, -1.8)) # hinter dem Buckel bei z 0, sonst springt sie über die Kegel
 	p.velocity = Vector3.FORWARD * 18.0
 	t._go(Vector3.FORWARD)
 	await t._wait(2.2)

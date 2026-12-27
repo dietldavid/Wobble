@@ -22,6 +22,7 @@ const TOWER := Vector2(32, 45)
 const TOWER_LOW := 44.0
 const TOWER_TOP := 83.0
 const TOWER_LID := 66.0
+const TOWER_WAIT := 63.8 ## so hoch steigt es unter der Decke: Darüber muss beim Festmachen noch Platz für die Glocke sein
 const FOAM_GAP := [15.0, 11.0, 9.0] ## Abstand des Schaums zum Pegel je Grad
 const LAND := Vector3(44, Karte.LOW, -1076)
 
@@ -46,6 +47,7 @@ var _lamps: Array[Dictionary] = []
 var _room := -1
 var _time := 0.0 ## s im selben Raum, ohne weiterzukommen
 var _firm := 0.0 ## s auf festem Pudding, ohne dass es weitergeht
+var _under := 0.0 ## s unter der Schokodecke im Turm, während der Schaum steigt
 var _tune := 0
 var _crumbs: Node3D
 
@@ -685,6 +687,10 @@ func _solved() -> void:
 ## Zeigt nach einer Weile die Taste, und nur wenn sie gerade etwas bringt.
 func _help(p: Player, delta: float) -> void:
 	_time += delta
+	_under = _under + delta if _room == 4 and not lids[1].broken and tower.position.y > TOWER_WAIT - 0.6 and not level.is_solid() else 0.0
+	if _under > 2.0: # die Beere liegt immer richtig, es fehlt nur das Festmachen
+		level.show_key("stomp", "hold")
+		return
 	var wait := false # fest, aber so kommt man nicht weiter: erst muss es wieder flüssig werden
 	match _room:
 		0: wait = not door.open
@@ -721,7 +727,7 @@ func _climb(p: Player, delta: float) -> void:
 		Sfx.play("gong", 0.7, -4.0)
 		Juice.add_shake(0.4)
 	var pace: float = [1.25, 1.6, 1.95][Balance.level]
-	var top := TOWER_TOP if lids[1].broken else TOWER_LID - 0.4
+	var top := TOWER_TOP if lids[1].broken else TOWER_WAIT
 	tower.position.y = move_toward(tower.position.y, top, pace * delta)
 	foam = minf(maxf(foam + pace * delta, tower.position.y - FOAM_GAP[Balance.level]), tower.position.y - 3.0)
 	_foam.visible = foam > 42.0

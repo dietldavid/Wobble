@@ -39,3 +39,4 @@ Der vollständige Auftrag steht in `AUFTRAG2.md`.
 - Klügere Gegner, Schwierigkeit, Zuckerrausch und Zutaten wirken schon in den alten Leveln. Dort gibt es aber noch keinen Backtisch und keine Arenen.
 - Automatische Spieler in der Arena (je 3 Kämpfe pro Lauf): Der sture verliert auf allen drei Graden, auch auf Gemütlich. Der reagierende gewinnt auf Gemütlich und Normal immer, auf Meisterbäcker meistens (mit Zuckerguss gestartet).
 - Streichreihenfolge bei Zeitnot: Kostüme, Meisterprüfungen, einzelne Rezepte.
+- Bildrate im Puddingbecken (1920×1080, Vollbild, ohne Bildratengrenze): 112 bis 151 FPS an den Messpunkten der Abschnitte 1 bis 7. Der Laptop drosselt die Grafikkarte zeitweise auf rund 29 statt 57 Watt. Dann senkt ein Sicherheitsnetz (`scripts/world/schaerfe.gd`) die innere Auflösung auf bis zu 50 % und hält so im Mittel rund 60 FPS, ohne es wären es 35. Die alten Level haben dieses Netz noch nicht.

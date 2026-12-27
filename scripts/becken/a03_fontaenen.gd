@@ -385,7 +385,7 @@ func _help(p: Player, delta: float) -> void:
 		_firm = 0.0
 	elif p.global_position.y < TOP + 4.0: # ein hoher Sprung hält die Uhr nur an
 		_firm += delta
-	if _next <= 5 and (_firm > 9.0 or _stuck > 18.0 and _ripe(p)):
+	if _next <= 5 and (_firm > 9.0 or _stuck > (6.0 if _next == 1 else 18.0) and _ripe(p)):
 		level.show_key("stomp", "hold")
 	if _next == 1 and not sea.solid and _stuck > 15.0: # die erste Fontäne ruft
 		var full := solo.tall > 6.9

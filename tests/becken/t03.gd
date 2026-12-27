@@ -249,7 +249,7 @@ func ahnungslos() -> void:
 	p.place(Vector3(0, 86, from_z))
 	var from := Waves.time
 	var tries := 0
-	while Waves.time - from < 55.0:
+	while Waves.time - from < 90.0:
 		print("  %4.1f s  %s, hier %d, Mauer %d, fest seit %.1f, hängt %.1f, Taste %s, Stufe %s, %s" % [Waves.time - from, "fest" if b.is_solid() else "flüssig", b.here, s3()._next, s3()._firm, s3()._stuck, "ja" if b.hud._key_time > 0.0 else "nein", _next_step(w), p.global_position])
 		if p.grounded and p.global_position.y > TOP + w[2] - 0.5 and p.global_position.z < w[0] + w[1] / 2.0 + 0.5:
 			break
@@ -308,7 +308,7 @@ func _next_step(goal: Array) -> Vector3:
 		c.y = w.height(c)
 		var up := c.y - p.global_position.y
 		var d := Vector2(c.x - p.global_position.x, c.z - p.global_position.z).length()
-		if up > 0.4 and up < 2.3 and d < near:
+		if (up > 0.4 or w is Terrasse and up > -3.0) and up < 2.3 and d < near and c.z < p.global_position.z + 2.5: # die Terrasse vor sich sieht man, zurück klettert man nicht
 			near = d
 			best = c
 	return best
