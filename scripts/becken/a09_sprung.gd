@@ -55,9 +55,18 @@ var _heave := Vector2.ZERO
 class Tritt extends Walkable:
 	var r := 1.65
 	var on := false
+	var note := -1 ## Stufen klingen beim Betreten: die Treppe ist ein Glockenspiel
+	var _last := -9.0
 
 	func edge_distance(pos: Vector3) -> float:
 		return r - Vector2(pos.x - global_position.x, pos.z - global_position.z).length() if on else -1.0
+
+	func touched(_pos: Vector3, _impact: float) -> void:
+		if note < 0 or Waves.time - _last < 0.5:
+			return
+		_last = Waves.time
+		Sfx.note("perle", Music.tone(note), -4.0)
+		Kit.ring(get_parent(), global_position + Vector3.UP * 0.1, Color(1, 0.85, 0.45), r * 1.5)
 
 
 func build() -> void:
@@ -239,6 +248,7 @@ func _tread(at: Vector3) -> void:
 	t.position = at
 	t.step_sound = "step"
 	t.safe = false
+	t.note = _tips.size() + 1
 	add_child(t)
 	_tips.append(t)
 

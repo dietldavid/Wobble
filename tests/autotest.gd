@@ -31,6 +31,7 @@ class ErrorCounter extends Logger:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	OS.add_logger(_log)
+	preload("res://scripts/world/schaerfe.gd").on = false
 	_started = Time.get_ticks_msec()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--group="):

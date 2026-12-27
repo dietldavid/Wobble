@@ -56,6 +56,7 @@ func _drive(f: Fluss, lead: float) -> void:
 	var solid := f.solid()
 	var want := solid
 	var due := false
+	var near := INF
 	for o in f.hurdles:
 		if o.to.x < f.s - 0.6 or o.from.x > f.s + f.speed * lead or o.done:
 			continue
@@ -64,12 +65,11 @@ func _drive(f: Fluss, lead: float) -> void:
 			continue
 		if o.from.y > 1.0 and f.x < 1.0 or o.to.y < -1.0 and f.x > -1.0:
 			continue
-		if o.from.z > -1.0: # Schranke oben
-			want = false
-			due = true
-		elif o.to.z < 1.0: # Gitter unten
-			want = true
-			due = true
+		if o.from.z > -1.0 or o.to.z < 1.0: # Schranke oben oder Gitter unten: das nächste zählt
+			if o.from.x < near:
+				near = o.from.x
+				want = o.from.z <= -1.0
+				due = true
 		elif o.to.y < 1.0:
 			goal = 2.6
 		else:

@@ -83,6 +83,7 @@ func _ready() -> void:
 	env.fog_sun_scatter = 0.0
 	dive = Tauchen.new()
 	add_child(dive)
+	add_child(preload("res://scripts/world/schaerfe.gd").new())
 	_show()
 
 

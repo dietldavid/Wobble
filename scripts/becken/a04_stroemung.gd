@@ -23,6 +23,9 @@ var fluss: Fluss
 var kugel: Kugel
 var track: Bahn
 var rings: Array[Dictionary] = []
+var hoops: Array[MeshInstance3D] = [] ## Leuchtringe der Schokoröhre, einer je Ton
+var crowd: Publikum
+var _heard := 0
 var _taught := 0
 
 
@@ -52,6 +55,7 @@ func build() -> void:
 	_money()
 	_scenery()
 	_garden()
+	_fans()
 	for stop: Array in REST:
 		var s: float = stop[0].x
 		var r := rast(track.at(s, track.half(s) + 1.5, 1.0), track.at(s, 0.0, 0.3), atan2(-track.dir(s).x, -track.dir(s).z), stop[1])
@@ -216,7 +220,7 @@ func _tube() -> void:
 		if edge:
 			Teig.part(self, Kit.tube(hoop, 0.9, 10), Teig.CREAM, Teig.SAHNE)
 		else:
-			Teig.part(self, Kit.tube(hoop, 0.22, 8), Color.from_hsv(0.52 + k * 0.06, 0.6, 1.0), Teig.LICHT, Vector3.ZERO, {"glow": 1.0, "shadow": false})
+			hoops.append(Teig.part(self, Kit.tube(hoop, 0.22, 8), Color.from_hsv(0.52 + k * 0.06, 0.6, 1.0), Teig.LICHT, Vector3.ZERO, {"glow": 1.0, "shadow": false}))
 		if k % 2 == 0:
 			var lamp := OmniLight3D.new()
 			lamp.position = track.at(s, 0, 3.5)
@@ -312,6 +316,30 @@ func _scenery() -> void:
 		Konfekt.scatter(self, kind, spots, {"shadow": true, "tile": 60.0})
 
 
+## Gummibärchen an der Aussichtsschanze und am Wasserfall: Sie springen, wenn Klecks vorbeisaust.
+func _fans() -> void:
+	crowd = Publikum.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	for part: Vector2 in [Vector2(192, 236), Vector2(500, 540)]:
+		for i in 15:
+			for side: float in [-1.0, 1.0]:
+				var s := lerpf(part.x, part.y, i / 14.0) + rng.randf_range(-0.8, 0.8)
+				var rim := _rim([5.2, 12.45], s, 8)
+				var at := track.frame(s) * Basis(Vector3.UP, side * -PI / 2 + rng.randf_range(-0.3, 0.3))
+				crowd.seats.append(Transform3D(at.scaled_local(Vector3.ONE * rng.randf_range(1.1, 1.7)), track.at(s, side * (track.half(s) + rim.x + rng.randf_range(0.4, 1.6)), rim.y)))
+	add_child(crowd)
+
+
+## Jeder Leuchtring klingt beim Durchfahren einen Ton höher und blitzt auf.
+func _chime(s: float) -> void:
+	while _heard < hoops.size() and s > lerpf(TUBE.x, TUBE.y, (_heard + 1) / 8.0):
+		var hoop := hoops[_heard]
+		Sfx.note("perle", Music.tone(_heard + 1), -5.0)
+		var fade := create_tween()
+		fade.tween_method(func(k: float) -> void: hoop.set_instance_shader_parameter("glow", k), 5.0, 1.0, 0.7)
+		_heard += 1
+
 # --- Ablauf ---
 
 func _physics_process(_delta: float) -> void:
@@ -332,6 +360,10 @@ func _physics_process(_delta: float) -> void:
 			r.used = true
 			if Vector2(fluss.x - at.y, fluss.h - at.z).length() < 2.4:
 				_through(r, p)
+	_chime(s)
+	for at_s: float in [198.0, 504.0]:
+		if s > at_s and s < at_s + 1.0 and crowd._joy < 0.6:
+			crowd.cheer(1.6)
 	_teach()
 
 
@@ -363,6 +395,7 @@ func _teach() -> void:
 
 
 func reset() -> void:
+	_heard = 0
 	fluss.reset_hurdles()
 	for o in fluss.hurdles:
 		if o.node:

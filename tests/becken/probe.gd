@@ -65,7 +65,9 @@ func film(every := 1.2, most := 24) -> void:
 		await t._shot("b%02d_%s_%02d" % [nr(), t._group.get_slice("-", 1), i])
 
 
+## Bildrate bei 1920x1080. b01-tempo misst mit dem Sicherheitsnetz Schaerfe, b01-tempo-0 ohne.
 func tempo() -> void:
+	(load("res://scripts/world/schaerfe.gd") as GDScript).set("on", arg(0, 1) == 1)
 	var view := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(view, true)
 	var all: Array[float] = []
@@ -100,7 +102,7 @@ func tempo() -> void:
 	all.sort()
 	var mean: float = all.reduce(func(x: float, y: float) -> float: return x + y) / all.size()
 	var slow := all[int(all.size() * 0.98)]
-	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms, Grafikkarte höchstens %.1f ms" % [1000.0 / mean, slow, worst])
+	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms, Grafikkarte höchstens %.1f ms, innere Auflösung zuletzt %.2f" % [1000.0 / mean, slow, worst, get_viewport().scaling_3d_scale])
 
 
 ## Rechenzeit der Skripte ohne Grafik (werk.sh bot b03-rechnen): je Blick Mittel und Spitze pro Schritt in ms.
