@@ -186,6 +186,7 @@ func _physics_process(delta: float) -> void:
 		lean_x = own.get("lean", lean_x)
 		mood = own.get("mood", mood)
 		foot_z = own.get("foot", foot_z)
+		head = own.get("head", head)
 	if _dance > 0.0:
 		_dance -= delta
 		var beat := sin(now * 9.0)

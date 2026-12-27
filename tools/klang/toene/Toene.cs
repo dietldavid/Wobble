@@ -25,6 +25,9 @@ public static partial class Toene_
 		["zahnrad"] = new(1, Zahnrad, -7, true), ["tick"] = new(2, (r, k) => Schlag(r, "tick"), -8), ["tack"] = new(2, (r, k) => Schlag(r, "tock"), -8),
 		["baron_lach"] = new(3, BaronLach), ["baron_ohje"] = new(2, BaronOhje), ["baron_wut"] = new(2, BaronWut, 1),
 		["aufblasen"] = new(2, Aufblasen, -2), ["luft_raus"] = new(2, LuftRaus),
+		["bett_haut"] = new(1, BettHaut, -9, true, 0, true), ["bett_tief"] = new(1, BettTief, -9, true, 0, true), ["bett_strom"] = new(1, BettStrom, -6, true, 0, true),
+		["bett_haus"] = new(1, BettHaus, -9, true, 0, true), ["bett_bauch"] = new(1, BettBauch, -9, true, 0, true), ["bett_abend"] = new(1, BettAbend, -9, true, 0, true),
+		["bett_menge"] = new(1, BettMenge, -9, true, 0, true),
 	};
 
 	// --- Bausteine ---

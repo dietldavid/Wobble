@@ -8,8 +8,16 @@ func s() -> Node:
 
 
 func _enter() -> void:
-	p.place(Vector3(3, 48, -2015))
-	await t._until(func() -> bool: return s().met, 5.0)
+	if not through:
+		p.place(Vector3(3, 48, -2015))
+	for i in 120 * 25: # vom Wall über die Stufen hinunter
+		if s().met:
+			break
+		if through:
+			steer(BaronKampf.C)
+		await tick()
+	halt()
+	ok("der Baron zeigt sich", s().met, p.global_position)
 	await t._until(func() -> bool: return s().fight.state != 0 and not b.in_scene, 10.0)
 
 
@@ -214,6 +222,11 @@ func strudel() -> void:
 	s().met = true
 	s().fight.state = BaronKampf.GONE
 	s().ride_down()
+	await surf()
+
+
+## Den Strudel hinunter bis ins Ziel.
+func surf() -> void:
 	var f: Fluss = s().strudel.fluss
 	var began := Waves.time
 	while f.on and Waves.time - began < 50.0:

@@ -38,7 +38,7 @@ static func nr_at(pos: Vector3) -> int:
 	if Vector2(pos.x - ARENA.x, pos.z - ARENA.z).length() < 27.0:
 		return 6
 	var z := pos.z
-	if z > -110.0: return 1
+	if z > -103.0: return 1 # der Ofen auf der Törtcheninsel gehört schon zu 2
 	if z > -215.0: return 2
 	if z > -400.0: return 3
 	if z > -960.0: return 4

@@ -115,8 +115,8 @@ func _ready() -> void:
 	_player.hearts_changed.connect(func(_v: int) -> void: update())
 	Controls.device_changed.connect(func(_pad: bool) -> void:
 		for box: Node in [_hint_row, _rush_call, _key]:
-			for k in box.find_children("*", "Taste", true, false):
-				(k as Taste).refresh())
+			for k in box.find_children("*", "Tastenbild", true, false):
+				(k as Tastenbild).refresh())
 	update()
 
 
@@ -160,7 +160,7 @@ func _build_rush() -> void:
 	_rush_call = HBoxContainer.new()
 	_rush_call.add_theme_constant_override("separation", 10)
 	_rush_row.add_child(_rush_call)
-	_rush_call.add_child(Taste.new("rush", "tap", 46.0))
+	_rush_call.add_child(Tastenbild.new("rush", "tap", 46.0))
 	Ui.label(_rush_call, 32, Ui.GOLD, "Zuckerrausch!").size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
@@ -321,7 +321,7 @@ func hint(text: String) -> void:
 			_ink(_hint_row, 30, rest.left(a).strip_edges())
 		var word := rest.substr(a + 1, z - a - 1)
 		if Controls.GLYPHS.has(word):
-			_hint_row.add_child(Taste.new(word, "", 44.0))
+			_hint_row.add_child(Tastenbild.new(word, "", 44.0))
 		rest = rest.substr(z + 1).strip_edges()
 	_hint.reset_size()
 
@@ -542,7 +542,7 @@ class Blase extends PanelContainer:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		add_child(row)
-		row.add_child(Taste.new(action, how, 52.0))
+		row.add_child(Tastenbild.new(action, how, 52.0))
 		if how != "tap":
 			Hud._ink(row, 30, "halten" if how == "hold" else "loslassen!")
 		reset_size()

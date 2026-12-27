@@ -14,8 +14,9 @@ func a() -> Node:
 
 
 func _enter_ring() -> void:
-	b.settle(true)
-	p.place(Vector3(66, 40.4, -1088.5))
+	if not through:
+		b.settle(true)
+		p.place(Vector3(66, 40.4, -1088.5))
 	await t._wait(0.5)
 	await walk_to_near(Karte.ARENA, 1.6, 6.0)
 	await press("whirl", 0.05)

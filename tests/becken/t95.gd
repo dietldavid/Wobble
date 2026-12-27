@@ -64,3 +64,30 @@ func menues() -> void:
 	menu._options.close()
 	menu.toggle(false)
 	ok("Spiel läuft weiter", not t.get_tree().paused)
+
+
+## Taucherglocke von nah: b95-glocke (werk.sh bild).
+func glocke() -> void:
+	await t._wait(1.0)
+	await t._tap("jump", 0.05)
+	await t._wait(1.5)
+	p.become(DiveForm.new(p))
+	p.place(Vector3(0, 90.4, -40))
+	var turn := [0.0]
+	b.camera.stage = func(_d: float) -> Transform3D:
+		var at := p.get_global_transform_interpolated().origin
+		return Transform3D(Basis.IDENTITY, at + Vector3(sin(turn[0]) * 5.2, 2.2, cos(turn[0]) * 5.2)).looking_at(at + Vector3.UP * 1.0, Vector3.UP)
+	b.camera._mix = 1.0
+	b.camera.stage_fov = 34.0
+	for a: float in [0.5, 2.6]:
+		turn[0] = a
+		await t._wait(0.6)
+		await t._shot("b95_g%d" % int(a))
+	b.settle(false)
+	p.place(Vector3(0, 84, -60))
+	Input.action_press("forward")
+	for i in 4:
+		turn[0] = [1.5, 1.5, 0.4, 2.7][i]
+		await t._wait(0.5 + 0.23 * i)
+		await t._shot("b95_g%d" % (i + 3))
+	Input.action_release("forward")

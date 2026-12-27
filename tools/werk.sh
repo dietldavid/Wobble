@@ -10,6 +10,7 @@
 #   backen bereich [name]  Modelle aus tools/baecker/modelle/<bereich>.cs nach models/becken/ backen (siehe tools/baecker/LIESMICH.md)
 #   schau name ...         gebackene Modelle im Spiellicht nach shots/schau.png; bild=x wasser land=name kamera=x,y,z blick=x,y,z
 #   klang <stück…>            Musik nach audio/becken/ rechnen; klang toene [name…]  Töne nach audio/klang/; klang liste  zeigt die Namen (siehe tools/klang/LIESMICH.md)
+# ZEIT=150 davor: längeres Zeitlimit je Gruppe (sonst 95 s)
 # Volle Ausgabe eines Laufs: build/werk/<gruppe>.txt
 root="$(cd "$(dirname "$0")/.." && pwd)"
 G="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/GodotEngine*/*_console.exe 2>/dev/null | tail -1)"
@@ -47,7 +48,7 @@ one() { # gruppe, godot-angaben ...
 	local r try place broken file was
 	for try in 1 2 3; do
 		place="$(slot)"
-		$polite timeout 95 "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" >"$log/$g.txt" 2>&1
+		$polite timeout "${ZEIT:-95}" "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" >"$log/$g.txt" 2>&1
 		r=$?
 		rmdir "$place" 2>/dev/null
 		# Speichert gerade jemand anderes eine halbfertige Datei, kurz warten und noch einmal
@@ -60,7 +61,7 @@ one() { # gruppe, godot-angaben ...
 		for i in $(seq 25); do sleep 1; [ "$(stat -c %Y "$file" 2>/dev/null)" != "$was" ] && { sleep 2; break; }; done
 	done
 	quiet <"$log/$g.txt" | sed "s/^/[$g] /"
-	[ $r -eq 124 ] && echo "[$g] ABGEBROCHEN (95 s)"
+	[ $r -eq 124 ] && echo "[$g] ABGEBROCHEN (${ZEIT:-95} s)"
 	return $r
 }
 
@@ -121,7 +122,9 @@ klang() { # [stück…] | toene [name…] | stimmen | liste: Werkstatt nur bei �
 cmd="$1"; shift
 case "$cmd" in
 	import) lock import 90 && timeout 90 "$G" --headless --path . --import 2>&1 | grep -E "ERROR|error" | head -20 ;;
-	lint) timeout 90 "$G" --headless --path . --script tests/lint.gd -- "$@" 2>&1 | grep -E "SCRIPT ERROR|FAIL|LINT:|GDScript::reload|   at: |ERROR" | head -40 ;;
+	lint) timeout 90 "$G" --headless --path . --script tests/lint.gd -- "$@" 2>&1 | grep -E "SCRIPT ERROR|FAIL|LINT:|GDScript::reload|   at: |ERROR" | head -40
+		# Innere Klassen dürfen nicht wie eine class_name heißen, sonst lädt die ganze Datei nicht
+		comm -12 <(grep -rhoP "^class_name \K\w+" scripts tests --include=*.gd | sort -u) <(grep -rhoP "^\s*class \K\w+" scripts tests --include=*.gd | sort -u) | sed "s/^/DOPPELTER KLASSENNAME: /" ;;
 	bot) many 4 --headless --fixed-fps 120 -- "$@" ;;
 	bild) many 2 --disable-vsync --fixed-fps 60 --resolution 1600x900 --position 4000,4000 --audio-driver Dummy -- "$@" ;;
 	tempo) polite=""; lock tempo 240 && one "$1" --disable-vsync --resolution 1920x1080 --position 0,0 --audio-driver Dummy; grep -E "FPS|ms" "$log/$1.txt" ;;

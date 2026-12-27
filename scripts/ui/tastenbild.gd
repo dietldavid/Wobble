@@ -1,4 +1,4 @@
-class_name Taste
+class_name Tastenbild
 extends Control
 ## Eine gezeichnete Taste, die vormacht, was zu tun ist: Tastenkappe, Maus oder Knopf am Gamepad.
 ## how: "" ruht, "tap" tippen, "hold" halten (der Balken füllt sich mit), "release" loslassen.

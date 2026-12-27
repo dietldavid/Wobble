@@ -15,7 +15,6 @@ var _ride := 0.0
 var _out := 0.0
 var _dash_dir := Vector3.FORWARD
 var _nose := Vector3.FORWARD
-var _bell: MeshInstance3D
 var _trail: CPUParticles3D
 var jet := 0.0 ## > 0: eine Fontäne trägt Klecks, er kann sie von oben einfrieren
 var held := false ## ein Ritt oder eine Szene führt Klecks
@@ -41,19 +40,14 @@ var _look := 0.0 ## 1 = Überblick beim Zielen
 
 func enter() -> void:
 	title = "Taucherglocke"
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/bubble.gdshader")
-	m.set_shader_parameter("tone", Color(0.6, 0.95, 1.0))
-	_bell = Kit.part(self, Kit.sphere(1.0), m, Vector3(0, 0.95, 0), Vector3(0.95, 1.0, 0.95))
-	_bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var rim := PackedVector3Array()
-	for k in 28:
-		rim.append(Vector3(cos(TAU * k / 28.0), 0, sin(TAU * k / 28.0)) * 0.62)
-	Kit.candy(self, Kit.tube(rim, 0.09, 10, true), Color(1, 0.75, 0.15), Vector3(0, 0.2, 0), {"rough": 0.2})
-	Kit.candy(self, Kit.sphere(0.16), Color(1, 0.75, 0.15), Vector3(0, 1.98, 0), {"rough": 0.2})
+	add_child(Taucherhaube.new(p))
 	_trail = Kit.particles(Color(1, 1, 1), 26, 1.0, 0.09)
 	_trail.gravity = Vector3(0, 2.5, 0)
 	_trail.lifetime = 0.9
+	var film := ShaderMaterial.new()
+	film.shader = preload("res://shaders/bubble.gdshader")
+	film.set_shader_parameter("tone", Color(0.75, 0.97, 1.0))
+	_trail.material_override = film
 	_trail.position.y = 0.4
 	_trail.emitting = false
 	add_child(_trail)
@@ -458,10 +452,15 @@ func pose() -> Dictionary:
 	if not swimming:
 		return {}
 	if _dash > 0.0 or _ride > 0.0:
-		return {"arm_l": Vector2(0, 0.1), "arm_r": Vector2(0, 0.1), "mood": PlayerVisual.Mood.STAR, "lean": 0.0}
-	var t := Waves.time * (5.0 if p.velocity.length() > 2.0 else 2.0)
-	var s := sin(t)
-	return {"arm_l": Vector2(-0.8 + s * 0.6, 1.0 + s * 0.6), "arm_r": Vector2(-0.8 + s * 0.6, 1.0 + s * 0.6), "foot": sin(t * 2.0) * 0.2, "lean": 0.0, "mood": PlayerVisual.Mood.CALM}
+		return {"arm_l": Vector2(0, 0.1), "arm_r": Vector2(0, 0.1), "head": Vector3(-0.7, 0, 0), "mood": PlayerVisual.Mood.STAR, "lean": 0.0}
+	if p.velocity.length() < 2.0: # treiben: Arme rudern sacht, Beine baumeln
+		var s := sin(Waves.time * 2.0)
+		return {"arm_l": Vector2(-0.5 + s * 0.25, 1.1 + s * 0.3), "arm_r": Vector2(-0.5 - s * 0.25, 1.1 - s * 0.3), "foot": sin(Waves.time * 2.6) * 0.16, "lean": 0.05 * s, "head": Vector3(0.0, 0.3 * sin(Waves.time * 0.9), 0.0), "mood": PlayerVisual.Mood.CALM}
+	# Brustzug: nach vorn strecken, kräftig zur Seite und nach hinten ziehen, gleiten; die Beine strampeln
+	var u := fmod(Waves.time * 1.25, 1.0)
+	var pull := smoothstep(0.12, 0.5, u) * (1.0 - smoothstep(0.62, 0.98, u))
+	var arm := Vector2(lerpf(-2.5, -0.15, pull), 0.25 + 1.35 * sin(PI * clampf((u - 0.12) / 0.42, 0.0, 1.0)))
+	return {"arm_l": arm, "arm_r": arm, "foot": sin(Waves.time * 15.0) * 0.24, "lean": 0.12 * pull, "head": Vector3(-0.62 - 0.12 * pull, 0, 0), "mood": PlayerVisual.Mood.CALM}
 
 
 func camera(cam: FollowCamera, delta: float) -> bool:

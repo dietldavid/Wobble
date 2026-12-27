@@ -5,6 +5,7 @@ extends Proben
 ## b03-views und b03-tempo benutzen spots(). Endung -bild: mit Fenster und Bilderfolge (werk.sh bild).
 
 var b: Becken
+var through := false ## Teil eines ganzen Durchlaufs (t00.gd): nicht versetzen, sondern hinlaufen
 
 
 ## Welche Abschnitte dieser Test lädt; leer = alle.

@@ -29,8 +29,9 @@ func schluck() -> void:
 
 
 func _swallowed() -> void:
-	b.settle(true)
-	p.place(Vector3(41, 40.4, -1083))
+	if not through:
+		b.settle(true)
+		p.place(Vector3(41, 40.4, -1083))
 	await t._wait(0.3)
 	for i in 1500:
 		if a()._busy:

@@ -80,11 +80,32 @@ func started() -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	_ambience()
 	if player == null or player.dead or in_scene:
 		return
 	var nr := Karte.nr_at(player.global_position)
 	if nr != here and sections.has(nr):
 		_go_to(nr)
+
+
+## Klangkulisse unter der Musik, je nach Ort und ob der Kopf unter Wasser ist.
+func _ambience() -> void:
+	var bed := ["bett_haut", -17.0]
+	if here == 7:
+		bed = ["bett_bauch", -13.0]
+	elif here == 5 and sections.has(5) and sections[5].inside:
+		bed = ["bett_haus", -13.0]
+	elif here == 4:
+		bed = ["bett_strom", -14.0]
+	elif here == 6:
+		bed = ["bett_menge", -14.0]
+	elif Music.is_under():
+		bed = ["bett_tief", -14.0]
+	elif here == 10:
+		bed = ["bett_menge", -16.0]
+	elif here >= 8:
+		bed = ["bett_abend", -15.0]
+	Sfx.bed(bed[0], bed[1])
 
 
 func _go_to(nr: int) -> void:

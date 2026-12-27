@@ -16,7 +16,10 @@ func views(_id := "") -> void:
 
 
 func _start() -> Fluss:
-	await t._until(func() -> bool: return b.sections[4].fluss.on, 3.0)
+	if through: # aus Abschnitt 3 weiter in den Ausguss laufen
+		t._go(Vector3.FORWARD)
+	await t._until(func() -> bool: return b.sections[4].fluss.on, 5.0)
+	t._go(Vector3.ZERO)
 	return b.sections[4].fluss
 
 
