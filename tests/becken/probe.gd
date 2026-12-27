@@ -66,12 +66,18 @@ func film(every := 1.2, most := 24) -> void:
 
 
 func tempo() -> void:
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
 	var all: Array[float] = []
+	var worst := 0.0
 	for s: Dictionary in spots():
 		await _set_up(s)
 		var times: Array[float] = []
+		var gpu: Array[float] = []
+		var sums := [0.0, 0.0, 0.0]
+		var ticks := Engine.get_physics_frames()
 		var last := Time.get_ticks_usec()
-		for i in 150:
+		for i in 120:
 			p.invincible = 1.0
 			if s.has("at"):
 				b.camera.yaw += 0.02
@@ -79,16 +85,71 @@ func tempo() -> void:
 			var now := Time.get_ticks_usec()
 			times.append((now - last) / 1000.0)
 			last = now
+			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+			sums[0] += RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu()
+			sums[1] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			sums[2] += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		ticks = Engine.get_physics_frames() - ticks
 		b.camera.stage = Callable()
 		all.append_array(times)
 		times.sort()
-		print("  %s: Mitte %.1f ms, langsamste 2 %% %.1f ms, %d Aufrufe, %.2f Mio. Dreiecke" % [s.name, times[75], times[147],
-				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+		gpu.sort()
+		worst = maxf(worst, gpu[117])
+		print("  %s: Bild %.1f ms, langsamste 2 %% %.1f ms | Grafikkarte %.1f, Zeichnen %.1f, _process %.1f, Physik %.1f (%.1f Schritte je Bild) | %d Aufrufe, %.2f Mio. Dreiecke" % [s.name, times[60], times[117],
+				gpu[60], sums[0] / 120, sums[1] / 120, sums[2] / 120, ticks / 120.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
 	all.sort()
 	var mean: float = all.reduce(func(x: float, y: float) -> float: return x + y) / all.size()
 	var slow := all[int(all.size() * 0.98)]
-	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms" % [1000.0 / mean, slow])
+	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms, Grafikkarte höchstens %.1f ms" % [1000.0 / mean, slow, worst])
 
+
+## Reine Rechenzeit der Grafikkarte je Bild in ms.
+func gpu_time(frames := 40) -> float:
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	for i in 6:
+		await get_tree().process_frame
+	var times: Array[float] = []
+	for i in frames:
+		await get_tree().process_frame
+		times.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+	times.sort()
+	return times[int(times.size() * 0.4)]
+
+
+## Was kostet welcher Teil? Schaltet beim Blick arg(0) nacheinander Dinge ab (werk.sh tempo b01-kosten-4).
+func kosten() -> void:
+	await _set_up(spots()[arg(0)])
+	var env := b.look.env
+	var full := await gpu_time()
+	print("  alles: %.2f ms" % full)
+	var tests := {
+		"SSAO": func(on: bool) -> void: env.ssao_enabled = on,
+		"Leuchten": func(on: bool) -> void: env.glow_enabled = on,
+		"Tiefenschärfe": func(on: bool) -> void: b.look._attributes.dof_blur_far_enabled = on,
+		"Schatten": func(on: bool) -> void: b.look.sun.shadow_enabled = on,
+		"Meer": func(on: bool) -> void:
+			b.sea_high.visible = on
+			b.sea_low.visible = on,
+		"Welt": func(on: bool) -> void:
+			for n in b.get_children():
+				if n is Etagere:
+					n.set_process(on)
+					(n as Etagere).visible = on,
+		"Abschnitte": func(on: bool) -> void:
+			for n: Node3D in b.sections.values():
+				n.visible = on,
+		"Himmel": func(on: bool) -> void: env.background_mode = Environment.BG_SKY if on else Environment.BG_COLOR,
+		"MSAA": func(on: bool) -> void: get_viewport().msaa_3d = Viewport.MSAA_4X if on else Viewport.MSAA_DISABLED,
+	}
+	for key: String in tests:
+		tests[key].call(false)
+		var ms := await gpu_time()
+		print("  ohne %s: %.2f ms, kostet %.2f ms" % [key, ms, full - ms])
+		tests[key].call(true)
+	for key: String in ["Meer", "Abschnitte", "Welt", "SSAO", "Leuchten", "MSAA", "Schatten", "Himmel"]: # nacheinander alles weg
+		tests[key].call(false)
+		print("  dann auch ohne %s: %.2f ms" % [key, await gpu_time()])
 
 # --- Steuern ---
 

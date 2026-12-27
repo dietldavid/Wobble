@@ -256,19 +256,6 @@ func regeln() -> void:
 # --- Grafikzeit ---
 
 ## Zeit der Grafikkarte je Bild in Millisekunden, gemessen vom RenderingServer.
-func gpu_time(frames := 40) -> float:
-	var view := get_viewport().get_viewport_rid()
-	RenderingServer.viewport_set_measure_render_time(view, true)
-	for i in 6:
-		await get_tree().process_frame
-	var times: Array[float] = []
-	for i in frames:
-		await get_tree().process_frame
-		times.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
-	times.sort()
-	return times[int(times.size() * 0.4)]
-
-
 func tempo() -> void:
 	for q: int in [2, 0]:
 		WorldLook.quality = q
@@ -280,37 +267,6 @@ func tempo() -> void:
 					Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
 			b.camera.stage = Callable()
 
-
-## Was kostet welcher Teil? Schaltet am ersten Blick nacheinander Dinge ab.
-func kosten() -> void:
-	await _set_up(spots()[arg(0)])
-	var env := b.look.env
-	var full := await gpu_time()
-	print("  alles: %.2f ms" % full)
-	var tests := {
-		"SSAO": func(on: bool) -> void: env.ssao_enabled = on,
-		"Leuchten": func(on: bool) -> void: env.glow_enabled = on,
-		"Tiefenschärfe": func(on: bool) -> void: b.look._attributes.dof_blur_far_enabled = on,
-		"Schatten": func(on: bool) -> void: b.look.sun.shadow_enabled = on,
-		"Meer": func(on: bool) -> void:
-			b.sea_high.visible = on
-			b.sea_low.visible = on,
-		"Welt": func(on: bool) -> void:
-			for n in b.get_children():
-				if n is Etagere:
-					n.set_process(on)
-					(n as Etagere).visible = on,
-		"Himmel": func(on: bool) -> void: env.background_mode = Environment.BG_SKY if on else Environment.BG_COLOR,
-		"MSAA": func(on: bool) -> void: get_viewport().msaa_3d = Viewport.MSAA_4X if on else Viewport.MSAA_DISABLED,
-	}
-	for key: String in tests:
-		tests[key].call(false)
-		var ms := await gpu_time()
-		print("  ohne %s: %.2f ms, kostet %.2f ms" % [key, ms, full - ms])
-		tests[key].call(true)
-	for key: String in ["Meer", "Welt", "SSAO", "Leuchten", "MSAA", "Schatten", "Himmel"]: # nacheinander alles weg
-		tests[key].call(false)
-		print("  dann auch ohne %s: %.2f ms" % [key, await gpu_time()])
 
 # --- Backen ---
 

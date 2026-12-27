@@ -500,8 +500,8 @@ func view(delta: float) -> Transform3D:
 	pos.y = maxf(pos.y, SEA + 2.4)
 	var mid := _flat(pos - C)
 	var over := maxf(mid.length() - 33.0, 0.0) # hinter dem Rand: statt hinaus nach oben, sonst verdeckt er Klecks
-	pos += mid.normalized() * -over * 0.55 + Vector3.UP * over * 0.7
-	return Transform3D(Basis.IDENTITY, pos).looking_at(_look, Vector3.UP)
+	pos += mid.normalized() * -over * 0.5 + Vector3.UP * over * 0.55
+	return Transform3D(Basis.IDENTITY, pos).looking_at(_look - mid.normalized() * over * 0.45, Vector3.UP) # Blick zur Mitte, damit auch der Baron im Bild bleibt
 
 
 # --- Phase 1 ---
