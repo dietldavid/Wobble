@@ -103,6 +103,23 @@ func tempo() -> void:
 	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms, Grafikkarte höchstens %.1f ms" % [1000.0 / mean, slow, worst])
 
 
+## Rechenzeit der Skripte ohne Grafik (werk.sh bot b03-rechnen): je Blick Mittel und Spitze pro Schritt in ms.
+func rechnen() -> void:
+	for s: Dictionary in spots():
+		await _set_up(s)
+		var physics: Array[float] = []
+		var process: Array[float] = []
+		for i in 240:
+			p.invincible = 1.0
+			await get_tree().physics_frame
+			physics.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+			process.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		b.camera.stage = Callable()
+		physics.sort()
+		process.sort()
+		print("  %s: Physik %.2f ms (Spitze %.2f), _process %.2f ms (Spitze %.2f), %d Knoten" % [s.name, physics[120], physics[235], process[120], process[235], Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+
+
 ## Reine Rechenzeit der Grafikkarte je Bild in ms.
 func gpu_time(frames := 40) -> float:
 	var view := get_viewport().get_viewport_rid()

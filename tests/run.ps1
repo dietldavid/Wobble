@@ -9,8 +9,14 @@ $logs = Join-Path $root 'build\testlogs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 $logic = 'bewegung', 'wellensprung', 'mensch-1', 'mensch-2', 'mensch-3', 'mensch-4', 'route', 'gegner', 'fehler', 'zufall-1', 'zufall-2', 'zufall-3', 'kamera', 'anzeige', 'level1', 'level2', 'level3', 'boss', 'arten', 'bausteine', 'spielstand', 'musik', 'menues', 'verstecke-1', 'verstecke-2', 'verstecke-3'
 $rooms = 'raum_kugel-fahrt', 'raum_kugel-kugel', 'raum_glocke-tauchen', 'raum_lasso-schwung', 'raum_lasso-wirbeln', 'raum_lasso-klettern', 'raum_wind-fliegen', 'raum_wind-boe', 'raum_lampe-mine', 'raum_sahne-sahne', 'raum_sahne-bauen', 'raum_arena-regeln', 'raum_arena-stur-0-0', 'raum_arena-stur-1-0', 'raum_arena-stur-2-0', 'raum_arena-klug-0-0', 'raum_arena-klug-1-0', 'raum_arena-klug-2-0', 'raum_arena-klug-2-1', 'raum_becken-oben', 'raum_becken-riff', 'raum_becken-haus', 'raum_becken-keller', 'raum_becken-krawall', 'raum_becken-wal', 'raum_becken-blubber-0-0', 'raum_becken-blubber-1-0', 'raum_becken-blubber-2-1', 'raum_becken-dumm-1-0', 'raum_becken-ahnungslos-0', 'raum_becken-ahnungslos-1', 'raum_becken-ahnungslos-2', 'raum_kipp-kippen', 'raum_kipp-fenster', 'raum_kipp-weg', 'raum_kipp-chaos-3', 'raum_kipp-chaos-4', 'raum_kipp-chaos-7', 'raum_hafen-enten', 'raum_hafen-elfer-1', 'raum_hafen-elfer-2', 'raum_hafen-wrack', 'raum_hafen-brief', 'raum_hafen-piraten', 'raum_hafen-finale', 'raum_hafen-ganz', 'raum_hafen-neustart', 'raum_hafen-tor', 'raum_hafen-wild-0', 'raum_hafen-wild-1', 'raum_hafen-wild-2', 'raum_hafen-wild-3'
+# Puddingbecken: ganze Durchlaeufe (b00), Abschnitte (b01 bis b10), Bausteine (b90 bis b96). Nur diese: run.ps1 pudding
+$pudding = @(foreach ($g in 0, 1, 2) { foreach ($t in 'oben', 'stadt', 'kuchen', 'wal', 'ziel') { "b00-$t-$g" }; foreach ($n in '01', '03', '04', '07', '08', '09') { "b$n-weg-$g" }; "b05-teil-4-$g"; "b06-klug-$g"; "b10-klug-$g" }) +
+    @('b01-kegel', 'b01-loeffel', 'b01-wild-1', 'b02-weg-1', 'b02-hoehle', 'b02-strom', 'b02-wild-1', 'b03-fenster', 'b03-nest', 'b03-krabbe', 'b03-wild-1', 'b04-blind-1', 'b04-stur', 'b04-rast', 'b05-teil-0-1', 'b05-teil-1-1', 'b05-teil-2-1', 'b05-versteck', 'b05-klavier', 'b05-stur', 'b05-wild-1', 'b06-stur-1', 'b06-wild-1', 'b07-stur', 'b07-wild-1', 'b08-blind', 'b08-wild-1', 'b09-versteck', 'b09-frueh', 'b09-wild-1', 'b10-stur-1', 'b10-strudel', 'b10-insel', 'b10-wild-1', 'b10-wild-2') +
+    @(foreach ($n in 1, 2) { "b01-ahnungslos-$n"; "b02-ahnungslos-$n"; foreach ($r in 1..5) { "b03-ahnungslos-$n-$r" }; foreach ($r in 0, 1, 2, 4) { "b05-ahnungslos-$n-$r" }; foreach ($r in 0..4) { "b07-ahnungslos-$n-$r" } })
+$ptempo = @(foreach ($n in 1..10) { 'b{0:00}-tempo' -f $n })
+if ($Groups.Count -eq 1 -and $Groups[0] -eq 'pudding') { $Groups = @('lint') + $pudding + $ptempo }
 $visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1-0', 'ansicht-1-1', 'ansicht-2-0', 'ansicht-2-1', 'ansicht-3-0', 'ansicht-3-1', 'ansicht-4', 'ansicht-5', 'ansicht-6', 'ansicht-7', 'spielplatz-views', 'raum_kugel-views', 'raum_glocke-views', 'raum_lasso-views', 'raum_wind-views', 'raum_lampe-views', 'raum_sahne-views', 'raum_arena-views', 'raum_becken-views', 'raum_kipp-views', 'raum_hafen-views', 'raum_hafen-zustand-bild', 'raum_kipp-wogenformel'   # brauchen ein Fenster
-if (-not $Groups) { $Groups = @('lint', 'klang') + $logic + $rooms + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5', 'raum_kugel-tempo', 'raum_glocke-tempo', 'raum_lasso-tempo', 'raum_wind-tempo', 'raum_lampe-tempo', 'raum_sahne-tempo', 'raum_arena-tempo', 'raum_becken-tempo', 'raum_kipp-tempo', 'raum_hafen-tempo') }
+if (-not $Groups) { $Groups = @('lint', 'klang') + $logic + $rooms + $pudding + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5', 'raum_kugel-tempo', 'raum_glocke-tempo', 'raum_lasso-tempo', 'raum_wind-tempo', 'raum_lampe-tempo', 'raum_sahne-tempo', 'raum_arena-tempo', 'raum_becken-tempo', 'raum_kipp-tempo', 'raum_hafen-tempo') + $ptempo }
 
 function Test-Window($n) { ($visual -contains $n) -or ($n -like '*-views') -or ($n -like '*-bild') }
 
@@ -20,7 +26,7 @@ function Start-Group($name) {
     elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*' -or $name -like '*-tempo') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($name -like 'ansicht-*' -or $name -like '*-views' -or $name -like '*-bild') { $a += '--disable-vsync', '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($visual -contains $name) { $a += '--disable-vsync', '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
-    else { $a += '--headless', '--fixed-fps', $(if ($name -eq 'anzeige') { '100' } else { '120' }), '--', '--test', "--group=$name" }
+    else { $a += '--headless', '--fixed-fps', $(if ($name -eq 'anzeige') { '100' } else { '120' }), '--', '--test', "--group=$name", "--limit=$($(if ($name -like 'b00-*') { 150 } else { 85 }))" }
     $p = Start-Process $godot.FullName $a -PassThru -NoNewWindow -RedirectStandardOutput "$logs\$name.txt" -RedirectStandardError "$logs\$name.err.txt"
     $null = $p.Handle
     [pscustomobject]@{ Name = $name; Process = $p }
@@ -48,7 +54,7 @@ function Invoke-Groups($names, $slots, $windows) {
         }
         Start-Sleep -Milliseconds 100
         foreach ($j in @($running)) {
-            $late = ((Get-Date) - $j.Process.StartTime).TotalSeconds -gt 95
+            $late = ((Get-Date) - $j.Process.StartTime).TotalSeconds -gt $(if ($j.Name -like 'b00-*') { 165 } else { 95 })
             if (-not $j.Process.HasExited -and -not $late) { continue }
             $aborted = -not $j.Process.HasExited
             if ($aborted) { & taskkill /T /F /PID $j.Process.Id | Out-Null }

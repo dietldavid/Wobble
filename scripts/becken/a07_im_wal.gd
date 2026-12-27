@@ -512,6 +512,7 @@ func _things() -> void:
 		var up := (Vector3(X, 45, z) - on).normalized()
 		spots.append(Transform3D(Basis(Quaternion(Vector3.UP, up)).scaled(Vector3.ONE * rng.randf_range(1.0, 2.4)), on - up * 0.2))
 	Konfekt.scatter(self, "koralle_roehre", spots, {"tints": [Color(1, 0.5, 0.75), Color(0.55, 0.35, 1.0), Color(0.3, 0.9, 0.95)], "glow": 0.5})
+	_lining(rng)
 	# Zäpfchen am Eingang: kitzeln bringt Taler
 	var bell := Spielerei.Wackel.new()
 	bell.position = Vector3(X, 42.4, -12)
@@ -538,6 +539,29 @@ func _thing(pos: Vector3, sound: String, pitch: float, reach: float) -> Spielere
 	k.stiff = 60.0
 	add_child(k)
 	return k
+
+
+## Magenwand über dem Pudding: Zottenbüschel, Leuchtpolypen und Tropfen an der Decke. Sie weichen Klecks aus.
+func _lining(rng: RandomNumberGenerator) -> void:
+	var lists := {"bauch_zotten": [], "bauch_polyp": [], "bauch_tropfen": []}
+	for i in 230:
+		var z := rng.randf_range(-7.0, LEDGE_Z - 1.0)
+		if DOORS.any(func(d: float) -> bool: return absf(d - z) < 3.6) or absf(fposmod(z, 8.0) - 4.0) < 1.5: # Klappen und Rippen frei lassen
+			continue
+		var kind: String = ["bauch_zotten", "bauch_polyp", "bauch_zotten", "bauch_tropfen"][i % 4]
+		var a := (rng.randf_range(2.35, PI) if kind == "bauch_tropfen" else rng.randf_range(1.12, 1.9 if kind == "bauch_zotten" else 1.6)) * (1.0 if i % 8 < 4 else -1.0)
+		var on := _hull(z, a)
+		var up := (Vector3(X, 44.0, z) - on).normalized()
+		if kind == "bauch_tropfen": # hängen senkrecht
+			up = up.lerp(Vector3.DOWN, 0.7).normalized()
+		elif kind == "bauch_polyp": # wachsen zum Licht
+			up = up.lerp(Vector3.UP, 0.55).normalized()
+		var size := rng.randf_range(1.0, 1.9) if kind != "bauch_tropfen" else rng.randf_range(0.8, 1.7)
+		lists[kind].append(Transform3D((Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU)).scaled(Vector3.ONE * size), on - up * 0.15))
+	for kind: String in lists:
+		var list: Array[Transform3D] = []
+		list.assign(lists[kind])
+		Konfekt.scatter(self, kind, list, {"tints": [Color("#ff4f93"), Color("#d13bb0"), Color("#ff7a6a")], "sway": 0.12 if kind == "bauch_tropfen" else 0.28, "glow": 0.25, "far": 85.0})
 
 
 # --- Ablauf ---

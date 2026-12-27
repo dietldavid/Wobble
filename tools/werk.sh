@@ -125,7 +125,7 @@ case "$cmd" in
 	lint) timeout 90 "$G" --headless --path . --script tests/lint.gd -- "$@" 2>&1 | grep -E "SCRIPT ERROR|FAIL|LINT:|GDScript::reload|   at: |ERROR" | head -40
 		# Innere Klassen dürfen nicht wie eine class_name heißen, sonst lädt die ganze Datei nicht
 		comm -12 <(grep -rhoP "^class_name \K\w+" scripts tests --include=*.gd | sort -u) <(grep -rhoP "^\s*class \K\w+" scripts tests --include=*.gd | sort -u) | sed "s/^/DOPPELTER KLASSENNAME: /" ;;
-	bot) many 4 --headless --fixed-fps 120 -- "$@" ;;
+	bot) many "${ZUGLEICH:-4}" --headless --fixed-fps 120 -- "$@" ;;
 	bild) many 2 --disable-vsync --fixed-fps 60 --resolution 1600x900 --position 4000,4000 --audio-driver Dummy -- "$@" ;;
 	tempo) polite=""; lock tempo 240 && one "$1" --disable-vsync --resolution 1920x1080 --position 0,0 --audio-driver Dummy; grep -E "FPS|ms" "$log/$1.txt" ;;
 	bogen) out="$1"; shift; powershell -ExecutionPolicy Bypass -File tools/contact.ps1 "$out.png" "$@"; echo "shots/$out.png" ;;

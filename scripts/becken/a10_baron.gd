@@ -11,6 +11,8 @@ var fight: BaronKampf
 var strudel: Strudel
 var crowd: Publikum
 var party: Publikum
+var _guests := Node3D.new()
+var _sulker: Baron
 var friend: Wal
 var met := false
 var over := false
@@ -413,11 +415,66 @@ func _party() -> void:
 		loop.add_point(ISLE + Vector3(cos(a) * 34.0, -1.2, sin(a) * 30.0), Vector3(sin(a) * 9.0, 0, -cos(a) * 8.0), Vector3(-sin(a) * 9.0, 0, cos(a) * 8.0))
 	friend.swim(loop, 6.0, {"loop": true})
 	friend.mood("froh")
+	_invite()
+
+
+## Alle, die Klecks unterwegs getroffen hat, feiern mit. Der Baron schmollt daneben, bis es auch für ihn Kuchen gibt.
+func _invite() -> void:
+	_guests.process_mode = Node.PROCESS_MODE_DISABLED
+	_isle.add_child(_guests)
+	var list := [["tier_ente", Vector3(5.2, 0, 3.6), 1.5, 0.35], ["tier_ente", Vector3(7.1, 0, 4.9), 0.8, 0.5], ["tier_ente", Vector3(8.1, 0, 4.1), 0.7, 0.3],
+		["tier_krabbe", Vector3(-4.6, 0.32, 4.6), 1.25, -0.4], ["tier_kugelfisch", Vector3(-7.4, 1.1, 2.6), 1.7, -0.9], ["tier_kugelfisch", Vector3(-6.0, 0.8, 6.6), 1.1, -0.5],
+		["tier_qualle", Vector3(3.4, 4.6, -5.4), 1.25, 0.2], ["tier_qualle", Vector3(-4.4, 5.4, -4.6), 0.95, -0.3]]
+	for i in list.size():
+		var g: Array = list[i]
+		var node := Node3D.new()
+		node.position = g[1]
+		node.rotation.y = (g[3] as float) + (0.0 if g[0] == "tier_qualle" else PI) # Quallen schauen nach +Z
+		node.set_meta("home", g[1])
+		_guests.add_child(node)
+		var opt := {"scale": g[2], "glow": 0.12}
+		if g[0] == "tier_kugelfisch":
+			opt.tint = [Color(1, 0.5, 0.45), Color(0.55, 0.75, 1.0)][i % 2]
+		Konfekt.model(node, g[0], Vector3.ZERO, opt)
+		if g[0] == "tier_krabbe":
+			for x: float in [-1.0, 1.0]:
+				var claw := Konfekt.model(node, "tier_krabbe_schere", Vector3(x * 1.02, 0.42, -0.42) * 1.25, {"scale": Vector3(x, 1, 1) * 1.25, "glow": 0.16})
+				claw.set_meta("claw", x)
+				for k in 3:
+					Konfekt.model(node, "tier_krabbe_bein", Vector3(x * 0.84, 0.26, -0.18 + k * 0.32) * 1.25, {"scale": Vector3(x, 1, 1) * 1.25, "glow": 0.16})
+	_sulker = Baron.new()
+	_sulker.position = Vector3(9.6, 1.25, -1.2)
+	_sulker.scale = Vector3.ONE * 0.4
+	_guests.add_child(_sulker)
+	_sulker.puff(-0.5)
+	_sulker.mood("traurig")
+	Konfekt.model(_isle, "toertchen", Vector3(8.4, 0, 0.9), {"scale": Teig.fit("toertchen", 1.3)})
+
+
+func _process(_delta: float) -> void:
+	if not over or _guests.process_mode == Node.PROCESS_MODE_DISABLED:
+		return
+	for i in _guests.get_child_count():
+		var g := _guests.get_child(i) as Node3D
+		if not g.has_meta("home"):
+			continue
+		var beat := absf(sin(Waves.time * 4.2 + i * 0.5))
+		var floats: bool = (g.get_meta("home") as Vector3).y > 4.0
+		g.position = (g.get_meta("home") as Vector3) + Vector3.UP * (0.5 * sin(Waves.time * 1.6 + i) if floats else 0.55 * beat)
+		g.rotation.z = 0.16 * sin(Waves.time * 4.2 + i * 0.5)
+		var flat := 0.12 * (1.0 - beat)
+		g.scale = Vector3(1.0 + flat, 1.0 - flat, 1.0 + flat)
+		for c in g.get_children():
+			if c.has_meta("claw"):
+				(c as Node3D).rotation.x = 0.7 + 0.5 * sin(Waves.time * 8.4 + (0.0 if float(c.get_meta("claw")) > 0.0 else PI))
+	_sulker.look_to(player().global_position)
+
 
 
 func arrive() -> void:
 	var p := player()
 	over = true
+	_guests.process_mode = Node.PROCESS_MODE_INHERIT
 	song = ""
 	p.place(PIPE + Vector3(1.5, -1.0, 0))
 	p.frozen = false
@@ -435,6 +492,10 @@ func _goal(p: Player) -> void:
 	Music.jingle("becken_ziel")
 	party.cheer(4.0)
 	friend.sing(3)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void: # sogar der Baron lacht
+		_sulker.mood("lachen")
+		_sulker.hat_pop()
+		Sfx.at("baron_lach", _sulker.global_position, 1.5, -4.0))
 	for i in 10:
 		get_tree().create_timer(0.2 + i * 0.35).timeout.connect(func() -> void:
 			Kit.confetti(self, ISLE + Vector3(randf_range(-12, 12), randf_range(7, 14), randf_range(-12, 4)), 70)

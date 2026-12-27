@@ -22,8 +22,11 @@ Der vollständige Auftrag steht in `AUFTRAG2.md`.
 
 ## In Arbeit
 
-3d. **Puddingbecken, das ganze Level** in Endqualität: zehn Abschnitte, Drehbuch in `PLAN_PUDDINGBECKEN.md`, Szene `raum_puddingbecken`.
-   Rahmen steht. Es wird erst vorgelegt, wenn alles fertig und geprüft ist; danach ersetzt es Level 2.
+3d. **Puddingbecken, das ganze Level** in Endqualität: Drehbuch in `PLAN_PUDDINGBECKEN.md`, Szene `raum_puddingbecken` (Spielplatz, Tor „Puddingbecken“).
+   - Alle zehn Abschnitte sind gebaut und von Anfang bis Ende verbunden, dazu fünf Mini-Konditoren, goldene Krabbe, Kampfarena, Walritt, Boss und Strudel.
+   - Grafik aus eigenen Modellen (`tools/baecker`), eigene Musik je Abschnitt, neue Töne und Klangkulissen (`tools/klang`), alte Töne unverändert.
+   - Automatische Spieler laufen das Level in Teilen ohne Versetzen durch (`tests/run.ps1 pudding`).
+   - Danach entscheidet das Probespiel. Erst wenn es gefällt, ersetzt es Level 2.
 
 ## Offen
 
