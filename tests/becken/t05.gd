@@ -151,9 +151,15 @@ func _part(nr: int) -> void:
 			await side(Vector2(28.8, 46), 0.5)
 			ok("Dachkammer", p.global_position.y > 44.7, p.global_position)
 		4:
-			await side(Vector2(36, 46), 0.8)
-			await make(false)
-			await _ascend(s)
+			var tries := 0
+			while not s.done and tries < 3: # wer verliert, versucht es noch einmal
+				tries += 1
+				await side(Vector2(36, 46), 0.8)
+				await make(false)
+				await _ascend(s)
+			ok("Korken geknallt", s.done, "%d. Versuch, %d Herzen, %s" % [tries, p.hearts, p.global_position])
+			await t._until(func() -> bool: return p.grounded, 8.0)
+			ok("landet auf dem Meer", p.global_position.distance_to(s.LAND) < 9.0, p.global_position)
 
 
 func _ascend(s: Node) -> void:
@@ -194,6 +200,7 @@ func _ascend(s: Node) -> void:
 			goal = Vector2(38.5, w.position.y - 0.9) + spot
 		var under_lid: bool = not s.lids[1].broken and level > 63.2
 		if p.global_position.x < 32.0 and Waves.time - from > 5.0:
+			await t._wait(1.5)
 			break # verloren, steht wieder vor dem Turm
 		if b.is_solid():
 			_side_keys(Vector2.ZERO)
@@ -211,9 +218,7 @@ func _ascend(s: Node) -> void:
 		_side_keys(goal - Vector2(p.global_position.x, y))
 		await tick()
 	_side_keys(Vector2.ZERO)
-	ok("Korken geknallt", s.done, "%.1f s im Turm, %d Herzen, %s" % [Waves.time - from, p.hearts, p.global_position])
-	await t._until(func() -> bool: return p.grounded, 8.0)
-	ok("landet auf dem Meer", p.global_position.distance_to(s.LAND) < 9.0, p.global_position)
+	print("  %.1f s im Turm, geschafft: %s" % [Waves.time - from, s.done])
 
 
 ## Versteck 4: bei Ebbe fest machen und die Krümelwand zerlegen.

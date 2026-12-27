@@ -5,7 +5,7 @@ extends Abschnitt
 const C := Karte.ARENA
 const R := 15.0
 const FLOOR := 34.0
-const DOOR := PI ## Eingang zeigt nach -x, zum Landeplatz
+const DOOR := PI - 0.42 ## Eingang zeigt zum Landeplatz unter dem Turm
 const ROUNDS := [[0.6, 2.7, 4.8], [0.2, 1.5, 2.8, 4.0, 5.3], [0.0, 1.05, 2.1, 3.14, 4.2, 5.2]] ## Winkel der Gegner
 
 var wave := -1
@@ -17,6 +17,7 @@ var _crowd: MultiMesh
 var _seats: Array[Transform3D] = []
 var _joy := 0.0
 var _gate: Node3D
+var _bear: MeshInstance3D
 var _spots: Array[Node3D] = []
 
 
@@ -28,8 +29,8 @@ func build() -> void:
 	_floor()
 	_audience()
 	_gong()
-	coins(Vector3(47, 41, -1079), Vector3(57, 41, -1084), 5)
-	rast(Vector3(56.5, 40.2, -1079.5), Vector3(55, 40.4, -1083), -PI / 2, Karte.SOLID).near = 6.0
+	coins(Vector3(46.5, 41, -1077.3), Vector3(59, 41, -1082.8), 5)
+	rast(Vector3(54.7, 40.2, -1071.6), Vector3(50.8, 40.4, -1079.2), PI / 2 - DOOR, Karte.SOLID).near = 6.0
 	level.total += 25
 
 
@@ -60,6 +61,7 @@ func _ring() -> void:
 		if absf(angle_difference(a, DOOR)) < gap + 0.02:
 			continue
 		wall(C + Vector3(cos(a), -0.06, sin(a)) * (R + 5.0) + Vector3.UP * -2.0, Vector3(8.6, 20, 3.9), -a, Walkable.LAYER_SOLID)
+	_facade(gap)
 	# Scheinwerfer auf Zuckerstangen
 	for i in 4:
 		var a := DOOR + 0.7 + i * (TAU - 1.4) / 3.0
@@ -75,6 +77,84 @@ func _ring() -> void:
 		add_child(lamp)
 		lamp.look_at_from_position(lamp.position, C)
 		_spots.append(lamp)
+
+
+
+## Außen: Zirkusstreifen, Tortenguss, Glühbirnen, Wimpel und der Torbogen mit Bärenkopf.
+func _facade(gap: float) -> void:
+	var m := Teig.Masse.new()
+	var glow := Teig.Masse.new()
+	var n := 168
+	var at := func(a: float, r: float, y: float) -> Vector3: return C + Vector3(cos(a) * r, y - C.y, sin(a) * r)
+	var along := func(j: int) -> float: return DOOR + gap + (TAU - 2.0 * gap) * j / n
+	m.sheet(3, n, func(k: int, j: int) -> Vector3:
+		return at.call(along.call(j), R + 8.32 + 0.12 * k + 0.1 * absf(sin(j * PI / 4.0)), 43.6 - k * 5.0), Teig.CREAM, Teig.BISKUIT, Callable(), true, func(_k: int, j: int) -> Color:
+			return Color(0.93, 0.2, 0.32) if j % 8 < 4 else Color(1.0, 0.93, 0.8))
+	m.sheet(5, n * 2, func(k: int, j: int) -> Vector3:
+		var a: float = along.call(j * 0.5)
+		var drop := 0.75 + 0.55 * sin(j * 0.9) * sin(j * 0.23 + 1.0) + 0.3 * sin(j * 0.51)
+		var row: Array = [[7.3, 45.0], [7.9, 45.12], [8.6, 44.7], [8.85, 44.1 - 0.3 * drop], [8.86, 43.6 - drop], [8.4, 43.35 - drop]][k]
+		return at.call(a, R + row[0], row[1]), Teig.CREAM, Teig.GUSS, Callable(), true)
+	for ring: Array in [[8.95, 41.0, 0.24, Color(1.0, 0.78, 0.3), Teig.METALL], [7.0, 45.15, 0.28, Color(1.0, 0.62, 0.75), Teig.SAHNE]]:
+		var points := PackedVector3Array()
+		for j in n + 1:
+			points.append(at.call(along.call(j), R + ring[0], ring[1] + (0.12 * sin(j * 1.6) if ring[4] == Teig.SAHNE else 0.0)))
+		m.add(Kit.tube(points, ring[2], 8), Transform3D.IDENTITY, ring[3], ring[4])
+	for j in 56:
+		var a: float = DOOR + gap + (TAU - 2.0 * gap) * (j + 0.5) / 56.0
+		glow.add(Kit.sphere(0.2), Transform3D(Basis.IDENTITY, at.call(a, R + 9.15, 41.0)), [Color(1, 0.85, 0.45), Color(1, 0.5, 0.6), Color(0.5, 0.9, 1.0)][j % 3], Teig.LICHT)
+	# Torbogen
+	var side := Vector3(-sin(DOOR), 0, cos(DOOR))
+	var mid: Vector3 = at.call(DOOR, R + 8.8, 0.0)
+	var arch := PackedVector3Array()
+	for j in 33:
+		var w := PI * j / 32.0
+		arch.append(mid + side * cos(w) * 4.2 + Vector3.UP * (48.6 + sin(w) * 3.4))
+	m.add(Kit.tube(arch, 0.62, 14, false, func(t: float, _u: float) -> Color: return Color(0.93, 0.2, 0.32) if fmod(t * 9.0, 1.0) < 0.5 else Teig.CREAM), Transform3D.IDENTITY, Color(0, 0, 0, 0), Teig.ZUCKER)
+	for j in 15:
+		var w := PI * (j + 0.5) / 15.0
+		glow.add(Kit.sphere(0.23), Transform3D(Basis.IDENTITY, mid + side * cos(w) * 4.2 + Vector3.UP * (48.6 + sin(w) * 3.4) + Vector3(cos(DOOR), 0, sin(DOOR)) * 0.62), Color(1, 0.88, 0.5), Teig.LICHT)
+	Teig.show(self, m.mesh())
+	Teig.show(self, glow.mesh(), Vector3.ZERO, {"glow": 2.2, "shadow": false})
+	var bear := Teig.Masse.new() # grimmiger Bärenkopf als Schild
+	var red := Color(0.95, 0.22, 0.3)
+	bear.add(Kit.sphere(1.5), Transform3D(Basis.from_scale(Vector3(1.1, 1.0, 0.75)), Vector3.ZERO), red, Teig.GUMMI, 0.8)
+	bear.add(Kit.sphere(0.62), Transform3D(Basis.from_scale(Vector3(1.1, 0.8, 0.8)), Vector3(0, -0.45, 1.05)), Color(1.0, 0.55, 0.5), Teig.GUMMI, 0.8)
+	bear.add(Kit.sphere(0.2), Transform3D(Basis.from_scale(Vector3(1.3, 0.9, 0.8)), Vector3(0, -0.2, 1.5)), Teig.DARK, Teig.SCHOKO)
+	for s: float in [-1.0, 1.0]:
+		bear.add(Kit.sphere(0.56), Transform3D(Basis.IDENTITY, Vector3(s * 1.2, 1.15, 0)), red, Teig.GUMMI, 0.8)
+		bear.add(Kit.sphere(0.3), Transform3D(Basis.IDENTITY, Vector3(s * 1.2, 1.15, 0.36)), Color(1.0, 0.55, 0.5), Teig.GUMMI, 0.8)
+		bear.add(Kit.sphere(0.24), Transform3D(Basis.IDENTITY, Vector3(s * 0.58, 0.28, 1.0)), Teig.DARK, Teig.SCHOKO)
+		bear.add(Teig.brick(Vector3(0.75, 0.2, 0.25), 0.09), Transform3D(Basis(Vector3.BACK, s * 0.45), Vector3(s * 0.56, 0.66, 1.05)), Teig.DARK, Teig.SCHOKO)
+	_bear = Teig.show(self, bear.mesh(), mid + Vector3.UP * 53.0)
+	_bear.rotation.y = PI / 2 - DOOR
+	_bear.scale = Vector3.ONE * 1.25
+	_flags()
+
+
+## Wimpelketten zwischen den Scheinwerfern, über der Arena.
+func _flags() -> void:
+	var m := Teig.Masse.new()
+	var tints := [Color(1, 0.33, 0.45), Color(1, 0.8, 0.25), Color(0.3, 0.8, 0.75), Color(0.65, 0.5, 1.0)]
+	for i in 4:
+		var a := DOOR + 0.7 + i * (TAU - 1.4) / 3.0
+		var from := C + Vector3(cos(a), 0, sin(a)) * (R + 7.4) + Vector3.UP * 14.0
+		var next := DOOR + 0.7 + (i + 1) * (TAU - 1.4) / 3.0
+		var to := C + Vector3(cos(next), 0, sin(next)) * (R + 7.4) + Vector3.UP * 14.0
+		if i == 3: # vorn hängt die Kette am Torbogen vorbei
+			continue
+		var rope := PackedVector3Array()
+		for k in 25:
+			var t := k / 24.0
+			rope.append(from.lerp(to, t) - Vector3.UP * 4.5 * 4.0 * t * (1.0 - t))
+		m.add(Kit.tube(rope, 0.06, 5), Transform3D.IDENTITY, Teig.CREAM, Teig.ZUCKER)
+		var dir := (to - from).normalized()
+		for k in range(1, 24):
+			var top := rope[k]
+			var tint: Color = tints[k % 4]
+			m.sheet(1, 1, func(u: int, v: int) -> Vector3: return top + dir * (u - 0.5) * 1.3 * (1.0 - v) - Vector3.UP * 1.5 * v, tint, Teig.GUMMI)
+			m.sheet(1, 1, func(u: int, v: int) -> Vector3: return top + dir * (u - 0.5) * 1.3 * (1.0 - v) - Vector3.UP * 1.5 * v, tint, Teig.GUMMI, Callable(), true)
+	Teig.show(self, m.mesh(), Vector3.ZERO, {"shadow": false})
 
 
 func _floor() -> void:
@@ -143,6 +223,7 @@ func _gong() -> void:
 	gong.poked.connect(func(_s: float) -> void: _begin())
 	_gate = Node3D.new() # Samtkordel vor dem Eingang
 	_gate.position = C + Vector3(cos(DOOR), 0, sin(DOOR)) * (R + 0.4)
+	_gate.rotation.y = PI - DOOR
 	add_child(_gate)
 	var rope := PackedVector3Array()
 	for k in 21:
@@ -194,6 +275,7 @@ func _send() -> void:
 func _physics_process(delta: float) -> void:
 	var p := player()
 	_joy = move_toward(_joy, 0.25 if wave >= 0 else 0.0, delta * 0.6)
+	_bear.rotation.z = sin(Waves.time * 5.0) * 0.16 * _joy + sin(Waves.time * 1.1) * 0.04
 	for i in _seats.size():
 		var s := _seats[i]
 		if _joy > 0.02:

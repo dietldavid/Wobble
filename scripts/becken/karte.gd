@@ -41,7 +41,7 @@ static func nr_at(pos: Vector3) -> int:
 	if z > -103.0: return 1 # der Ofen auf der Törtcheninsel gehört schon zu 2
 	if z > -215.0: return 2
 	if z > -400.0: return 3
-	if z > -960.0: return 4
+	if z > -925.0 or z > -960.0 and pos.y > LOW + 4.0: return 4 # am Fuß des Wasserfalls beginnt die Stadt
 	if z > -1072.0 and pos.y < LOW + 14.0 or z > -1050.0: return 5
 	if z > -1190.0: return 7
 	if z > -1930.0: return 8

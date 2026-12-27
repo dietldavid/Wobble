@@ -93,7 +93,7 @@ func _title() -> void:
 		w.pitch = 0.8 + i * 0.06
 		w.stiff = 90.0
 		plain[i].reparent(w.skin, false)
-		plain[i].position = Vector3(0, 0.62, 0) # auf einem Keks, sonst versinkt der Bauch vom g
+		plain[i].position = Vector3(0, 0.6 - minf(0.0, plain[i].mesh.get_aabb().position.y), 0) # jeder steht auf seinem Keks, auch der Bogen vom g
 		var wide := plain[i].mesh.get_aabb().size.x + 0.22
 		Teig.part(w.skin, Teig.brick(Vector3(wide, 0.9, 1.0), 0.2), Teig.WAFER, Teig.WAFFEL, Vector3(0, 0.1, 0))
 		Teig.part(w.skin, Teig.brick(Vector3(wide + 0.08, 0.2, 1.1), 0.09), Teig.CREAM, Teig.SAHNE, Vector3(0, 0.52, 0))

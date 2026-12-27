@@ -110,11 +110,21 @@ func run_along(points: Array, near := 1.2, timeout := 8.0) -> bool:
 	return true
 
 
+## Hängt er an einer Stufe, springt er wie jeder Spieler (steht im Protokoll).
 func walk_to_near(at: Vector3, near := 1.2, timeout := 8.0) -> bool:
+	var was := p.global_position
+	var stuck := 0
 	for i in int(timeout * 120):
 		if t._flat_dist(at) < near:
 			break
 		t._go(t._toward(at))
 		await tick()
+		stuck = stuck + 1 if p.grounded and t._flat_dist(was) < 0.12 else 0
+		if stuck == 0:
+			was = p.global_position
+		elif stuck > 40:
+			stuck = 0
+			print("   (springt an einer Stufe bei ", p.global_position, ")")
+			await press("jump", 0.25)
 	t._go(Vector3.ZERO)
 	return t._flat_dist(at) < near + 0.4
