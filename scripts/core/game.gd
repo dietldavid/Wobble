@@ -57,13 +57,23 @@ func load_save() -> void:
 
 ## Erst in eine Nebendatei schreiben, dann umbenennen: ein Absturz zerstört den Stand nicht.
 func save() -> void:
-	var f := FileAccess.open(save_path + ".neu", FileAccess.WRITE)
-	if f == null:
-		push_warning("Spielstand lässt sich nicht schreiben: " + save_path)
+	_write(save_path, data)
+	if _main_path == "" or not FileAccess.file_exists(_main_path):
 		return
-	f.store_string(JSON.stringify(data, "\t"))
+	var main: Variant = JSON.parse_string(FileAccess.get_file_as_string(_main_path)) # Optionen gelten für beide Spielstände
+	if main is Dictionary and str(main.get("options")) != str(data.options):
+		main.options = data.options
+		_write(_main_path, main)
+
+
+func _write(path: String, what: Dictionary) -> void:
+	var f := FileAccess.open(path + ".neu", FileAccess.WRITE)
+	if f == null:
+		push_warning("Spielstand lässt sich nicht schreiben: " + path)
+		return
+	f.store_string(JSON.stringify(what, "\t"))
 	f.close()
-	DirAccess.rename_absolute(save_path + ".neu", save_path)
+	DirAccess.rename_absolute(path + ".neu", path)
 
 
 func new_game() -> void:

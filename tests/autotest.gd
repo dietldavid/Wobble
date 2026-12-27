@@ -1119,6 +1119,17 @@ func _test_save() -> void:
 	_check("alter Spielstand: Fortschritt bleibt", Game.is_done("level2") and Game.is_open("level3") and Game.konditoren("level1") == [1, 3] and Game.data.intro, Game.data.levels)
 	_check("alter Spielstand: Optionen bleiben, Schwierigkeit wird Normal", Game.data.options.invert_y and is_equal_approx(float(Game.data.options.music), 0.4) and int(Game.data.options.difficulty) == 1, Game.data.options)
 	_check("alter Spielstand: Vorrat ist leer da", Game.data.pantry == {} and Game.data.snack == "", "")
+	# Im Spielplatz den Ton abstellen und dort beenden: beim nächsten Start bleibt er aus, der Fortschritt unberührt
+	var main := Game.save_path
+	Game.use_playground(true)
+	Game.data.options.music = 0.0
+	Game.stock("gummi", 3)
+	Game.save()
+	Game._main_path = ""
+	Game.save_path = main
+	Game.load_save()
+	_check("Optionen aus dem Spielplatz überstehen den Neustart", is_zero_approx(float(Game.data.options.music)), Game.data.options)
+	_check("Spielplatz lässt den Fortschritt in Ruhe", Game.is_done("level2") and Game.konditoren("level1") == [1, 3] and Game.data.pantry == {}, Game.data)
 
 
 func _press(action: String, pad := false) -> void:
