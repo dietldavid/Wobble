@@ -52,12 +52,14 @@ func build() -> void:
 func _floor(x: float, z: float) -> float:
 	var h := 77.0 + 1.4 * sin(x * 0.19 + 2.0) * cos(z * 0.15) + 0.5 * sin(x * 0.6 + z * 0.4)
 	h += 9.0 * pow(clampf((absf(x) - 18.0) / 10.0, 0.0, 1.0), 2.0)
+	h -= 3.5 * smoothstep(-225.0, -221.0, z) # beginnt unter dem Sand der Lagune, sonst stünde dort eine Kante
 	return h
 
 
 func _basin() -> void:
 	ground = Grund.new(Rect2(-32, -398, 64, 178), _floor, Color(1.0, 0.86, 0.66), Color(0.95, 0.6, 0.62))
 	add_child(ground)
+	Riff.soak(ground)
 	for side: float in [-1.0, 1.0]:
 		wall(Vector3(side * 31.0, 88, -308), Vector3(4, 48, 182))
 		_cliff(side)
@@ -120,7 +122,7 @@ func _garden() -> void:
 	for kind: Array in [["koralle_faecher", 64, 1.5, 0.12], ["koralle_ast", 54, 1.4, 0.0], ["koralle_roehre", 40, 1.3, 0.0], ["saitentang", 70, 1.6, 0.35], ["kandis_mittel", 36, 1.5, 0.0], ["kandis_klein", 90, 1.6, 0.0], ["sahne_tupfen", 40, 0.8, 0.0], ["lagune_licht", 26, 0.8, 0.0]]:
 		var list: Array[Transform3D] = []
 		while list.size() < int(kind[1]):
-			var at := Vector3(rng.randf_range(-28.0, 28.0), 0, rng.randf_range(-396.0, -222.0))
+			var at := Vector3(rng.randf_range(-28.0, 28.0), 0, rng.randf_range(-396.0, -226.0))
 			if rng.randf() > 0.35 + absf(at.x) / 28.0 or WALLS.values().any(func(w: Array) -> bool: return absf(at.z - w[0]) < w[1] / 2.0 + 1.6):
 				continue
 			at.y = _floor(at.x, at.z) - 0.06
@@ -283,7 +285,7 @@ func _organ() -> void:
 		_puffer(at, 2.6)
 	coins(Vector3(2, TOP + 12.4, -386), Vector3(12, TOP + 12.4, -386), 5)
 	# Versteck 3: das Nest neben der höchsten Pfeife
-	var pole := Kit.candy(self, Kit.cane(24.0, 0.5, 0.0, Color(1, 0.4, 0.55), Color(1, 0.97, 0.94)), Color.WHITE, Vector3(11.4, TOP - 10.4, -377.6), {"rough": 0.1})
+	var pole := Kit.candy(self, Zuckerstange.mesh(32.0, 0.5, 2.0, Color(1, 0.4, 0.55)), Color.WHITE, Vector3(11.4, TOP - 18.4, -377.6), {"rough": 0.1})
 	pole.name = "mast"
 	var nest := Cookie.new(1.7)
 	nest.position = Vector3(11.4, TOP + 14.2, -377.6)

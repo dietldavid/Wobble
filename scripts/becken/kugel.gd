@@ -33,19 +33,13 @@ func _init(ride: Fluss, start: float, end: float) -> void:
 func _ready() -> void:
 	_ball = Node3D.new()
 	add_child(_ball)
-	Teig.part(_ball, Kit.sphere(R), Color(1.0, 0.35, 0.62), Teig.GUMMI, Vector3.ZERO, {"thick": 0.9})
-	for i in 7: # aufgemalte Streifen
-		var ring := PackedVector3Array()
-		var a := PI * i / 7.0
-		for k in 40:
-			ring.append(Vector3(cos(TAU * k / 40.0) * cos(a), sin(TAU * k / 40.0), cos(TAU * k / 40.0) * sin(a)) * R)
-		Teig.part(_ball, Kit.tube(ring, 0.17, 6, true), Color(1, 0.95, 0.9), Teig.GUSS)
+	Konfekt.model(_ball, "strom_kugel", Vector3.ZERO, {"fade": 7.0}) # löst sich vor der Kamera auf, wenn sie darüber hinwegrollt
 	_wall = Node3D.new()
 	add_child(_wall)
 	var m := Teig.Masse.new()
 	for i in 6:
 		for k in 3:
-			m.add(Teig.block(Vector3(1.95, 1.4, 1.1)), Transform3D(Basis(Vector3.UP, 0.05 * (k - 1)), Vector3((i - 2.5) * 2.02 + 0.5 * (k % 2), 0.75 + k * 1.45, 0)), Teig.COCOA if (i + k) % 2 else Teig.DARK, Teig.SCHOKO)
+			m.add(Teig.brick(Vector3(1.95, 1.4, 1.1)), Transform3D(Basis(Vector3.UP, 0.05 * (k - 1)), Vector3((i - 2.5) * 2.02 + 0.5 * (k % 2), 0.75 + k * 1.45, 0)), Teig.COCOA if (i + k) % 2 else Teig.DARK, Teig.SCHOKO)
 	Teig.show(_wall, m.mesh())
 	reset()
 

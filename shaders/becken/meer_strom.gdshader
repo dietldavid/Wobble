@@ -45,7 +45,7 @@ void fragment() {
 	n = normalize(n - vec3(slope.x, 0.0, slope.y) * n.y);
 	vec3 col = FRONT_FACING
 		? lemonade_top(n, v, VERTEX, SCREEN_UV, INV_PROJECTION_MATRIX, VIEW_MATRIX, foam, 0.7, vec2(w.x, w.y * 0.45), 0.0)
-		: lemonade_below(n, v, VERTEX, SCREEN_UV, INV_PROJECTION_MATRIX, VIEW_MATRIX, w, 0.0) + vec3(0.8, 0.9, 0.85) * foam * 0.45 * light;
+		: lemonade_below(n, v, VERTEX, SCREEN_UV, INV_PROJECTION_MATRIX, VIEW_MATRIX, w * vec2(2.6, 1.7), 0.0) + vec3(0.8, 0.9, 0.85) * foam * 0.22 * light + vec3(0.0, 0.07, 0.1) * light; // die Kamera ist nur einen Meter darunter, darum ein feineres Netz als im Meer
 	col = mix(col, mix(tone * 0.5 + 0.5, vec3(1.0), smoothstep(0.1, 0.8, a.a * 0.6 + b.a * 0.6)) * (0.35 + 0.65 * light), milky * 0.92);
 	float s = behind(at.xz);
 	if (front.w > 0.5) { col += vec3(1.0, 0.72, 0.25) * cracks(UV, smoothstep(-24.0, -1.0, s)) * step(front.z, 3000.0); }

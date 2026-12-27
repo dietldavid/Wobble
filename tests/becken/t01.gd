@@ -121,3 +121,15 @@ func wild() -> void:
 	t._go(Vector3.ZERO)
 	await t._wait(2.0)
 	ok("steht noch in der Welt", p.global_position.y > 89.0 and p.global_position.y < 112.0 and absf(p.global_position.x) < 34.0, p.global_position)
+
+
+## Der erste Buckel zieht quer vorbei, der zweite trägt (mit Fenster): Bilder aus der Spielkamera.
+func buckel() -> void:
+	await _skip()
+	p.place(Vector3(0, 90.2, -33))
+	b.camera.yaw = 0.0
+	b.camera.snap()
+	for i in 8:
+		await t._wait([1.6, 0.8, 0.8, 0.8, 1.9, 0.8, 1.2, 0.9][i])
+		await t._shot("b01_buckel_%d" % i)
+	ok("Bilder des Buckels", true)

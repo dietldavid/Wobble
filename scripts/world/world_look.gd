@@ -142,7 +142,9 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 75.0
 	sun.directional_shadow_split_1 = 0.12
 	sun.directional_shadow_fade_start = 0.6
-	sun.directional_shadow_pancake_size = 0.0 # sonst fehlt der Schatten hoher Wände im vordersten Bereich
+	# So weit vor jeder Stufe zählen Schattenwerfer noch richtig. Bei 0 schneidet Godot sie ab, und der Schatten hoher Wände
+	# endet neun Meter vor der Kamera an einer geraden Kante; bei 20 (Vorgabe) verrutscht er bei großen Dreiecken.
+	sun.directional_shadow_pancake_size = 60.0
 	add_child(sun)
 	add_far_sea()
 	apply_quality()

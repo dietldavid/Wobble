@@ -48,6 +48,10 @@ vec3 lemonade_top(vec3 n, vec3 v, vec3 vertex, vec2 uv, mat4 from_clip, mat4 to_
 	return mix(col, vec3(1.0, 0.99, 0.94) * (0.45 + 0.6 * light), froth * 0.93);
 }
 
+vec2 im_bild(vec2 uv) { // gespiegelt statt geklemmt, sonst zieht der Bildrand Streifen
+	return 1.0 - abs(1.0 - abs(uv));
+}
+
 vec3 water_far(vec3 d) { // Farbe des tiefen Wassers in eine Richtung
 	return fog_deep.rgb + tone * light * pow(smoothstep(-0.55, 1.0, d.y), 1.7) * 0.55;
 }
@@ -66,7 +70,7 @@ vec3 lemonade_below(vec3 n, vec3 v, vec3 vertex, vec2 uv, mat4 from_clip, mat4 t
 	if (open > 0.0) {
 		sky_col = himmel(normalize(out_dir + vec3(0.0, 0.04, 0.0)), 1.0) * 1.05;
 		sky_col += h_sun * light * (pow(max(dot(out_dir, h_dir), 0.0), 60.0) * 1.4 + net * 0.12);
-		vec2 shift = uv + (to_view * vec4(n.x, 0.0, n.z, 0.0)).xy * 0.12;
+		vec2 shift = im_bild(uv + (to_view * vec4(n.x, 0.0, n.z, 0.0)).xy * 0.12);
 		float raw = textureLod(depth_tex, shift, 0.0).r;
 		vec4 q = from_clip * vec4(shift * 2.0 - 1.0, raw, 1.0);
 		float dist = length(q.xyz / q.w);

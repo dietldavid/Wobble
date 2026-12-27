@@ -9,6 +9,11 @@ func spots() -> Array:
 		{"name": "strom_fest", "at": Vector3(0, 90.2, -150), "solid": true},
 		{"name": "wand", "at": Vector3(0, 90.2, -181), "solid": true},
 		{"name": "tor", "at": Vector3(0, 80, -183), "solid": false, "pitch": -0.1},
+		{"name": "naht", "at": Vector3(6, 90.2, -108), "solid": true, "yaw": -1.1},
+		{"name": "naht_links", "at": Vector3(-8, 90.2, -112), "solid": true, "yaw": 1.2},
+		{"name": "wand_fern", "at": Vector3(0, 90.2, -160), "solid": true},
+		{"name": "wand_schraeg", "at": Vector3(-20, 90.2, -172), "solid": true, "yaw": -0.5},
+		{"name": "ecke", "at": Vector3(18, 78, -181), "solid": false, "yaw": -0.6, "pitch": -0.05},
 	]
 
 
@@ -130,3 +135,28 @@ func wild() -> void:
 	t._go(Vector3.ZERO)
 	await t._wait(1.5)
 	ok("steht noch in der Welt", p.global_position.y > 60.0 and p.global_position.y < 112.0 and absf(p.global_position.x) < 32.0, p.global_position)
+
+
+## Teilchen aus der Nähe (mit Fenster): Tropfen und Sahne in der Luft, Seifenblasen unter Wasser, Streuselregen.
+func teilchen() -> void:
+	_bell()
+	b.settle(true)
+	p.place(Vector3(12, 90.2, -128))
+	await t._wait(3.5)
+	var at := Vector3(0, 91.2, -140)
+	for part: Array in [["luft", at], ["wasser", Vector3(0, 84, -140)]]:
+		if part[0] == "wasser":
+			b.settle(false)
+			p.place(Vector3(12, 82, -126))
+		at = part[1]
+		b.camera.stage = func(_d: float) -> Transform3D: return Transform3D(Basis.IDENTITY, at + Vector3(0, 0.6, 5.5)).looking_at(at + Vector3.UP * 0.6, Vector3.UP)
+		b.camera._mix = 1.0
+		await t._wait(0.5)
+		for i in 4:
+			Kit.burst(b.sections[2], at + Vector3((i - 1.5) * 1.7, 0, 0), [Color(0.8, 1, 1), Color(1, 0.96, 0.7), Color(1, 0.4, 0.65), Color(0.4, 0.2, 0.1)][i], 14, 5.0, 0.2)
+		await t._wait(0.22)
+		await t._shot("b02_teilchen_" + part[0])
+		Kit.confetti(b.sections[2], at + Vector3(0, 0, 2.0), 60)
+		await t._wait(0.16)
+		await t._shot("b02_teilchen_%s_bunt" % part[0])
+	ok("Bilder der Teilchen", true)

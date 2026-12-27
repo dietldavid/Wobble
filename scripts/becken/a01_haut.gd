@@ -3,7 +3,7 @@ extends Abschnitt
 ## Buckel des Wals über den Zaun, auf dünner Haut einbrechen und hochfliegen. Siehe Drehbuch.
 
 const FENCE_Z := -58.0
-const FENCE_TALL := 3.2
+const FENCE_TALL := 5.0
 const THIN: Array[Vector3] = [Vector3(1, -68, 2.7), Vector3(-6, -76, 2.4), Vector3(5, -83, 2.9), Vector3(-2, -92, 2.4)] ## x, z, Radius
 const PATIENCE := 0.8 ## so lange hält die dünne Haut
 const GEYSER := 18.0 ## Absprungtempo der Fontäne
@@ -251,7 +251,7 @@ func _hump_cycle(delta: float) -> void:
 	var amp := HUMP.y * smoothstep(0.0, 1.0, _hump) * (1.0 - smoothstep(tail, tail + 0.55, _hump))
 	var at := _hump_from + _hump_way * clampf(run, 0.0, _hump_long + 3.0)
 	sea.bumps = [Vector4(at.x, at.z, HUMP.x, amp)]
-	sea.bump_speed = [_hump_way * _hump_pace if run > 0.0 and run < _hump_long and _hump_way.z < -0.9 else Vector3.ZERO]
+	sea.bump_speed = [_hump_way * (_hump_pace if run > 0.0 and run < _hump_long and _hump_way.z < -0.9 else 0.001)] # die Richtung braucht der Walschatten immer
 	var off := p.global_position - at
 	off.y = 0.0
 	if _hump_way.z < -0.9 and run > 0.0 and run < _hump_long and p.grounded and p.surface == skin and off.length() < 6.5: # wer drauf ist, bleibt drauf

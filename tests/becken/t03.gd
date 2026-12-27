@@ -6,6 +6,7 @@ const TOP := Karte.HIGH
 
 func spots() -> Array:
 	return [
+		{"name": "naht", "at": Vector3(0, 83, -211), "solid": false, "pitch": -0.05},
 		{"name": "solo", "at": Vector3(0, 84, -219), "solid": false, "pitch": -0.05},
 		{"name": "terrasse1", "at": Vector3(0, 96.3, -243), "solid": false},
 		{"name": "drei", "at": Vector3(-2, 96.3, -253), "solid": false, "pitch": -0.35},
@@ -14,6 +15,10 @@ func spots() -> Array:
 		{"name": "orgel", "at": Vector3(-2, 95.5, -353), "solid": false, "wait": 2.6, "pitch": -0.2},
 		{"name": "orgel_fest", "at": Vector3(-14, 90.2, -359), "solid": true, "yaw": -0.7, "pitch": -0.2},
 		{"name": "ausguss", "at": Vector3(2, 102, -391), "solid": false, "pitch": -0.35},
+		{"name": "tief1", "at": Vector3(-6, 81, -233), "solid": false, "pitch": 0.0},
+		{"name": "tief2", "at": Vector3(8, 82, -272), "solid": false, "yaw": 0.25, "pitch": -0.05},
+		{"name": "tief3", "at": Vector3(-5, 82, -304), "solid": false, "yaw": -0.2, "pitch": -0.05},
+		{"name": "tief5", "at": Vector3(4, 83, -371), "solid": false, "pitch": 0.05},
 	]
 
 

@@ -79,7 +79,7 @@ func _isle() -> void:
 func _floor(x: float, z: float) -> float:
 	var h := 69.0 + 1.6 * sin(x * 0.17 + 1.0) * cos(z * 0.13) + 0.6 * sin(x * 0.5 + z * 0.33)
 	h += 12.0 * pow(clampf((absf(x) - 17.0) / 11.0, 0.0, 1.0), 2.0)
-	h += 9.0 * smoothstep(-205.0, -222.0, z)
+	h += 9.0 * smoothstep(-205.0, -222.0, z) - 3.5 * smoothstep(-222.5, -226.0, z)
 	return h
 
 
@@ -89,10 +89,14 @@ func _lagoon() -> void:
 	for part in ground.get_children(): # zu sehen ist das gebackene Gelände, der Grund trägt nur
 		if part is MeshInstance3D:
 			(part as MeshInstance3D).visible = false
-	Konfekt.land(self, "lagune", {"solid": false, "shadow": false})
+	Riff.soak(Konfekt.land(self, "lagune", {"solid": false, "shadow": false}))
 	_garden()
 	for side: float in [-1.0, 1.0]:
 		wall(Vector3(side * 30.0, 84, -166), Vector3(4, 40, 116))
+		# Riesencupcakes verdecken die Naht zum Ufer von Abschnitt 1
+		Konfekt.model(fern, "haut_cupcake", Vector3(side * 28.6, 89.5, -122.0), {"scale": 2.1, "turn": side, "tint": Color("#7a5cff") if side < 0.0 else Color("#35c7a6")})
+		Konfekt.model(fern, "macaron", Vector3(side * 28.2, 89.9, -118.6), {"scale": 1.6, "turn": Vector3(0.5, side, 0.2), "tint": Color("#ffd36b")})
+		wall(Vector3(side * 28.6, 92.0, -122.0), Vector3(3.6, 7.0, 3.6))
 	wall(Vector3(0, 78, -100.5), Vector3(64, 23, 3), 0.0, Walkable.LAYER_SOLID)
 
 
@@ -127,10 +131,21 @@ func _lock_one() -> void:
 	r.wide = 27.0
 
 
-## Waffelwand: oben zu hoch, tief unten ein breites Tor.
+## Waffelwand: Staumauer zwischen zwei Tortentürmen. Oben zu hoch, tief unten ein breites Tor. Links und rechts geht sie
+## in hohe Schichttorte über, die sich an die Kandisküste von Abschnitt 3 lehnt.
 func _lock_two() -> void:
-	Konfekt.land(self, "waffelwand", {"solid": false, "glow": 0.16})
+	Riff.soak(Konfekt.land(self, "waffelwand", {"solid": false, "glow": 0.16}))
 	Konfekt.scatter(self, "lagune_licht", Konfekt.spots("waffelwand", "lichter"), {"glow": 2.6})
+	var coral: Array = [Color("#ff6f86"), Color("#ffb03a"), Color("#b58cff"), Color("#ff8f5a")]
+	Konfekt.scatter(self, "koralle_faecher", Konfekt.spots("waffelwand", "faecher"), {"tints": coral, "sway": 0.12, "far": 80.0})
+	Konfekt.scatter(self, "koralle_ast", Konfekt.spots("waffelwand", "aeste"), {"tints": coral, "far": 75.0})
+	Konfekt.scatter(self, "kandis_mittel", Konfekt.spots("waffelwand", "kristalle"), {"tints": [Color("#ffb04a"), Color("#ff7fb0"), Color("#8fd8ff")], "far": 75.0})
+	Konfekt.scatter(self, "kirsche", Konfekt.spots("waffelwand", "kirschen"))
+	Konfekt.scatter(self, "sahne_tupfen", Konfekt.spots("waffelwand", "tupfen"))
+	for side: float in [-1.0, 1.0]:
+		Konfekt.model(self, "lagune_turm", Vector3(side * 33.4, 90, GATE_Z), {"turn": Vector3(0, side * 0.25, 0), "glow": 0.1})
+	fern.add_child(Tortenwand.new([Vector3(-104, 96, -186), Vector3(-78, 100, -193), Vector3(-52, 104, -196), Vector3(-34, 106, -196)], {"seed": 3, "sea": Karte.HIGH, "wide": 14.0, "icing": Color(1.0, 0.8, 0.86)}))
+	fern.add_child(Tortenwand.new([Vector3(34, 106, -196), Vector3(52, 104, -196), Vector3(78, 100, -193), Vector3(104, 96, -186)], {"seed": 8, "sea": Karte.HIGH, "wide": 14.0, "icing": Color(1.0, 0.8, 0.86)}))
 	for part: Array in [[Vector3(0, 95.0, GATE_Z), Vector3(60, 26, 3)], [Vector3(-20.0, 75.0, GATE_Z), Vector3(20, 18, 3)], [Vector3(20.0, 75.0, GATE_Z), Vector3(20, 18, 3)]]:
 		wall(part[0], part[1])
 	var lamp := OmniLight3D.new()

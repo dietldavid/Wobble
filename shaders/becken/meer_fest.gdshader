@@ -39,7 +39,7 @@ void fragment() {
 		vec2 b = vec2(dot(d, bump_dir[i].xy), dot(d, vec2(-bump_dir[i].y, bump_dir[i].x))); // Schatten des Wals
 		float body = length(vec2(b.x * 1.15, b.y * (2.1 + max(-b.x, 0.0) * 2.0)));
 		float tail = length(vec2((b.x + 0.86) * 5.0, abs(b.y) * 2.6 - 0.35));
-		shadow = max(shadow, max(smoothstep(0.85, 0.35, body), smoothstep(0.8, 0.3, tail) * 0.8) * hill);
+		shadow = max(shadow, max(smoothstep(0.85, 0.35, body), smoothstep(0.8, 0.3, tail) * 0.8) * hill * step(0.5, dot(bump_dir[i].xy, bump_dir[i].xy))); // ohne Richtung kein Schatten, sonst wird die ganze Scheibe dunkel
 	}
 	wrinkle *= 1.0 - tight * 0.85;
 

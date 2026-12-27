@@ -7,6 +7,11 @@ func spots() -> Array:
 	var list := [{"name": "von_oben", "cam": Vector3(60, 150, -640), "look": Vector3(0, 72, -680), "near": Vector3(0, 90, -396)}]
 	for s: float in [20.0, 90.0, 180.0, 270.0, 340.0, 560.0]:
 		list.append({"name": "bahn_%d" % s, "cam": tr.at(s, 0, 4.2), "look": tr.at(s + 14.0, 0, 0.5), "near": Vector3(0, 90, -396), "solid": s < 100.0 or s > 300.0})
+	list.append({"name": "naht", "cam": tr.at(13.0, 1.0, 4.4), "look": tr.at(27.0, -3.0, 2.0), "near": Vector3(0, 90, -396), "solid": true})
+	list.append({"name": "naht_rechts", "cam": tr.at(15.0, -2.0, 3.6), "look": tr.at(24.0, 7.0, 2.5), "near": Vector3(0, 90, -396), "solid": true})
+	for s: float in [40.0, 120.0, 200.0, 290.0, 346.0, 368.0, 440.0, 545.0, 566.0]: # wie die Fahrtkamera unter Wasser
+		var x := -3.2 if s > 340.0 and s < 400.0 else 0.0
+		list.append({"name": "tief_%d" % s, "cam": tr.at(s - 6.4, x * 0.8, -1.0), "look": tr.at(s + 9.0, x, -1.7), "near": Vector3(0, 90, -396), "solid": false})
 	return list
 
 

@@ -3,6 +3,7 @@ class_name Kit
 
 static var _models := {}
 static var _meshes := {}
+static var _drop: ShaderMaterial
 
 
 static func mat(color: Color, rough := 0.25, coat := 0.6, metal := 0.0) -> StandardMaterial3D:
@@ -84,16 +85,20 @@ static func cyl(top: float, bottom: float, h: float) -> Mesh:
 		return uncolored(m))
 
 
+## Glänzende Tropfen, unter Wasser Seifenblasen (shaders/tropfen.gdshader). Danach dürfen alle Werte geändert werden.
 static func particles(color: Color, amount: int, speed: float, size := 0.12) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.mesh = cached("dot%s_%.2f" % [color.to_html(), size], func() -> Mesh:
+	p.mesh = cached("dot_%.2f" % size, func() -> Mesh:
 		var mesh := SphereMesh.new()
 		mesh.radius = size
 		mesh.height = size * 2.0
-		mesh.radial_segments = 10
-		mesh.rings = 5
-		mesh.material = mat(color, 0.2, 0.0)
+		mesh.radial_segments = 12
+		mesh.rings = 6
+		mesh.material = _drop_material()
 		return mesh)
+	p.color = color
+	p.particle_flag_align_y = true # der Tropfen streckt sich in Flugrichtung
+	p.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH
 	p.amount = amount
 	p.direction = Vector3.UP
 	p.spread = 75.0
@@ -111,8 +116,25 @@ static func particles(color: Color, amount: int, speed: float, size := 0.12) -> 
 	return p
 
 
+static func _drop_material() -> ShaderMaterial:
+	if _drop == null:
+		_drop = ShaderMaterial.new()
+		_drop.shader = preload("res://shaders/tropfen.gdshader")
+	return _drop
+
+
 static func burst(parent: Node, pos: Vector3, color: Color, amount := 18, speed := 7.0, size := 0.12) -> void:
 	var p := particles(color, amount, speed, size)
+	if Water.here(pos): # Blasen bremsen im Wasser ab und steigen auf
+		p.set_instance_shader_parameter("blase", 1.0)
+		p.gravity = Vector3(0, 4.0, 0)
+		p.damping_min = speed
+		p.damping_max = speed * 1.6
+		p.lifetime = 1.3
+	_once(parent, pos, p)
+
+
+static func _once(parent: Node, pos: Vector3, p: CPUParticles3D) -> void:
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.emitting = false
@@ -125,7 +147,19 @@ static func burst(parent: Node, pos: Vector3, color: Color, amount := 18, speed 
 ## Bunter Streuselregen für Erfolge.
 static func confetti(parent: Node, pos: Vector3, amount := 60) -> void:
 	for c: Color in [Color(1, 0.2, 0.4), Color(1, 0.75, 0.1), Color(0.1, 0.8, 0.7), Color(0.55, 0.3, 1)]:
-		burst(parent, pos, c, int(amount / 4.0), 11.0, 0.09)
+		var p := particles(c, int(amount / 4.0), 11.0, 0.09)
+		p.mesh = cached("streusel", func() -> Mesh:
+			var mesh := CapsuleMesh.new()
+			mesh.radius = 0.045
+			mesh.height = 0.2
+			mesh.radial_segments = 10
+			mesh.rings = 3
+			var m := mat(Color.WHITE, 0.2)
+			m.vertex_color_use_as_albedo = true
+			m.vertex_color_is_srgb = true
+			mesh.material = m
+			return mesh)
+		_once(parent, pos, p)
 
 
 ## Kurz aufleuchtender, wachsender Ring.
