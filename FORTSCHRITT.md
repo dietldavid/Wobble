@@ -40,3 +40,8 @@ Der vollständige Auftrag steht in `AUFTRAG2.md`.
 - Automatische Spieler in der Arena (je 3 Kämpfe pro Lauf): Der sture verliert auf allen drei Graden, auch auf Gemütlich. Der reagierende gewinnt auf Gemütlich und Normal immer, auf Meisterbäcker meistens (mit Zuckerguss gestartet).
 - Streichreihenfolge bei Zeitnot: Kostüme, Meisterprüfungen, einzelne Rezepte.
 - Bildrate im Puddingbecken (1920×1080, Vollbild, ohne Bildratengrenze): 112 bis 151 FPS an den Messpunkten der Abschnitte 1 bis 7. Der Laptop drosselt die Grafikkarte zeitweise auf rund 29 statt 57 Watt. Dann senkt ein Sicherheitsnetz (`scripts/world/schaerfe.gd`) die innere Auflösung auf bis zu 50 % und hält so im Mittel rund 60 FPS, ohne es wären es 35. Die alten Level haben dieses Netz noch nicht.
+- Im Bosskampf lag die Bildrate gedrosselt im Mittel bei 100 FPS, die langsamsten 2 % der Bilder bei 17,2 ms (Ziel 16,7), das längste bei 39 ms. Streng genommen ist das Ziel dort knapp verfehlt.
+- Rein zufällig drückende Spieler (`b05-ahnungslos-<Startwert>-4`) schaffen den Flaschenturm in 110 s in vier von sieben Läufen. Die übrigen waren beim Ende der Zeit noch im Aufstieg.
+- Behobene Sackgassen im Flaschenturm: zu wenig Platz zum Festmachen unter der Schokodecke, Niederlage im Augenblick des Abflugs, Niederlage kurz nach dem Abflug, „Zum Checkpoint“ mitten im Aufstieg. Tests: `b05-decke-*`, `b05-zurueck-*`.
+- „Zum Checkpoint“ im Pausenmenü stellt den Abschnitt jetzt neu auf wie eine Niederlage. In geführten Fahrten (Walmaul, Walritt, Strudel) läuft die Fahrt weiter.
+- Ob Klang und Musik gut klingen, hat noch niemand mit Ohren geprüft. Die Töne sind nur berechnet und technisch gemessen (`tools/werk.sh klang messe`).
