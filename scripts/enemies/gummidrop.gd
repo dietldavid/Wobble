@@ -20,12 +20,21 @@ func _init(on: Walkable = null, wait := 1.2) -> void:
 
 
 func _build() -> void:
-	skin = Kit.model(body, "gummidrop", Color.WHITE, Vector3.ZERO, {"glow": 0.5, "rough": 0.14, "coat": 1.0})
+	skin = Konfekt.model(body, "bande_rowdy", Vector3.DOWN * 0.06, {"glow": 0.08})
+	skin.add_child(BandeLeben.new(self, Vector3(0.19, 0.86, 0.4), Vector3(0.155, 0.174, 0.112)))
 	burst_color = Color(0.45, 0.2, 1.0)
 	if small:
 		skin.scale = Vector3.ONE * 0.62
 		touch_radius = 0.7
 		tall = 0.8
+
+
+func pose() -> int:
+	if tossed:
+		return BandeLeben.TOSSED
+	if _air:
+		return BandeLeben.FLY
+	return BandeLeben.DUCK if _timer < 0.35 else BandeLeben.STAND
 
 
 func _behave(delta: float, player: Player) -> void:
@@ -47,7 +56,8 @@ func _behave(delta: float, player: Player) -> void:
 			return
 		if _sees_wave():
 			return
-		_timer -= delta
+		if not player.frozen:
+			_timer -= delta
 		if _timer < 0.35: # Ankündigung: duckt sich vor dem Sprung
 			body.scale = body.scale.lerp(Vector3(1.25, 0.7, 1.25), 1.0 - exp(-14.0 * delta))
 		if _timer <= 0.0:

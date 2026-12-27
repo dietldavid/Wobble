@@ -13,6 +13,7 @@ var _total := 1.0
 var _returned := false
 var _mesh: MeshInstance3D
 var _ring: MeshInstance3D
+var tone := Color(1, 0.96, 0.92) ## Farbe der Spritzer
 
 
 func _ready() -> void:
@@ -71,6 +72,6 @@ func stomped_at(_pos: Vector3) -> void:
 
 
 func _splat() -> void:
-	Kit.burst(get_parent(), global_position, Color(1, 0.96, 0.92), 16, 5.5, 0.13)
+	Kit.burst(get_parent(), global_position, tone, 16, 5.5, 0.13)
 	Sfx.at("splat", global_position, 1.0, -8.0)
 	queue_free()

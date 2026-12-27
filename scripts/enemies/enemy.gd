@@ -71,6 +71,11 @@ func _behave(_delta: float, _player: Player) -> void:
 	pass
 
 
+## Haltung für BandeLeben.
+func pose() -> int:
+	return BandeLeben.TOSSED if tossed else BandeLeben.STAND
+
+
 func _physics_process(delta: float) -> void:
 	var player := Player.current
 	if player == null:
@@ -85,7 +90,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_watch_out(delta, player)
 	_behave(delta, player)
-	if not tossed and not is_queued_for_deletion() and not player.dead:
+	if not tossed and not is_queued_for_deletion() and not player.dead and not player.frozen: # in Szenen tut niemand Klecks etwas
 		_contact(player)
 
 

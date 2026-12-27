@@ -65,6 +65,7 @@ func build() -> void:
 		add_child(s)
 		sections[nr] = s
 		s.build()
+		BandeOrte.fill(s)
 	spawn = seam[0] + Vector3.UP * 0.6
 	spawn_yaw = seam[1]
 

@@ -37,6 +37,14 @@ func _build() -> void:
 	_ring.visible = false
 
 
+func pose() -> int:
+	match mode:
+		SUNK: return BandeLeben.SWIM
+		STUCK: return BandeLeben.STUCK
+		PUCK: return BandeLeben.TOSSED
+	return super()
+
+
 func _physics_process(delta: float) -> void:
 	var p := Player.current
 	if p == null or tossed:
