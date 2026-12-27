@@ -83,7 +83,6 @@ func _ready() -> void:
 	env.fog_sun_scatter = 0.0
 	dive = Tauchen.new()
 	add_child(dive)
-	add_child(preload("res://scripts/world/schaerfe.gd").new())
 	_show()
 
 
@@ -93,7 +92,7 @@ func add_far_sea() -> void:
 
 func apply_quality() -> void:
 	super()
-	_attributes.dof_blur_far_enabled = false # weite Welt bleibt scharf, spart Zeit fürs Meer
+	far_blur = false # weite Welt bleibt scharf, spart Zeit fürs Meer
 	get_viewport().anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X][quality]
 	RenderingServer.global_shader_parameter_set("wasser_hoehe", _sea_level)
 	if dive:

@@ -77,6 +77,7 @@ static var quality := 2 ## 0 niedrig, 1 mittel, 2 hoch
 
 var palette: Dictionary
 var env: Environment
+var far_blur := true ## Unschärfe in der Ferne, wo es die Grafikstufe erlaubt
 var sun: DirectionalLight3D
 var _attributes := CameraAttributesPractical.new()
 var _sky: ShaderMaterial
@@ -136,9 +137,9 @@ func _ready() -> void:
 	sun.rotation_degrees = palette.sun_angle
 	sun.light_color = palette.sun
 	sun.light_energy = palette.energy
-	sun.light_angular_distance = 1.2
+	sun.light_angular_distance = 0.0 # sonst rastert Godot weiche Schatten mit großem Vorlauf zu einem Punktmuster
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.4
+	sun.shadow_blur = 1.6
 	sun.directional_shadow_max_distance = 75.0
 	sun.directional_shadow_split_1 = 0.12
 	sun.directional_shadow_fade_start = 0.6
@@ -148,6 +149,7 @@ func _ready() -> void:
 	add_child(sun)
 	add_far_sea()
 	apply_quality()
+	add_child(preload("res://scripts/world/schaerfe.gd").new()) # Sicherheitsnetz für die Bildrate
 
 
 ## Das Meer hinter allem.
@@ -188,19 +190,27 @@ func dusk(other: String, k: float) -> void:
 
 ## Stellt Schatten, Umgebungsverdeckung, Kantenglättung und Tiefenschärfe nach Grafikstufe ein.
 func apply_quality() -> void:
-	env.ssao_enabled = quality >= 1
 	env.glow_enabled = quality >= 1
-	_attributes.dof_blur_far_enabled = quality >= 2
+	save_power(3)
 	_attributes.dof_blur_far_distance = 70.0
 	_attributes.dof_blur_far_transition = 90.0
 	_attributes.dof_blur_amount = 0.05
 	var view := get_viewport()
-	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
 	view.scaling_3d_scale = [0.75, 1.0, 1.0][quality]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][quality], true)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for g: MultiMeshInstance3D in get_tree().get_nodes_in_group("grass"):
 		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.35, 0.7, 1.0][quality])
+
+
+## Sparstufen des Sicherheitsnetzes (schaerfe.gd): 3 alles, 2 ohne Unschärfe in der Ferne, 1 auch ohne weiche Eckenschatten,
+## 0 dazu SMAA statt MSAA. Mehr als die Grafikstufe erlaubt, gibt es nie.
+func save_power(gear: int) -> void:
+	_attributes.dof_blur_far_enabled = far_blur and quality >= 2 and gear >= 3
+	env.ssao_enabled = quality >= 1 and gear >= 2
+	var view := get_viewport()
+	view.msaa_3d = Viewport.MSAA_DISABLED if gear == 0 else [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if gear == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 ## Kulisse: Sahneberge, Riesenlutscher und Zuckerstangen im Kreis um eine Strecke.

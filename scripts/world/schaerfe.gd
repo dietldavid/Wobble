@@ -1,13 +1,12 @@
 class_name Schaerfe
 extends Node
 ## Sicherheitsnetz für die Bildrate: Braucht die Grafikkarte länger als ein Bild bei 60 FPS erlaubt,
-## sinkt die innere Auflösung, das Ergebnis wird scharf hochgerechnet. Laptops drosseln ihre Grafikkarte
-## zeitweise auf ein Viertel, dann fallen auch die weichen Eckenschatten weg. Hat sie wieder Luft, geht
-## es zurück auf voll. Anzeige und Schrift behalten immer die volle Auflösung.
+## fallen zuerst Dinge weg, die man im Spiel kaum bemerkt (Unschärfe in der Ferne, weiche Eckenschatten, teure
+## Kantenglättung). Erst danach sinkt die innere Auflösung, das Ergebnis wird scharf hochgerechnet. Laptops drosseln
+## ihre Grafikkarte zeitweise auf die Hälfte. Hat sie wieder Luft, geht es zurück auf voll. Anzeige und Schrift behalten immer die volle Auflösung.
 
-const STEPS := [ ## innere Auflösung, volle Ausstattung?, gemessene Kosten gegenüber voll
-	[1.0, true, 1.0], [0.92, true, 0.91], [0.85, true, 0.83], [0.78, true, 0.76], [0.7, true, 0.68],
-	[0.66, false, 0.5], [0.58, false, 0.43], [0.5, false, 0.37]]
+const STEPS := [ ## innere Auflösung, Ausstattung (3 voll, 2 ohne Unschärfe, 1 auch ohne Eckenschatten, 0 auch SMAA statt MSAA), gemessene Kosten (tests: b06-sparen-1)
+	[1.0, 3, 1.0], [1.0, 2, 0.95], [1.0, 1, 0.81], [1.0, 0, 0.65], [0.85, 0, 0.58], [0.75, 0, 0.5], [0.66, 0, 0.45], [0.58, 0, 0.4], [0.5, 0, 0.34]]
 const SLOW := 14.6 ## ms je Bild: darüber eine Stufe hinunter
 const EASY := 12.6 ## ms, die nach dem Zurückgehen höchstens zu erwarten sind
 const REACT := 0.4 ## s über SLOW, bis reagiert wird
@@ -66,11 +65,10 @@ func _expect(to: int) -> float:
 
 
 func _set_step(to: int) -> void:
-	var rich: bool = STEPS[to][1]
-	if rich != bool(STEPS[step][1]):
-		get_viewport().msaa_3d = Viewport.MSAA_4X if rich and WorldLook.quality > 1 else Viewport.MSAA_2X
+	var gear: int = STEPS[to][1]
+	if gear != int(STEPS[step][1]):
 		for look: WorldLook in get_tree().get_nodes_in_group("world_look"):
-			look.env.ssao_enabled = rich
+			look.save_power(gear)
 	step = to
 	_bad = 0.0
 	_good = 0.0

@@ -6,6 +6,8 @@ extends MeshInstance3D
 const LINKS := 8
 const LONG := 0.15 ## Meter je Glied
 const TONE := Color(0.82, 0.05, 0.24)
+const FINE := 3 ## Zwischenpunkte je Glied
+const WIDE := [0.04, 0.06, 0.075, 0.085, 0.09, 0.09, 0.075, 0.012] ## halbe Breite je Glied
 
 var _p: Player
 var _base: Node3D
@@ -86,18 +88,30 @@ func _process(delta: float) -> void:
 	_im.surface_end()
 
 
+## Weiches Band: Zwischenpunkte auf einer Kurve, quer leicht gewölbt, Lichtrichtung je Ecke gemittelt.
 func _band(pts: PackedVector3Array, side: Vector3) -> void:
 	var o := global_position
-	for k in LINKS - 1:
-		var a := pts[k] - o
-		var b := pts[k + 1] - o
-		var wa := side * _wide(k)
-		var wb := side * _wide(k + 1)
-		var n := (b - a).cross(side).normalized()
-		for v: Vector3 in [a - wa, a + wa, b - wb, a + wa, b + wb, b - wb]:
-			_im.surface_set_normal(n)
-			_im.surface_add_vertex(v)
-
-
-static func _wide(k: int) -> float:
-	return [0.04, 0.06, 0.075, 0.085, 0.09, 0.09, 0.075, 0.012][k]
+	var rows: Array[PackedVector3Array] = []
+	var tilts: Array[PackedVector3Array] = []
+	var last := side
+	var many := (LINKS - 1) * FINE + 1
+	for j in many:
+		var k := mini(j / FINE, LINKS - 2)
+		var f := float(j) / FINE - k
+		var before := pts[maxi(k - 1, 0)]
+		var after := pts[mini(k + 2, LINKS - 1)]
+		var mid := pts[k].cubic_interpolate(pts[k + 1], before, after, f) - o
+		var along := pts[k].cubic_interpolate(pts[k + 1], before, after, minf(f + 0.05, 1.0)) - pts[k].cubic_interpolate(pts[k + 1], before, after, maxf(f - 0.05, 0.0))
+		along = along.normalized() if along.length_squared() > 1e-8 else Vector3.DOWN
+		var across := last - along * last.dot(along)
+		across = across.normalized() if across.length_squared() > 1e-4 else last
+		last = across
+		var up := along.cross(across)
+		var wide := lerpf(WIDE[k], WIDE[k + 1], f)
+		rows.append(PackedVector3Array([mid - across * wide, mid + up * wide * 0.28, mid + across * wide]))
+		tilts.append(PackedVector3Array([(up - across * 0.55).normalized(), up, (up + across * 0.55).normalized()]))
+	for j in many - 1:
+		for q in 2:
+			for c: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]:
+				_im.surface_set_normal(tilts[j + c.x][q + c.y])
+				_im.surface_add_vertex(rows[j + c.x][q + c.y])

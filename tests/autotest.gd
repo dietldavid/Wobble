@@ -1260,6 +1260,7 @@ func _views() -> void:
 
 ## Bildrate an jedem Wegpunkt bei 1920x1080, mit Wellen und Wirbel. Gemeldet wird die langsamste Stelle.
 func _level_fps() -> void:
+	preload("res://scripts/world/schaerfe.gd").on = _group.get_slice("-", 2) != "0" # tempo-1-0 misst ohne Sicherheitsnetz
 	var spots: Array[Vector3] = []
 	for step in _level.route():
 		var goal := Bot.goal_of(step)
@@ -1269,6 +1270,7 @@ func _level_fps() -> void:
 		spots = [_p.global_position, Vector3(0, 0.3, 12), Vector3(9, 0.3, 6)]
 	var rid := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
+	await _wait(3.0) # so lange pendelt es sich ein
 	var worst := 0.0
 	var worst_mean := 0.0
 	var fastest := INF

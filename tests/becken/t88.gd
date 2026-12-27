@@ -185,3 +185,23 @@ func posen() -> void:
 	_cam(0.5, 1.5, 4.4)
 	await t._wait(0.4)
 	await _foto("glocke")
+
+
+## Schattenproben: Vorlauf und Sonnengröße im Vergleich, vergrößerter Ausschnitt um Klecks (b88-schatten).
+func schatten() -> void:
+	await _begin()
+	p.visual.face(PI)
+	_cam(0.7, 1.1)
+	await t._wait(0.5)
+	var sun: DirectionalLight3D = b.look.sun
+	for s: Array in [["alt", 60.0, 1.2, 1.4], ["neu", sun.directional_shadow_pancake_size, sun.light_angular_distance, sun.shadow_blur]]:
+		sun.directional_shadow_pancake_size = s[1]
+		sun.light_angular_distance = s[2]
+		sun.shadow_blur = s[3]
+		await t._wait(0.3)
+		var img := t.get_viewport().get_texture().get_image()
+		var w := img.get_width()
+		var h := img.get_height()
+		var cut := img.get_region(Rect2i(int(w * 0.33), int(h * 0.55), int(w * 0.33), int(h * 0.4)))
+		cut.save_png("res://shots/schatten_%s.png" % s[0])
+		print("  %s: %.2f ms" % [s[0], await gpu_time()])

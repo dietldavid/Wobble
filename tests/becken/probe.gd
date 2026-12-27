@@ -240,6 +240,29 @@ func kosten() -> void:
 		tests[key].call(false)
 		print("  dann auch ohne %s: %.2f ms" % [key, await gpu_time()])
 
+## Was kostet jede Stufe des Sicherheitsnetzes beim Blick arg(0)? Dazwischen immer wieder voll, weil die Karte schwankt.
+func sparen() -> void:
+	var net := load("res://scripts/world/schaerfe.gd") as GDScript
+	net.set("on", false)
+	await _set_up(spots()[arg(0)])
+	var view := get_viewport()
+	var put := func(s: Array) -> void:
+		b.look.save_power(s[1])
+		view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if float(s[0]) < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+		view.scaling_3d_scale = s[0]
+	var steps: Array = net.get_script_constant_map().STEPS
+	put.call(steps[0])
+	var before := await gpu_time(30)
+	for s: Array in steps.slice(1):
+		put.call(s)
+		var ms := await gpu_time(30)
+		await t._shot("sparen_%d_%d" % [roundi(float(s[0]) * 100), s[1]])
+		put.call(steps[0])
+		var after := await gpu_time(30)
+		print("  %.2f Ausstattung %d: %.1f ms = %.2f von voll, eingetragen %.2f (voll %.1f / %.1f)" % [s[0], s[1], ms, ms * 2.0 / (before + after), s[2], before, after])
+		before = after
+
+
 # --- Steuern ---
 
 ## Kippt mit echten Tasten, bis die Welt in diesem Zustand ist.
