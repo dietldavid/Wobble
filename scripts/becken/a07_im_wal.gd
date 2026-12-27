@@ -88,8 +88,9 @@ func _outside() -> void:
 		k.reach = 1.3
 		add_child(k)
 		var m := Teig.Masse.new()
-		m.add(Kit.lathe([Vector2(0.0, 0.9), Vector2(1.0, 0.8), Vector2(1.35, 0.3), Vector2(1.2, -0.3), Vector2(0.0, -0.6)] as Array[Vector2], 32), Transform3D.IDENTITY, [Color(1, 0.3, 0.4), Color(0.2, 0.8, 0.75), Color(1, 0.7, 0.2)][i % 3], Teig.BAISER)
-		m.add(Kit.cane(2.6, 0.13, 0.55, Color(1, 0.35, 0.4), Teig.CREAM), Transform3D(Basis.IDENTITY, Vector3(-0.4, 0.7, 0)), Color(0, 0, 0, 0), Teig.ZUCKER)
+		Konfekt.model(k.skin, "strom_donut", Vector3.UP * 0.1, {"scale": Teig.fit("strom_donut", 3.1), "turn": i * 1.3})
+		Konfekt.model(k.skin, "sahne_tupfen", Vector3.UP * 0.15, {"scale": Teig.fit("sahne_tupfen", 1.5), "turn": i * 2.1})
+		m.add(Kit.cane(2.6, 0.13, 0.55, [Color(1, 0.3, 0.4), Color(0.2, 0.75, 0.7), Color(1, 0.65, 0.2)][i % 3], Teig.CREAM), Transform3D(Basis.IDENTITY, Vector3(-0.4, 0.7, 0)), Color(0, 0, 0, 0), Teig.ZUCKER)
 		m.add(Kit.lathe([Vector2(0.0, 0.62), Vector2(0.2, 0.58), Vector2(0.32, 0.2), Vector2(0.48, 0.0), Vector2(0.0, 0.02)] as Array[Vector2], 24), Transform3D(Basis.IDENTITY, Vector3(0.6, 2.3, 0)), Color(1, 0.78, 0.3), Teig.METALL)
 		Teig.show(k.skin, m.mesh())
 		k.poked.connect(func(_s: float) -> void: Sfx.note("perle", 67 + [0, 2, 4, 7, 9][i], -5.0))
