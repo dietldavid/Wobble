@@ -392,3 +392,28 @@ func seite() -> void:
 		if absf((o[2] as Vector3).x) > 31.0:
 			print("   vom Weg bei z = %d: %s" % [o[0], o[2]])
 	print("   weiteste Stelle: %.0f" % out.map(func(o: Array) -> float: return absf((o[2] as Vector3).x)).max())
+
+
+## Überfliegt man ein Hindernis mit Anlauf, Sprung und vollem Schub? b01-flug-58: gegen die Linie z = -58,
+## an fünf Stellen, je einmal nur mit Schub und einmal mit Düsenstoß in der Luft.
+func flug() -> void:
+	var line := -float(arg(0))
+	var over := []
+	for x: int in [-20, -10, 0, 10, 20]:
+		for push: bool in [false, true]:
+			for back: float in [5.0, 8.0]:
+				b.settle(true)
+				p.place(Vector3(x, Karte.sea_at(Vector3(x, 0, line)) + 0.6, line + back + 5.0))
+				await t._wait(0.25)
+				t._go(Vector3.FORWARD)
+				await t._until(func() -> bool: return p.global_position.z < line + back, 1.5)
+				Input.action_press("jump")
+				await t._wait(0.9)
+				if push:
+					await t._tap("dash", 0.05)
+				await t._wait(1.1)
+				Input.action_release("jump")
+				if p.global_position.z < line - 1.5:
+					over.append([x, push, back, p.global_position.round()])
+	t._go(Vector3.ZERO)
+	print("   über z = %.0f: %d von 20 %s" % [line, over.size(), over.slice(0, 3)])

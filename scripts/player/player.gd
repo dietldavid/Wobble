@@ -345,6 +345,7 @@ func _bump() -> void:
 	dash_left = 0.0
 	velocity = -_dash_dir * 5.0
 	bounce(4.5)
+	_hover = 0.0 # sonst klettert man mit Stößen jede Wand hoch
 	Kit.burst(get_parent(), global_position + _dash_dir * 0.5 + Vector3.UP * 0.8, Color(1, 0.9, 0.4), 10, 5.0, 0.09)
 	Sfx.play("bonk", 1.2, -10.0)
 	Juice.add_shake(0.12)
