@@ -24,6 +24,7 @@ func _ready() -> void:
 	_light.light_color = Color(1.0, 0.75, 0.3)
 	_light.omni_range = 9.0
 	_light.light_energy = 0.0
+	_light.visible = false
 	_light.position.y = 1.2
 	add_child(_light)
 	_sparks = Kit.particles(Color(1.0, 0.8, 0.25), 40, 4.0, 0.08)
@@ -100,3 +101,4 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("windup", 0.6, -10.0)
 	_sparks.emitting = left > 0.0
 	_light.light_energy = lerpf(_light.light_energy, 2.6 + sin(Waves.time * 18.0) * 0.5 if left > 0.0 else 0.0, 1.0 - exp(-8.0 * delta))
+	_light.visible = _light.light_energy > 0.02

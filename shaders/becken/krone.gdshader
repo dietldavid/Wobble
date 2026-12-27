@@ -36,7 +36,7 @@ void fragment() {
 	ROUGHNESS = mix(0.06, 0.45, schaum);
 	SPECULAR = 0.65;
 	CLEARCOAT = 1.0 - schaum;
-	CLEARCOAT_ROUGHNESS = 0.03;
+	CLEARCOAT_ROUGHNESS = 0.06;
 	BACKLIGHT = hell * 0.5;
 	EMISSION = col * (0.10 + rand * 0.30);
 }
