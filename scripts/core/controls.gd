@@ -30,6 +30,9 @@ var allow_capture := true
 
 
 func _init() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--fenster="):
+			away(arg.trim_prefix("--fenster="))
 	for action: String in KEYS:
 		InputMap.add_action(action, 0.2)
 		for key: Key in KEYS[action]:
@@ -55,6 +58,16 @@ func _init() -> void:
 		b.button_index = pair[1]
 		if not InputMap.action_has_event(pair[0], b):
 			InputMap.action_add_event(pair[0], b)
+
+
+## Testfenster weit neben alle Bildschirme schieben und erst dort auf seine Größe bringen, "1600x900".
+static func away(size: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var far := Vector2i(20000, 20000)
+	DisplayServer.window_set_position(far)
+	DisplayServer.window_set_size(Vector2i(size.get_slice("x", 0).to_int(), size.get_slice("x", 1).to_int()))
+	DisplayServer.window_set_position(far)
 
 
 func _ready() -> void:

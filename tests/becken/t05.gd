@@ -8,6 +8,13 @@ const STARTS := [Vector3(0, 33, -962), Vector3(-17.5, 34.6, Z), Vector3(7, 41.6,
 
 func spots() -> Array:
 	return [
+		{"name": "k_ankunft", "at": Vector3(0, 34, -965), "solid": false},
+		{"name": "k_oben", "at": Vector3(0, 40.4, -965), "solid": true},
+		{"name": "k_vogel", "cam": Vector3(-30, 135, -885), "look": Vector3(25, 40, -1060), "near": Vector3(0, 33, -962), "solid": false},
+		{"name": "k_vogel2", "cam": Vector3(150, 120, -1010), "look": Vector3(30, 45, -1085), "near": Vector3(0, 33, -962), "solid": false},
+		{"name": "k_luecke_l", "at": Vector3(-46, 40.4, -1010), "solid": true},
+		{"name": "k_luecke_r", "at": Vector3(51, 40.4, -1010), "solid": true},
+		{"name": "k_dahinter", "at": Vector3(44, 40.4, -1062), "solid": true},
 		{"name": "bucht", "cam": Vector3(0, 66, -906), "look": Vector3(2, 40, -1000), "near": Vector3(0, 33, -962), "solid": false},
 		{"name": "unten", "at": Vector3(-4, 31, -975), "yaw": 0.2, "pitch": 0.0},
 		{"name": "laden", "at": Vector3(-29, 29, Z), "wait": 2.2, "solid": false},

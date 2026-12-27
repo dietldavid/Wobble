@@ -16,6 +16,7 @@ var _set := {}
 
 
 func _initialize() -> void:
+	(load("res://scripts/core/controls.gd") as GDScript).call("away", "1600x900")
 	for a in OS.get_cmdline_user_args():
 		if a.contains(":") and not a.begins_with("streu="):
 			var part := a.split(":")

@@ -27,9 +27,9 @@ function Test-Window($n) { ($visual -contains $n) -or ($n -like '*-views') -or (
 function Start-Group($name) {
     $a = @('--path', "`"$root`"", '--log-file', "`"$logs\$name.godot.log`"")
     if ($name -in 'lint', 'klang') { $a += '--headless', '--script', "tests/$name.gd" }
-    elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*' -or $name -like '*-tempo' -or $name -like '*-lauf-*') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
-    elseif ($name -like 'ansicht-*' -or $name -like '*-views' -or $name -like '*-bild') { $a += '--disable-vsync', '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
-    elseif ($visual -contains $name) { $a += '--disable-vsync', '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
+    elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*' -or $name -like '*-tempo' -or $name -like '*-lauf-*') { $a += '--disable-vsync', '--resolution', '1x1', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--fenster=1920x1080', '--test', "--group=$name" }
+    elseif ($name -like 'ansicht-*' -or $name -like '*-views' -or $name -like '*-bild') { $a += '--disable-vsync', '--fixed-fps', '30', '--resolution', '1x1', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--fenster=1280x720', '--test', "--group=$name" }
+    elseif ($visual -contains $name) { $a += '--disable-vsync', '--fixed-fps', '60', '--resolution', '1x1', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--fenster=1600x900', '--test', "--group=$name" }
     else { $a += '--headless', '--fixed-fps', $(if ($name -eq 'anzeige') { '100' } else { '120' }), '--', '--test', "--group=$name", "--limit=$($(if ($name -like 'b00-*') { 230 } else { 110 }))" }
     $p = Start-Process $godot.FullName $a -PassThru -NoNewWindow -RedirectStandardOutput "$logs\$name.txt" -RedirectStandardError "$logs\$name.err.txt"
     $null = $p.Handle

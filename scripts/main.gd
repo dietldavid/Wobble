@@ -18,6 +18,10 @@ func _ready() -> void:
 		Game.save_path = "user://test_%d.json" % OS.get_process_id()
 	else:
 		Game.load_save()
+		if DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS): # override.cfg gilt den Testläufen, hier spielt jemand
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, false)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			get_window().grab_focus()
 	if test and ResourceLoader.exists("res://tests/autotest.gd"):
 		var tests := load("res://tests/autotest.gd") as GDScript
 		if tests == null or not tests.can_instantiate():
