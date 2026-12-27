@@ -9,8 +9,8 @@ varying vec3 ort;
 
 float korn(vec2 p, float rund) { // Rauschen, das in x nach rund Feldern nahtlos schließt
 	vec2 i = floor(p);
-	float x0 = mod(i.x, rund);
-	float x1 = mod(i.x + 1.0, rund);
+	float x0 = floor(mod(i.x + 0.5, rund)); // + 0.5: genau auf dem Vielfachen rundet die Grafikkarte mal so, mal so, das gab eine Naht
+	float x1 = floor(mod(i.x + 1.5, rund));
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	vec4 h = fract(sin(vec4(dot(vec2(x0, i.y), vec2(127.1, 311.7)), dot(vec2(x1, i.y), vec2(127.1, 311.7)), dot(vec2(x0, i.y + 1.0), vec2(127.1, 311.7)), dot(vec2(x1, i.y + 1.0), vec2(127.1, 311.7)))) * 43758.5);

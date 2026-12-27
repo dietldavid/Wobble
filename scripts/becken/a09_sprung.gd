@@ -81,7 +81,7 @@ func build() -> void:
 	_dam()
 	_make_raft()
 	whale = Wal.new(SIZE)
-	whale.stone = Color(1.0, 0.66, 0.5)
+	whale.stone = Color(0.55, 0.78, 1.0) # Kandiszucker, hautfarben sähe er nackt aus
 	add_child(whale)
 	var lean := Basis(Vector3.RIGHT, deg_to_rad(TILT))
 	_apex = Transform3D(lean, NOSE_AT - lean * (Wal.NOSE * SIZE))
@@ -122,15 +122,28 @@ func _dam() -> void:
 	for q: Array in [[1.5, 102.4, 1.1, Color(0.95, 0.4, 0.55)], [8.0, 101.4, 0.8, Color(1, 0.95, 0.88)], [16.0, 100.7, 0.8, Color(1, 0.95, 0.88)]]: # Bänder aus Zuckerguss
 		var band := Kit.lathe([Vector2(q[1] - 0.6, q[2]), Vector2(q[1] + 0.35, q[2] * 0.75), Vector2(q[1] + 0.6, 0), Vector2(q[1] + 0.4, -q[2] * 0.75), Vector2(q[1] - 0.6, -q[2])] as Array[Vector2], 144)
 		m.add(band, Transform3D(Basis.IDENTITY, Vector3.UP * float(q[0])), q[3], Teig.GUSS)
-	for inside in 2: # Zuckerguss läuft über die Kante
+	var turns := PackedFloat32Array() # vorn, wo man hinkommt, fein, hinten grob
+	var step := 0.0
+	while step < TAU:
+		turns.append(step)
+		step += 0.0034 if absf(step - PI / 2) < 0.95 else 0.013
+	turns.append(TAU)
+	for inside in 2: # Zuckerguss läuft in runden Nasen über die Kante
 		var sign_ := -1.0 if inside else 1.0
-		m.sheet(288, 10, func(i: int, j: int) -> Vector3:
-			var a := TAU * i / 288.0
-			var drip := 3.2 + 2.6 * absf(sin(a * 31.0)) ** 3.0 + 1.6 * absf(sin(a * 17.0 + 1.0)) ** 2.0
-			var v := j / 10.0
-			var top := 26.35 - maxf(v - 0.45, 0.0) / 0.55 * drip
-			var r := (87.0 + sign_ * 13.0 * smoothstep(0.0, 0.5, v)) + sign_ * (0.55 - 0.5 * smoothstep(0.9, 1.0, v)) * smoothstep(0.0, 0.2, v)
-			return Vector3(cos(a) * r, top - 0.7 * smoothstep(0.32, 0.5, v) * (1.0 - smoothstep(0.5, 0.7, v)), sin(a) * r), Color(1, 0.4, 0.58), Teig.GUSS, Callable(), inside == 1)
+		m.sheet(11, turns.size() - 1, func(j: int, i: int) -> Vector3:
+			var a := turns[i]
+			var drip := 1.5 + 5.4 * Tortenwand.nose(a * 100.0, 100.0 * TAU / 236.0, 3.0 + inside) * (0.7 + 0.3 * sin(a * 17.0))
+			var row: Array = [[0.0, 26.35], [4.0, 26.36], [9.0, 26.4], [11.6, 26.35], [12.9, 25.95], [13.45, 25.2], [13.5, 25.0 - drip * 0.4], [13.6, 25.0 - drip * 0.75], [13.85, 25.0 - drip * 0.92], [13.8, 25.0 - drip], [13.3, 24.8 - drip], [12.7, 25.1 - drip]][j]
+			var r := 87.0 + sign_ * float(row[0]) + (clampf((25.0 - float(row[1])) * 0.08, 0.0, 0.6) if not inside else 0.0)
+			return Vector3(cos(a) * r, row[1], sin(a) * r), Color(1, 0.4, 0.58), Teig.GUSS, func(j: int, _i: int) -> float: return [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.95, 0.75, 0.55, 0.45][j], inside == 0)
+	for i in 48: # Sahnegirlanden zwischen den Macarons
+		var a0 := TAU * (i * 2 + 0.5) / 96.0
+		var swag := PackedVector3Array()
+		for k in 17:
+			var f := k / 16.0
+			var a := a0 + TAU / 48.0 * f
+			swag.append(Vector3(cos(a) * 100.95, 15.9 - 2.6 * 4.0 * f * (1.0 - f) * 0.75 + 0.14 * absf(sin(k * PI / 2.0)), sin(a) * 100.95))
+		m.add(Kit.tube(swag, 0.42, 8), Transform3D.IDENTITY, Teig.CREAM, Teig.SAHNE)
 	Teig.show(fern, m.mesh(), POT)
 	var body := StaticBody3D.new()
 	body.collision_layer = Walkable.LAYER_SOLID | Walkable.LAYER_CAMERA
@@ -140,7 +153,13 @@ func _dam() -> void:
 	body.add_child(col)
 	body.position = POT
 	fern.add_child(body)
-	var lists := {"macaron": [], "kirsche": [], "sahne_tupfen": [], "zuckerstange": []}
+	var rope: Array[Transform3D] = [] # gespritzte Sahnestränge auf den Bändern, nur auf der Seite, von der man kommt
+	for y: float in [8.0, 16.6]:
+		for i in 150:
+			var a := PI / 2 + (i - 74.5) * 0.0198
+			rope.append(Transform3D(Basis(Vector3(-sin(a), 0, cos(a)), Vector3(cos(a), 0, sin(a)), Vector3.UP).orthonormalized().scaled(Vector3(1.0, 1.25, 1.5)), POT + Vector3(cos(a) * (101.55 if y < 10.0 else 100.9), y, sin(a) * (101.55 if y < 10.0 else 100.9))))
+	Konfekt.scatter(fern, "sahne_wulst", rope)
+	var lists := {"macaron": [], "kirsche": [], "sahne_tupfen": [], "zuckerstange": [], "stadt_erdbeere": []}
 	for i in 96:
 		var a := TAU * (i + 0.5) / 96.0
 		var out := Vector3(cos(a), 0, sin(a))
@@ -149,6 +168,8 @@ func _dam() -> void:
 			lists["macaron"].append(Transform3D((face * Basis(Vector3.RIGHT, PI / 2)).scaled(Vector3.ONE * Teig.fit("macaron", 5.2)), POT + out * 100.6 + Vector3.UP * 12.0))
 		else:
 			lists["kirsche"].append(Transform3D(face.scaled(Vector3.ONE * Teig.fit("kirsche", 2.8)), POT + out * 101.0 + Vector3.UP * 11.0))
+		if i % 2 == 0: # Erdbeeren in der unteren Reihe
+			lists["stadt_erdbeere"].append(Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out).scaled(Vector3.ONE * Teig.fit("stadt_erdbeere", 3.0)), POT + Vector3(cos(a + 0.0327), 0, sin(a + 0.0327)) * 101.9 + Vector3.UP * 4.6))
 		for edge: float in [97.0, 77.0]:
 			var spot := POT + out * edge + Vector3.UP * 26.2
 			if absf(spot.x) < 9.0 and spot.z > POT.z: # hier kommt man an und hier geht es hinein
@@ -167,14 +188,16 @@ func _make_raft() -> void:
 	_raft = Node3D.new()
 	_raft.position = RAFT
 	add_child(_raft)
-	var m := Teig.Masse.new()
-	m.add(Teig.brick(Vector3(11.4, 1.3, 11.4), 0.45), Transform3D(Basis.IDENTITY, Vector3(0, -0.66, 0)), Teig.WAFER, Teig.WAFFEL)
+	Konfekt.model(_raft, "sprung_floss")
+	var streu: Array[Transform3D] = []
+	for i in 44: # Streusel auf dem Gussrand
+		var s := fmod(i * 0.618, 1.0) * 10.4 - 5.2
+		streu.append(Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * Teig.fit("streusel", 0.42)), Basis(Vector3.UP, (i % 4) * PI / 2) * Vector3(s, 0.0, 5.42 + 0.14 * sin(i * 3.0))))
+	Konfekt.scatter(_raft, "streusel", streu, {"tints": [Color("#ff4f7b"), Color("#ffc93c"), Color("#37b6f6"), Color.WHITE, Color("#7fd94a")]})
 	for i in 4:
-		var turn := Basis(Vector3.UP, i * PI / 2)
-		m.add(Kit.tube(PackedVector3Array([turn * Vector3(-5.6, -0.35, 5.6), turn * Vector3(0, -0.35, 5.75), turn * Vector3(5.6, -0.35, 5.6)]), 0.55, 14), Transform3D.IDENTITY, Color(0.96, 0.45, 0.55), Teig.GUMMI)
-		m.add(Kit.swirl(0.8, 1.2), Transform3D(Basis.IDENTITY, turn * Vector3(4.9, 0, 4.9)), Teig.CREAM, Teig.SAHNE)
-	Teig.show(_raft, m.mesh())
-	Konfekt.model(_raft, "kirsche", Vector3(4.9, 1.0, 4.9), {"scale": Teig.fit("kirsche", 1.2)})
+		var at := Basis(Vector3.UP, i * PI / 2) * Vector3(4.95, -0.04, 4.95)
+		Konfekt.model(_raft, "sahne_tupfen", at, {"scale": Teig.fit("sahne_tupfen", 1.7), "turn": i * 1.3})
+	Konfekt.model(_raft, "kirsche", Vector3(4.95, 1.25, 4.95), {"scale": Teig.fit("kirsche", 1.2)})
 
 
 # --- Wasserkrone und Tropfen ---
@@ -189,27 +212,8 @@ func _make_crown() -> void:
 	_syrup.backlight_enabled = true # die Abendsonne scheint durch
 	_syrup.backlight = Color(0.9, 0.35, 0.3)
 	_syrup.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var m := Teig.Masse.new()
-	m.sheet(96, 8, func(i: int, j: int) -> Vector3: # niedriger Rand, aus dem die Finger wachsen
-		var a := TAU * i / 96.0
-		var v := j / 8.0
-		var high := 2.2 + 0.9 * sin(a * 15.0) + 0.5 * sin(a * 7.0)
-		var r := 7.2 + 2.2 * v * v
-		return Vector3(cos(a) * r, high * v - 0.6, sin(a) * r), CARAMEL, Teig.KARAMELL)
-	m.sheet(96, 8, func(i: int, j: int) -> Vector3:
-		var a := TAU * i / 96.0
-		var v := j / 8.0
-		var high := 2.2 + 0.9 * sin(a * 15.0) + 0.5 * sin(a * 7.0)
-		var r := 6.8 + 2.55 * v * v
-		return Vector3(cos(a) * r, high * v - 0.6, sin(a) * r), CARAMEL, Teig.KARAMELL, Callable(), true)
-	for q: Array in STAIR:
-		var a := deg_to_rad(float(q[0]))
-		_finger(m, a, float(q[1]), float(q[2]) - SEA, 1.65)
-	for i in 9: # Schmuck ringsum, wo niemand klettert
-		var a := deg_to_rad(-34.0 - i * 16.5)
-		_finger(m, a, 10.5 + 1.2 * sin(i * 2.4), 3.0 + 1.6 * absf(sin(i * 1.7)), 0.7)
 	_crown = MeshInstance3D.new()
-	_crown.mesh = m.mesh()
+	_crown.mesh = Konfekt.mesh("sprung_krone") # die Tritte im Modell stehen nach STAIR
 	_wet.append(_crown)
 	_crown.position = RING
 	_crown.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -220,12 +224,18 @@ func _make_crown() -> void:
 	for i in AWAY.size(): # frei schwebende Riesentropfen
 		_tread(AWAY[i])
 		var blob := MeshInstance3D.new()
-		blob.mesh = Teig.wear(_blob(1.75 if i < 2 else 2.2), CARAMEL, Teig.KARAMELL)
+		blob.mesh = Konfekt.mesh("sprung_tropfen")
+		blob.scale = Vector3.ONE * (1.75 if i < 2 else 2.2)
 		_wet.append(blob)
 		_tips[-1].r = 1.7 if i < 2 else 2.1
 		_tips[-1].add_child(blob)
 	_drops.transform_format = MultiMesh.TRANSFORM_3D
-	_drops.mesh = Teig.wear(Kit.sphere(1.0), CARAMEL, Teig.KARAMELL)
+	var ball := SphereMesh.new() # leicht: es fliegen fast zweihundert
+	ball.radius = 1.0
+	ball.height = 2.0
+	ball.radial_segments = 26
+	ball.rings = 13
+	_drops.mesh = Teig.wear(Kit.uncolored(ball), CARAMEL, Teig.KARAMELL)
 	_drops.instance_count = DROPS
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
@@ -261,25 +271,6 @@ func _tread(at: Vector3) -> void:
 	t.note = _tips.size() + 1
 	add_child(t)
 	_tips.append(t)
-
-
-## Flacher Tropfen, oben bei y = 0 begehbar, unten rund auslaufend.
-static func _blob(r: float) -> ArrayMesh:
-	return Kit.lathe([Vector2(0, 0), Vector2(r * 0.72, -0.02), Vector2(r * 0.92, -0.12), Vector2(r * 1.03, -0.4), Vector2(r * 1.02, -0.75), Vector2(r * 0.86, -1.15), Vector2(r * 0.55, -1.6), Vector2(r * 0.2, -2.0), Vector2(0, -2.15)] as Array[Vector2], 28)
-
-
-func _finger(m: Teig.Masse, a: float, r: float, high: float, wide: float) -> void:
-	var line := PackedVector3Array()
-	for k in 9:
-		var v := k / 8.0
-		var rr := lerpf(7.6, r, smoothstep(0.0, 0.8, v))
-		line.append(Vector3(cos(a) * rr, lerpf(0.2, high - 0.7, v), sin(a) * rr))
-	m.sheet(12, 8, func(i: int, j: int) -> Vector3:
-		var b := TAU * i / 12.0
-		var thick := lerpf(1.7, 0.55, smoothstep(0.0, 0.8, j / 8.0)) * (0.7 + wide * 0.2)
-		var side := Vector3(-sin(a), 0, cos(a))
-		return line[j] + side * cos(b) * thick * 1.25 + Vector3(cos(a), 0, sin(a)) * sin(b) * thick, CARAMEL, Teig.KARAMELL, Callable(), true)
-	m.add(_blob(wide), Transform3D(Basis.IDENTITY, Vector3(cos(a) * r, high, sin(a) * r)), CARAMEL, Teig.KARAMELL)
 
 
 ## 0 … 1: wie weit die Krone steht.

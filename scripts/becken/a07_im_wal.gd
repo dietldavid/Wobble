@@ -52,7 +52,12 @@ func build() -> void:
 	shaft.position = Vector3(HEART.x, LEDGE - 0.1, HEART.z)
 	add_child(shaft)
 	_veins = StandardMaterial3D.new()
-	_veins.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_veins.roughness = 0.25 # rund und von innen leuchtend; nah an der Kamera lösen sie sich auf
+	_veins.emission_enabled = true
+	_veins.rim_enabled = true
+	_veins.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	_veins.distance_fade_min_distance = 2.5
+	_veins.distance_fade_max_distance = 7.0
 	_throat()
 	_tunnel()
 	_shaft_walls()
@@ -155,9 +160,9 @@ func _throat() -> void:
 	var r := slide.r
 	var tube := slide.way.ribbon(func(k: float, s: float) -> Vector2:
 		var a := PI * k
-		var rr := r * (1.0 + 0.07 * pow(maxf(0.0, cos(s * 1.25)), 3.0) * (0.3 - 0.7 * cos(a)) + 0.02 * sin(a * 6.0 + s))
+		var rr := r * (1.0 + 0.07 * pow(maxf(0.0, cos(s * 1.25)), 3.0) * (0.3 - 0.7 * cos(a)) + 0.035 * (1.0 - _pad(a * 3.0, s * 0.5)))
 		return Vector2(sin(a) * rr, r - cos(a) * rr), 28, 0.0, INF, 0.5)
-	Teig.part(self, tube, Color(0.55, 0.06, 0.34), Teig.GUMMI, Vector3.ZERO, {"thick": 0.9}).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	Teig.part(self, tube, Color(0.88, 0.2, 0.46), Teig.GUMMI, Vector3.ZERO, {"thick": 0.9}).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for i in 5: # leuchtende Adern in der Röhre
 		var line := PackedVector3Array()
 		for j in int(slide.way.length):
@@ -188,7 +193,12 @@ func _girth(z: float) -> Vector3:
 func _tone(a: float, z: float) -> Color:
 	var up := 0.5 - 0.5 * cos(a)
 	var blot := 0.5 + 0.5 * sin(a * 5.0 + z * 0.35) * sin(z * 0.5 - a * 3.0)
-	return Color(0.2, 0.04, 0.34).lerp(Color(0.66, 0.07, 0.36), smoothstep(0.1, 0.8, up)).lerp(Color(0.4, 0.05, 0.42), blot * 0.55)
+	return Color(0.5, 0.12, 0.56).lerp(Color(0.96, 0.26, 0.5), smoothstep(0.1, 0.8, up)).lerp(Color(0.72, 0.16, 0.6), blot * 0.55)
+
+
+## Gesteppte Schleimhaut: 1 mitten im Polster, 0 in der Naht. u und v in Polstern gezählt.
+func _pad(u: float, v: float) -> float:
+	return sqrt(absf(sin(PI * u)) * absf(sin(PI * (v + 0.5 * floorf(u)))))
 
 
 func _hull(z: float, a: float) -> Vector3:
@@ -204,7 +214,13 @@ func _tunnel() -> void:
 		var at := _hull(z, TAU * i / 44.0)
 		return at + Vector3(0, 0.22 * sin(z * 0.9 + i), 0), Color.WHITE, Teig.GUMMI, Callable(), false, func(i: int, j: int) -> Color: return _tone(TAU * i / 44.0, -j))
 	var mesh := m.mesh()
-	Teig.show(self, mesh).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED # drinnen scheint keine Sonne
+	var fine := Teig.Masse.new() # sichtbar ist eine feinere Haut: gepolstert, die Nähte liegen hinter der festen Form
+	fine.sheet(144, rows_n * 2, func(i: int, j: int) -> Vector3:
+		var z := j * -0.5
+		var a := TAU * i / 144.0
+		var at := _hull(z, a)
+		return at + (at - Vector3(X, _girth(z).x, z)).normalized() * 0.55 * (1.0 - _pad(i / 8.0, z / 2.6)) + Vector3(0, 0.2 * sin(z * 0.9 + a * 7.0), 0), Color.WHITE, Teig.GUMMI, func(i: int, j: int) -> float: return 0.68 + 0.32 * _pad(i / 8.0, j * -0.5 / 2.6), false, func(i: int, j: int) -> Color: return _tone(TAU * i / 144.0, j * -0.5).lerp(Color(1.0, 0.62, 0.74), 0.22 * _pad(i / 8.0, j * -0.5 / 2.6)))
+	Teig.show(self, fine.mesh()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED # drinnen scheint keine Sonne
 	var arcs := Teig.Masse.new()
 	for k in 21: # Rippen
 		var z := -4.0 - k * 8.0
@@ -240,10 +256,14 @@ func _tunnel() -> void:
 		_lamp(Vector3(X + (7.0 if i % 2 else -7.0), 49, -14.0 - i * 18.0), WalTeile.CYAN if i % 2 else Color(1, 0.4, 0.75), 19.0)
 	var fold := HausTeile.Boden.new(Vector3(X, LEDGE, (LEDGE_Z + END) / 2 + 1.5), Vector3(19, 9.0, LEDGE_Z - END - 3.0)) # Magenfalte
 	add_child(fold)
-	var f := Teig.Masse.new()
-	f.add(Teig.brick(Vector3(19, 9.0, LEDGE_Z - END - 3.0), 0.9), Transform3D(Basis.IDENTITY, Vector3(X, LEDGE - 4.5, (LEDGE_Z + END) / 2 + 1.5)), Color(1.0, 0.45, 0.62), Teig.GUMMI)
-	for i in 5: # Falten an der Vorderseite
-		f.add(Kit.tube(PackedVector3Array([Vector3(X - 9, LEDGE - 1.2 - i * 1.2, LEDGE_Z + 0.05), Vector3(X, LEDGE - 1.5 - i * 1.2, LEDGE_Z + 0.35), Vector3(X + 9, LEDGE - 1.2 - i * 1.2, LEDGE_Z + 0.05)]), 0.35, 8), Transform3D.IDENTITY, Color(0.85, 0.25, 0.48), Teig.GUMMI)
+	var f := Teig.Masse.new() # weiche Lippe: oben flach, vorn in Wülsten heruntergefaltet
+	var front := [[LEDGE_Z - END - 3.0, 0.0], [6.0, 0.0], [2.0, 0.0], [0.9, -0.03], [0.35, -0.2], [0.02, -0.6]]
+	for i in 25: # je Wulst vier Stützpunkte
+		front.append([0.35 - 0.62 * sqrt(absf(sin(PI * (i + 1) / 4.0))), -0.75 - i * 0.33])
+	f.sheet(front.size() - 1, 40, func(i: int, j: int) -> Vector3:
+		var x := (j / 40.0 - 0.5) * 19.0
+		var sag := 0.35 * sin(x * 0.45 + i * 0.12) if i > 5 else 0.0
+		return Vector3(X + x, LEDGE + float(front[i][1]) + sag * 0.4, LEDGE_Z - float(front[i][0]) + sag * 0.5), Color.WHITE, Teig.GUMMI, func(i: int, _j: int) -> float: return 1.0 if i < 6 else 0.55 + 0.45 * sqrt(absf(sin(PI * (i - 5) / 4.0))), false, func(i: int, j: int) -> Color: return Color(1.0, 0.56, 0.7).lerp(Color(0.86, 0.24, 0.5), smoothstep(4.0, 16.0, i)).lerp(Color(1.0, 0.75, 0.8), 0.25 * sin(j * 0.7) * sin(i * 0.9)))
 	Teig.show(self, f.mesh())
 
 
@@ -366,12 +386,27 @@ func _shaft_walls() -> void:
 		var dome := sqrt(maxf(1.0 - pow(clampf((y - 74.0) / 14.0, 0.0, 1.0), 2.0) * 0.93, 0.0))
 		var r := (SHAFT_R - 0.7 * rib + 0.25 * sin(a * 9.0 + y)) * dome
 		return Vector3(HEART.x + sin(a) * r, y, HEART.z + cos(a) * r)
-	m.sheet(44, 56, func(i: int, j: int) -> Vector3: return skin.call(gap + (TAU - 2 * gap) * i / 44.0, 36.0 + 52.0 * j / 56.0), Color.WHITE, Teig.GUMMI, Callable(), true, func(i: int, j: int) -> Color: return _tone(PI * (0.3 + 0.7 * j / 56.0) + 0.15 * sin(i * 0.9), -j * 1.4 + i))
-	m.sheet(10, 34, func(i: int, j: int) -> Vector3: return skin.call(-gap + 2 * gap * i / 10.0, 56.0 + 32.0 * j / 34.0), Color.WHITE, Teig.GUMMI, Callable(), true, func(i: int, j: int) -> Color: return _tone(PI * (0.6 + 0.4 * j / 34.0) + 0.15 * sin(i * 0.9), -j * 1.4 + i))
+	var puffy := func(a: float, y: float) -> Vector3:
+		var at: Vector3 = skin.call(a, y)
+		return at + (Vector3(at.x, 0, at.z) - Vector3(HEART.x, 0, HEART.z)).normalized() * 0.55 * (1.0 - _pad(a * 5.0, y / 2.5))
+	var paint := func(a: float, y: float) -> Color: return _tone(PI * (0.3 + 0.7 * (y - 36.0) / 52.0) + 0.15 * sin(a * 6.0), -1.5 * y + 8.0 * sin(a)).lerp(Color(1.0, 0.62, 0.74), 0.22 * _pad(a * 5.0, y / 2.5))
+	for part: Array in [[gap, TAU - gap, 36.0, 132, 104], [-gap, gap, 55.6, 24, 65]]:
+		var at_a := func(i: int) -> float: return lerpf(part[0], part[1], float(i) / part[3])
+		var at_y := func(j: int) -> float: return lerpf(part[2], 88.0, float(j) / part[4])
+		m.sheet(part[3], part[4], func(i: int, j: int) -> Vector3: return puffy.call(at_a.call(i), at_y.call(j)), Color.WHITE, Teig.GUMMI, func(i: int, j: int) -> float: return 0.68 + 0.32 * _pad(float(at_a.call(i)) * 5.0, float(at_y.call(j)) / 2.5), true, func(i: int, j: int) -> Color: return paint.call(at_a.call(i), at_y.call(j)))
+	var lip := PackedVector3Array() # Wulst um die Öffnung verdeckt die Naht zwischen Bauch und Schacht
+	for i in 41:
+		var w := PI * 1.3 * (i / 40.0 - 0.5)
+		var x := sin(w) * 7.75
+		lip.append(Vector3(X + x, 48.5 + cos(w) * 7.75, HEART.z + sqrt(SHAFT_R * SHAFT_R - x * x) - 0.1))
+	m.add(Kit.tube(lip, 0.95, 12), Transform3D.IDENTITY, Color(1.0, 0.42, 0.62), Teig.GUMMI, 0.9)
 	Teig.show(self, m.mesh()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for i in 20:
 		var a := gap + 0.12 + (TAU - 2 * gap - 0.24) * i / 19.0
 		wall(Vector3(HEART.x + sin(a) * (SHAFT_R + 0.7), 64, HEART.z + cos(a) * (SHAFT_R + 0.7)), Vector3(5.2, 60, 2), a)
+	for i in 3: # über dem Bauch schloss die Wand bisher nur im Bild: Die Kamera rutschte hinaus
+		var a := (i - 1) * 0.34
+		wall(Vector3(HEART.x + sin(a) * (SHAFT_R + 0.9), 73.0, HEART.z + cos(a) * (SHAFT_R + 0.9)), Vector3(5.6, 32.0, 2), a)
 	for n in 3: # Spirale aus Adern hinauf zum Blasloch
 		var line := PackedVector3Array()
 		for k in 271:
@@ -656,9 +691,11 @@ func _heartbeat(delta: float) -> void:
 	_beat += delta * (1.2 + 1.3 * _excited)
 	var f := fmod(_beat, 1.0)
 	var thump := exp(-f * 7.0) + 0.7 * exp(-maxf(f - 0.28, 0.0) * 8.0) * (1.0 if f > 0.28 else 0.0)
-	_veins.albedo_color = Color(0.35, 1.5, 1.8) * (0.45 + 1.0 * thump)
+	_veins.albedo_color = Color(0.2, 0.75, 0.9)
+	_veins.emission = Color(0.12, 0.75, 0.92)
+	_veins.emission_energy_multiplier = 0.55 + 1.1 * thump
 	for i in _lamps.size():
-		_lamps[i].light_energy = 1.7 + 1.6 * thump
+		_lamps[i].light_energy = 2.3 + 1.6 * thump
 	_heart.position.y = shaft.position.y + 6.6 + 0.25 * sin(Waves.time * 1.3)
 	_heart.scale = Vector3.ONE * (1.0 + 0.09 * thump + 0.12 * _excited)
 	_heart.rotation.y = 0.35 * sin(Waves.time * 0.5)

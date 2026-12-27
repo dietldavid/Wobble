@@ -2,6 +2,28 @@ class_name HausTeile
 ## Bausteine der Versunkenen Konditorei: Boden, Beere als Kanonenkugel, Rollladen, Deckel, Zahnrad …
 
 
+## Glatter Balken entlang einer Linie in der Bildebene: wide quer dazu, deep in die Tiefe, runde Kanten, geschlossene Enden.
+static func band(m: Teig.Masse, line: PackedVector3Array, wide: float, deep: float, color: Color, stoff: int, thick := 0.6, round := 0.2) -> void:
+	var ring: Array[Vector2] = []
+	for c in 4:
+		var mid := Vector2((wide / 2 - round) * (1.0 if c in [0, 3] else -1.0), (deep / 2 - round) * (1.0 if c < 2 else -1.0))
+		for k in 4:
+			var a := PI / 2 * (c + k / 3.0)
+			ring.append(mid + Vector2(cos(a), sin(a)) * round)
+	var from := m.custom.size()
+	var last := line.size() - 1
+	var at := func(i: int, j: int) -> Vector3:
+		var along := (line[mini(j + 1, last)] - line[maxi(j - 1, 0)]).normalized()
+		var q := ring[i % 16]
+		return line[j] + Vector3(along.y, -along.x, 0) * q.x + Vector3.BACK * q.y
+	m.sheet(16, last, at, color, stoff)
+	for end in 2:
+		var j := last * end
+		m.sheet(16, 1, func(i: int, k: int) -> Vector3: return at.call(i, j) if k == 0 else line[j], color, stoff, Callable(), end == 0)
+	for i in range(from + 3, m.custom.size(), 4):
+		m.custom[i] = int(thick * 255)
+
+
 ## Fester, begehbarer Quader ohne eigenes Aussehen. top = Mitte der Oberseite.
 class Boden extends Walkable:
 	var size: Vector3
@@ -271,6 +293,7 @@ class Zahnrad extends AnimatableBody3D:
 		collision_mask = 0
 		var m := Teig.Masse.new()
 		var n := 36
+		var arc: Array[int] = []
 		for i in n:
 			var a := TAU * i / n
 			if fposmod(a * gaps / TAU, 1.0) > 1.0 - 3.3 * gaps / (TAU * r): # Lücke von 3,3 m
@@ -278,16 +301,31 @@ class Zahnrad extends AnimatableBody3D:
 			var turned := Basis(Vector3.BACK, a)
 			var piece := Vector3(1.0, TAU * r / n * 1.12, 6.4)
 			var at := turned * Vector3(r, 0, 0)
-			m.add(Teig.brick(piece, 0.16), Transform3D(turned, at), Color(0.86, 0.6, 0.3) if i % 2 else Color(0.8, 0.52, 0.25), Teig.KEKS)
-			m.add(Kit.sphere(0.2), Transform3D(Basis.IDENTITY, turned * Vector3(r, 0, 3.2)), Teig.DARK, Teig.SCHOKO)
+			arc.append(i)
 			if i % 3 == 1:
-				m.add(Teig.brick(Vector3(0.9, 0.7, 5.6), 0.2), Transform3D(turned, turned * Vector3(r + 0.8, 0, 0)), Color(0.72, 0.45, 0.2), Teig.KEKS)
+				m.add(Teig.brick(Vector3(1.1, 0.95, 5.4), 0.28), Transform3D(turned, turned * Vector3(r + 0.75, 0, 0)), Color(0.76, 0.48, 0.22), Teig.KEKS)
+			if i % 3 == 0:
+				m.add(Kit.sphere(0.24), Transform3D(Basis.from_scale(Vector3(1, 1, 0.6)), turned * Vector3(r, 0, 3.3)), [Color(1, 0.35, 0.5), Color(1, 0.8, 0.3), Color(0.4, 0.85, 0.8)][(i / 3) % 3], Teig.GUMMI)
 			var col := CollisionShape3D.new()
 			var box := BoxShape3D.new()
 			box.size = piece
 			col.shape = box
 			col.transform = Transform3D(turned, at)
 			add_child(col)
+		var from := 0
+		for k in arc.size(): # zusammenhängende Stücke als glatter Bogen
+			if k < arc.size() - 1 and arc[k + 1] == arc[k] + 1:
+				continue
+			var line := PackedVector3Array()
+			var rim := PackedVector3Array()
+			var steps := (arc[k] - arc[from] + 1) * 3
+			for q in steps + 1:
+				var a := TAU / n * (arc[from] - 0.54 + (arc[k] - arc[from] + 1.08) * q / steps)
+				line.append(Vector3(cos(a), sin(a), 0) * r)
+				rim.append(Vector3(cos(a) * (r - 0.02), sin(a) * (r - 0.02), 3.22))
+			HausTeile.band(m, line, 1.0, 6.4, Color(0.88, 0.62, 0.32), Teig.KEKS)
+			m.add(Kit.tube(rim, 0.13, 8), Transform3D.IDENTITY, Teig.CREAM, Teig.GUSS)
+			from = k + 1
 		Teig.show(self, m.mesh())
 
 	func _physics_process(delta: float) -> void:

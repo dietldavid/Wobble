@@ -55,20 +55,20 @@ func _wall(x0: float, x1: float, y0: float, y1: float, tone: Color, windows: Arr
 		for i in int((y1 - y0) / 1.7):
 			m.add(Teig.brick(Vector3(1.5 if i % 2 else 1.1, 1.5, 1.1), 0.22), Transform3D(Basis.IDENTITY, Vector3(x, y0 + 0.95 + i * 1.7 - y1, 0.1)), Teig.CREAM, Teig.GUSS)
 	for w: Vector4 in windows:
-		_window(m, light, Vector3(w.x, w.y - y1, 0.45), w.z, w.w)
+		window(m, light, Vector3(w.x, w.y - y1, 0.45), w.z, w.w)
 	Teig.show(node, m.mesh())
 	Teig.show(node, light.mesh(), Vector3.ZERO, {"glow": 1.5, "shadow": false})
 
 
 ## Bogenfenster mit Sahnerahmen, Sprossen, Vorhang und Fensterbrett.
-func _window(m: Teig.Masse, light: Teig.Masse, at: Vector3, wide: float, tall: float) -> void:
+static func window(m: Teig.Masse, light: Teig.Masse, at: Vector3, wide: float, tall: float, tone := WARM) -> void:
 	var r := wide / 2
 	var arc := PackedVector3Array([at + Vector3(-r, 0, 0.1)])
 	for k in 13:
 		var a := PI - PI * k / 12.0
 		arc.append(at + Vector3(cos(a) * r, tall - r + sin(a) * r, 0.1))
 	arc.append(at + Vector3(r, 0, 0.1))
-	light.sheet(1, 14, func(i: int, j: int) -> Vector3: return Vector3(arc[j].x, arc[j].y if i else at.y, at.z - 0.04), WARM, Teig.LICHT, Callable(), true, func(i: int, _j: int) -> Color: return Color(1.0, 0.62, 0.3) if i else Color(1.0, 0.84, 0.5))
+	light.sheet(1, 14, func(i: int, j: int) -> Vector3: return Vector3(arc[j].x, arc[j].y if i else at.y, at.z - 0.04), tone, Teig.LICHT, Callable(), true, func(i: int, _j: int) -> Color: return tone.darkened(0.12) if i else tone.lerp(Color(1.0, 0.95, 0.8), 0.45))
 	m.add(Kit.tube(arc, 0.26, 10), Transform3D.IDENTITY, Teig.CREAM, Teig.SAHNE)
 	m.add(Teig.brick(Vector3(0.18, tall - 0.2, 0.2), 0.08), Transform3D(Basis.IDENTITY, at + Vector3(0, tall / 2, 0.05)), Teig.WAFER, Teig.WAFFEL)
 	m.add(Teig.brick(Vector3(wide, 0.18, 0.2), 0.08), Transform3D(Basis.IDENTITY, at + Vector3(0, tall * 0.5, 0.05)), Teig.WAFER, Teig.WAFFEL)
@@ -87,7 +87,7 @@ func _piers() -> void:
 	var top := 47.8
 	for span: Vector2 in [Vector2(-42.2, DOOR.position.x), Vector2(DOOR.end.x, -17.6)]:
 		for i in 8:
-			m.add(Teig.brick(Vector3(span.y - span.x, 1.42, 0.9), 0.2), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2, 23.1 + i * 1.46 - top, 0)), [Color(0.93, 0.74, 0.5), Teig.CREAM][i % 2], [Teig.BISKUIT, Teig.GUSS][i % 2])
+			m.add(Teig.brick(Vector3(span.y - span.x, 1.42, 0.9), 0.2), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2, 23.1 + i * 1.5 - top, 0)), [Color(0.93, 0.74, 0.5), Teig.CREAM][i % 2], [Teig.BISKUIT, Teig.GUSS][i % 2])
 	Teig.show(_walls[0], m.mesh())
 
 
@@ -133,10 +133,29 @@ func _doorway() -> void:
 		for i in range(g, lights.size(), 3):
 			m.add(Kit.sphere(0.3), Transform3D(Basis.IDENTITY, lights[i]), Color(1.0, 0.82, 0.4), Teig.LICHT)
 		_bulbs.append(Teig.show(_yard, m.mesh(), Vector3.ZERO, {"glow": 1.0, "shadow": false}))
+	var shine := MeshInstance3D.new() # im Haus brennt Licht: Der Eingang ist das Hellste weit und breit
+	var pane := QuadMesh.new()
+	pane.size = DOOR.size + Vector2(0.4, 1.4)
+	shine.mesh = pane
+	shine.position = Vector3(DOOR.get_center().x, DOOR.get_center().y - 0.5, Z - 0.75)
+	var warm := ShaderMaterial.new()
+	warm.shader = preload("res://shaders/becken/hausglut.gdshader")
+	shine.material_override = warm
+	shine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_yard.add_child(shine)
+	var beam := SpotLight3D.new() # Lichtteppich auf dem Sand
+	beam.position = Vector3(-30, 32.5, Z - 0.5)
+	beam.light_color = Color(1.0, 0.74, 0.42)
+	beam.light_energy = 14.0
+	beam.spot_range = 34.0
+	beam.spot_angle = 52.0
+	beam.spot_attenuation = 0.7
+	_yard.add_child(beam)
+	beam.look_at_from_position(beam.position, Vector3(-28, 23.0, Z + 13.0))
 	_glow = OmniLight3D.new()
 	_glow.position = Vector3(-30, 29.5, Z + 4.0)
 	_glow.light_color = Color(1.0, 0.72, 0.4)
-	_glow.light_energy = 5.0
+	_glow.light_energy = 6.5
 	_glow.omni_range = 24.0
 	_glow.omni_attenuation = 0.9
 	add_child(_glow)
@@ -159,8 +178,8 @@ func _lamps() -> void:
 		var light := OmniLight3D.new()
 		light.position = way[i] + Vector3.UP * 29.0
 		light.light_color = Color(1.0, 0.75, 0.42)
-		light.light_energy = 2.6
-		light.omni_range = 13.0
+		light.light_energy = 3.4
+		light.omni_range = 15.0
 		_yard.add_child(light)
 	Teig.show(_yard, m.mesh())
 	Teig.show(_yard, glow.mesh(), Vector3.ZERO, {"glow": 0.9, "shadow": false})

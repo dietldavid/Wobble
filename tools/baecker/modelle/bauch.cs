@@ -20,6 +20,10 @@ static class Bauch
 		return new Model(form) { Tris = 2600, Cell = 0.024f, Thick = 0.8f, Collide = Collide.None };
 	}
 
+	/// <summary>Klangperle der Ketten, 1,9 m: rund auch aus der Nähe, mit zartem Bonbonwirbel.</summary>
+	[Model("bauch_perle")]
+	static Model Perle() => new(Ball(0.95f).Paint(h => new Look("#FFF1F6", Stoff.Porzellan).Mix("#FFB4D6", 0.7f * Smooth(0.15f, 0.6f, Sin(Atan2(h.P.Z, h.P.X) * 4 + h.P.Y * 3.2f)) * Smooth(0.93f, 0.7f, Abs(h.P.Y))))) { Tris = 3000, Cell = 0.028f, Ground = false, Collide = Collide.None };
+
 	/// <summary>Büschel Zotten: weiche Fingerchen, die sich im Kreis neigen.</summary>
 	[Model("bauch_zotten")]
 	static Model Zotten()

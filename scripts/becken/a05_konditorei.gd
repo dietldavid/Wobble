@@ -50,6 +50,8 @@ var _foam: Node3D
 var _cork: Node3D
 var _hands: Array[Node3D] = []
 var _cuckoo: Node3D
+var _wheels: Array[Node3D] = [] ## Zierräder im Turm
+var _deco := {} ## Einrichtung je Modell, siehe _put()
 var _lamps: Array[Dictionary] = []
 var _room := -1
 var _time := 0.0 ## s im selben Raum, ohne weiterzukommen
@@ -78,6 +80,7 @@ func build() -> void:
 	_store()
 	_attic()
 	_tower()
+	_furnish()
 	var zone := ViewZone.new(ViewZone.Kind.SIDE, Vector3(HOUSE.y - HOUSE.x, 66, 9), 22.0)
 	zone.position = Vector3((HOUSE.x + HOUSE.y) / 2, 55, Z)
 	add_child(zone)
@@ -133,6 +136,14 @@ func _bay() -> void:
 				continue
 			spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * Teig.fit(kind, sizes[kind] * rng.randf_range(0.7, 1.3))), Vector3(x, ground.call(x, z) - 0.1, z)))
 		Konfekt.scatter(self, kind, spots, {"sway": 0.5 if kind == "saitentang" else 0.0, "tints": [Color("#8e7bff"), Color("#ff7da6"), Color("#ffc46b"), Color("#5fd8d0")]})
+	var plates: Array[Transform3D] = [] # Trittkekse führen vom Wasserfall zur Tür
+	var trail := Curve3D.new()
+	for q: Vector3 in [Vector3(-1, 0, -966), Vector3(-9, 0, -983), Vector3(-15.5, 0, -994), Vector3(-22, 0, -1005), Vector3(-28, 0, -1015.5), Vector3(-30, 0, -1024)]:
+		trail.add_point(q)
+	for i in int(trail.get_baked_length() / 2.7):
+		var at := trail.sample_baked(1.0 + i * 2.7) + Vector3(0.8 * sin(i * 2.4), 0, 0.5 * cos(i * 1.7))
+		plates.append(Transform3D(Basis.from_euler(Vector3(0.05 * sin(i * 3.1), i * 1.3, 0.05 * cos(i * 2.2))).scaled(Vector3.ONE * Teig.fit("stadt_keks", 2.7 + 0.5 * sin(i * 1.9))), Vector3(at.x, ground.call(at.x, at.z) - 0.02, at.z)))
+	Konfekt.scatter(self, "stadt_keks", plates, {"glow": 0.1})
 	for i in 4:
 		var pos := Vector3([18.0, 30.0, 10.0, 26.0][i], 0, [-985.0, -996.0, -1003.0, -1010.0][i])
 		pos.y = ground.call(pos.x, pos.z)
@@ -181,8 +192,8 @@ func _paper(m: Teig.Masse, x0: float, x1: float, y0: float, y1: float, a: Color,
 
 
 func _shell() -> void:
-	var warm := [Color(0.93, 0.74, 0.5), Color(0.9, 0.62, 0.66)]
-	var cold := [Color(0.66, 0.8, 0.76), Color(0.9, 0.78, 0.6)]
+	var warm := [Color(1.0, 0.8, 0.5), Color(1.0, 0.66, 0.7)]
+	var cold := [Color(0.68, 0.92, 0.82), Color(1.0, 0.86, 0.6)]
 	var m := Teig.Masse.new()
 	_cake(m, -42, 32, 22.3, GROUND, warm, true)
 	for i in 4: # Sockel, vorn etwas vorgezogen
@@ -219,10 +230,11 @@ func _shell() -> void:
 		var wide: float = roof[1] - roof[0]
 		var mid: float = (roof[0] + roof[1]) / 2
 		r.add(Teig.brick(Vector3(wide, 1.5, 9.6), 0.3), Transform3D(Basis.IDENTITY, Vector3(mid, roof[2] + 0.5, Z - 0.2)), roof[3], Teig.GUSS)
-		var n := int(wide / 1.25)
-		for i in n:
-			var drop := 0.7 + 1.3 * absf(sin(i * 2.3 + mid))
-			r.add(Kit.sphere(0.62), Transform3D(Basis.from_scale(Vector3(1.0, drop * 1.6, 0.55)), Vector3(roof[0] + (i + 0.5) * wide / n, roof[2] + 0.3 - drop * 0.5, FRONT + 0.95)), roof[3], Teig.GUSS)
+		r.sheet(8, int(wide * 5.0), func(k: int, j: int) -> Vector3: # Guss läuft in einem Stück über die Kante
+			var x: float = roof[0] + wide * j / int(wide * 5.0)
+			var drop := 0.35 + 2.2 * Tortenwand.nose(x, 1.9, mid)
+			var row: Array = [[1.29, -1.6], [1.34, -0.5], [1.05, 0.1], [0.4, 0.32], [0.1 - drop * 0.45, 0.34], [0.1 - drop * 0.8, 0.42], [0.05 - drop, 0.36], [-0.05 - drop, 0.12], [0.1 - drop, -0.2]][k]
+			return Vector3(x, roof[2] + row[0], HausFront.Z + 0.35 + row[1]), roof[3], Teig.GUSS, func(k: int, _j: int) -> float: return [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.65, 0.5][k])
 		var k := int(wide / 4.0)
 		for i in k:
 			var at := Vector3(roof[0] + (i + 0.5) * wide / k, roof[2] + 1.15, Z + 1.0)
@@ -271,6 +283,109 @@ func _light_up(room: int) -> void:
 			t.tween_property(l.light, "light_energy", 3.6, 0.35)
 
 
+# --- Einrichtung ---
+
+func _put(kind: String, x: float, y: float, size: float, turn := 0.0, z := 1.1) -> void:
+	if not _deco.has(kind):
+		_deco[kind] = [] as Array[Transform3D]
+	(_deco[kind] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * Teig.fit(kind, size)), Vector3(x, y, BACK + z)))
+
+
+## Wandbrett mit Sahnekante auf Konsolen, darauf der Reihe nach, was in goods steht.
+func _board(m: Teig.Masse, x0: float, x1: float, y: float, goods: Array, size: float) -> void:
+	m.add(Teig.brick(Vector3(x1 - x0, 0.32, 1.7), 0.12), Transform3D(Basis.IDENTITY, Vector3((x0 + x1) / 2, y, BACK + 1.0)), Teig.WAFER, Teig.WAFFEL)
+	var rim := PackedVector3Array()
+	for i in int((x1 - x0) * 4.0) + 1:
+		rim.append(Vector3(x0 + 0.1 + i * 0.25 * (x1 - x0 - 0.2) / (x1 - x0), y + 0.02 + 0.06 * absf(sin(i * PI / 4.0)), BACK + 1.86))
+	m.add(Kit.tube(rim, 0.15, 8), Transform3D.IDENTITY, Teig.CREAM, Teig.SAHNE)
+	for x: float in [x0 + 0.7, x1 - 0.7]:
+		m.add(Teig.brick(Vector3(0.28, 0.9, 1.0), 0.13), Transform3D(Basis.IDENTITY, Vector3(x, y - 0.55, BACK + 0.65)), Teig.COCOA, Teig.SCHOKO)
+	var n := int((x1 - x0) / (size * 1.12))
+	for i in n:
+		var kind: String = goods[i % goods.size()]
+		_put(kind, x0 + (i + 0.5) * (x1 - x0) / n, y + 0.16, size * (1.0 + 0.12 * sin(i * 2.7)), 0.5 * sin(i * 1.9))
+
+
+## Täfelung unten an der Wand, Zierleiste oben, dazwischen bleibt die Tapete.
+func _panel(m: Teig.Masse, x0: float, x1: float, y0: float, y1: float, tone: Color, high := 3.4) -> void:
+	var n := roundi((x1 - x0) / 1.9)
+	var w := (x1 - x0) / n
+	for i in n:
+		m.add(Teig.brick(Vector3(w * 0.96, high, 0.4), 0.12), Transform3D(Basis.IDENTITY, Vector3(x0 + (i + 0.5) * w, y0 + 0.6 + high / 2, BACK + 0.2)), tone, Teig.GUSS)
+		m.add(Teig.brick(Vector3(w * 0.62, high * 0.68, 0.2), 0.1), Transform3D(Basis.IDENTITY, Vector3(x0 + (i + 0.5) * w, y0 + 0.65 + high / 2, BACK + 0.42)), tone.lightened(0.28), Teig.GUSS)
+	m.add(Teig.brick(Vector3(x1 - x0, 0.36, 0.75), 0.16), Transform3D(Basis.IDENTITY, Vector3((x0 + x1) / 2, y0 + 0.7 + high, BACK + 0.35)), Teig.CREAM, Teig.GUSS)
+	var trim := PackedVector3Array() # Sahnestuck unter der Decke
+	for i in int((x1 - x0) * 3.0) + 1:
+		trim.append(Vector3(x0 + i / 3.0, y1 - 0.45 - 0.16 * absf(sin(i * PI / 5.0)), BACK + 0.45))
+	m.add(Kit.tube(trim, 0.34, 9), Transform3D.IDENTITY, Teig.CREAM, Teig.SAHNE)
+
+
+## Wimpelkette unter der Decke.
+func _bunting(m: Teig.Masse, from: Vector3, to: Vector3, sag: float) -> void:
+	var rope := PackedVector3Array()
+	var n := int(from.distance_to(to) / 1.15)
+	for i in n + 1:
+		var t := float(i) / n
+		rope.append(from.lerp(to, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t))
+	m.add(Kit.tube(rope, 0.06, 5), Transform3D.IDENTITY, Teig.CREAM, Teig.ZUCKER)
+	for i in n:
+		var a := rope[i].lerp(rope[i + 1], 0.12)
+		var b := rope[i].lerp(rope[i + 1], 0.88)
+		m.sheet(2, 1, func(k: int, j: int) -> Vector3: return a.lerp(b, k / 2.0) if j == 0 else (a + b) / 2 + Vector3(0.12 * (k - 1), -1.05, 0.06), [Color(1, 0.36, 0.48), Color(1, 0.82, 0.3), Color(0.35, 0.8, 0.78), Color(0.68, 0.54, 1.0)][i % 4], Teig.GUSS)
+
+
+## Was die Zimmer bewohnt macht. Alles steht an der Rückwand, hinter der Spielebene, und hat keine Kollision.
+func _furnish() -> void:
+	var m := Teig.Masse.new()
+	var light := Teig.Masse.new()
+	# Laden
+	_panel(m, -40, -19, GROUND, 45, Color(0.98, 0.7, 0.74))
+	_board(m, -39.6, -29.6, 30.4, ["stadt_glas"], 1.5)
+	_board(m, -39.6, -29.6, 33.2, ["stadt_brot", "stadt_brezel", "stadt_brot", "stadt_glas"], 1.5)
+	_board(m, -39.6, -27.6, 41.4, ["toertchen", "macaron", "muffin", "donut"], 1.35)
+	for i in 3:
+		_put(["stadt_glas", "toertchen", "stadt_glas"][i], -38.4 + i * 2.7, GROUND + 2.7, [1.7, 1.5, 1.4][i], 0.3 * i, 1.6)
+	_put("stadt_bild", -21.3, 41.0, 2.8, 0.0, 0.2)
+	_put("stadt_kiste", -21.4, GROUND, 2.6, -0.2, 1.7)
+	_put("stadt_sack", -28.4, GROUND, 2.4, 0.25, 1.4)
+	_bunting(m, Vector3(-39.8, 44.6, BACK + 1.9), Vector3(-25.8, 44.7, BACK + 1.9), 0.8)
+	# Backstube
+	_panel(m, -16, 4, GROUND, 50, Color(0.62, 0.8, 0.78))
+	_board(m, -6.4, 3.4, 37.6, ["muffin", "loeffelbiskuit", "toertchen"], 1.5)
+	_put("stadt_sack", -5.6, GROUND, 2.7, 0.2, 1.5)
+	_put("stadt_sack", -3.4, GROUND, 2.4, -0.3, 1.3)
+	_put("stadt_kiste", 1.8, GROUND, 2.8, 0.15, 1.8)
+	_board(m, -7.4, 3.4, 42.6, ["stadt_rolle", "stadt_glas", "stadt_brot"], 1.7)
+	m.add(Kit.cyl(0.1, 0.1, 10.4), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-2, 48.6, BACK + 0.9)), Color(1.0, 0.8, 0.4), Teig.METALL) # Stange mit Kupferpfannen
+	for i in 6:
+		_put("stadt_pfanne", -6.6 + i * 1.8, 48.5, [2.6, 2.1, 2.9, 2.0, 2.5, 2.2][i], 0.0, 0.85)
+	# Lager
+	_panel(m, 10, 30, GROUND, ATTIC - 1.4, Color(0.78, 0.5, 0.36), 2.6)
+	for i in 7:
+		_put("stadt_sack", 11.6 + (i % 4) * 2.0 + 1.0 * (i / 4), GROUND + 1.75 * (i / 4), 2.5 + 0.2 * sin(i * 2.0), 0.35 * sin(i * 3.1), 1.4)
+	for i in 3:
+		_put("stadt_kiste", [21.2, 24.2, 22.6][i], GROUND + [0.0, 0.0, 1.95][i], 2.9, [0.1, -0.15, 0.05][i], 1.6)
+	_board(m, 23.4, 29.6, 31.4, ["stadt_glas", "stadt_brot"], 1.6)
+	_board(m, 23.4, 29.6, 35.0, ["stadt_brezel", "stadt_glas"], 1.6)
+	_board(m, 11.0, 23.0, 38.8, ["stadt_glas", "stadt_rolle", "stadt_glas", "loeffelbiskuit"], 1.6)
+	# Durchgang und Dachkammer
+	_put("stadt_bild", 7.0, 44.6, 2.4, 0.0, 0.2)
+	_panel(m, 10, 32, ATTIC, 54, Color(0.74, 0.62, 0.9), 1.7)
+	HausFront.window(m, light, Vector3(16.6, 48.0, BACK + 0.35), 3.4, 4.4, Color(0.5, 0.72, 1.0))
+	HausFront.window(m, light, Vector3(25.6, 48.0, BACK + 0.35), 3.4, 4.4, Color(0.5, 0.72, 1.0))
+	_put("stadt_truhe", 23.2, ATTIC, 3.0, 0.15, 1.6)
+	_put("stadt_kiste", 26.6, ATTIC, 2.5, -0.25, 1.6)
+	_put("stadt_brezel", 26.6, ATTIC + 1.55, 1.4, 0.4, 1.6)
+	_put("stadt_sack", 29.2, ATTIC, 2.3, 0.3, 1.4)
+	_put("stadt_bild", 21.1, 49.6, 2.6, 0.0, 0.2)
+	_put("stadt_glas", 14.4, ATTIC, 1.7, 0.0, 1.5)
+	_bunting(m, Vector3(10.2, 53.6, BACK + 1.9), Vector3(31.0, 53.6, BACK + 1.9), 1.0)
+	Teig.show(self, m.mesh())
+	Teig.show(self, light.mesh(), Vector3.ZERO, {"glow": 0.7, "shadow": false})
+	for kind: String in _deco:
+		Konfekt.scatter(self, kind, _deco[kind], {"tints": {"stadt_glas": [Color("#ff6a9a"), Color("#ffc93c"), Color("#5fd8b0"), Color("#8fb8ff")], "stadt_bild": [Color("#8fd8d0"), Color("#ffd9a0"), Color("#c9b0ff")], "macaron": [Color("#ff8fb0"), Color("#8fd8c8"), Color("#ffd36b")]}.get(kind, []), "shadow": true})
+
+
 # --- Laden ---
 
 func _prop(kind: String, pos: Vector3, size: float, turn := 0.0) -> void:
@@ -306,13 +421,14 @@ func _shop() -> void:
 		{"level": 0.55, "berry": Vector2(0.62, 0.13), "bell": Vector2(0.62, 0.88), "klecks": Vector2(0.27, 0.32)},
 		{"solid": true, "level": 0.55, "berry": Vector2(0.62, 0.7), "shot": true, "bell": Vector2(0.62, 0.9), "klecks": Vector2(0.24, 0.66)},
 		{"solid": true, "level": 0.55, "bell": Vector2(0.4, 0.9), "door": Vector2(0.86, 0.56), "open": true, "klecks": Vector2(0.2, 0.66), "arrows": [[Vector2(0.38, 0.66), Vector2(0.68, 0.66)]]}])
-	for k in 2: # Regale an der Rückwand
-		var y := 41.0 + k * 2.6
-		m.add(Teig.brick(Vector3(9, 0.35, 1.6), 0.15), Transform3D(Basis.IDENTITY, Vector3(-34.5, y, BACK + 1.0)), Teig.WAFER, Teig.WAFFEL)
-		for i in 5:
-			_prop(["toertchen", "macaron", "donut", "muffin", "kirsche"][(i + k * 2) % 5], Vector3(-38 + i * 1.75, y + 0.25, BACK + 1.1), 1.2, i * 0.8)
 	m.add(Teig.brick(Vector3(7, 2.4, 1.8), 0.1), Transform3D(Basis.IDENTITY, Vector3(-35.6, GROUND + 1.2, BACK + 1.6)), Color(0.9, 0.55, 0.62), Teig.GUSS) # Theke
 	m.add(Teig.brick(Vector3(7.6, 0.4, 2.3), 0.2), Transform3D(Basis.IDENTITY, Vector3(-35.6, GROUND + 2.5, BACK + 1.6)), Teig.CREAM, Teig.GUSS)
+	for i in 7: # Felder und Guss an der Theke
+		m.add(Teig.brick(Vector3(0.78, 1.5, 0.2), 0.12), Transform3D(Basis.IDENTITY, Vector3(-38.6 + i, GROUND + 1.0, BACK + 2.52)), Teig.CREAM if i % 2 else Color(1.0, 0.74, 0.78), Teig.GUSS)
+	m.sheet(4, 72, func(k: int, j: int) -> Vector3:
+		var x := -39.4 + 7.6 * j / 72.0
+		var drop := 0.15 + 0.55 * Tortenwand.nose(x, 0.95, 4.0)
+		return Vector3(x, GROUND + [2.6, 2.4, 2.35 - drop * 0.7, 2.3 - drop, 2.35 - drop][k], BACK + [2.78, 2.84, 2.82, 2.78, 2.6][k]), Color(1.0, 0.5, 0.62), Teig.GUSS, Callable(), true)
 	Teig.show(self, m.mesh())
 	door = HausTeile.Rollo.new(4.6)
 	door.position = Vector3(-18.6, 34.4, Z)
@@ -392,24 +508,19 @@ func _bakery() -> void:
 		{"solid": true, "level": 0.64, "klecks": Vector2(0.24, 0.75), "door": Vector2(0.84, 0.66), "open": true, "arrows": [[Vector2(0.42, 0.75), Vector2(0.66, 0.75)]]}])
 	for i in 13: # Flutmarke rundum
 		m.add(Teig.brick(Vector3(0.9, 0.22, 0.3), 0.3), Transform3D(Basis.IDENTITY, Vector3(-15.2 + i * 1.55, TIDE.y, BACK + 0.35)), Color(0.35, 0.75, 1.0), Teig.LICHT)
-	# Ofen
-	m.add(Teig.brick(Vector3(5.4, 5.4, 2.6), 0.12), Transform3D(Basis.IDENTITY, Vector3(-10, GROUND + 2.7, BACK + 1.6)), Color(0.86, 0.45, 0.5), Teig.PORZELLAN)
-	m.add(Teig.brick(Vector3(3.8, 2.4, 0.4), 0.2), Transform3D(Basis.IDENTITY, Vector3(-10, GROUND + 2.3, BACK + 3.0)), Color(1.0, 0.6, 0.2), Teig.LICHT)
-	for i in 4:
-		m.add(Kit.sphere(0.24), Transform3D(Basis.IDENTITY, Vector3(-11.6 + i * 1.07, GROUND + 4.4, BACK + 2.95)), Color(1, 0.85, 0.5), Teig.METALL)
-	m.add(Teig.brick(Vector3(8, 0.4, 1.8), 0.1), Transform3D(Basis.IDENTITY, Vector3(-1.5, 37.0, BACK + 1.1)), Teig.WAFER, Teig.WAFFEL)
+	Konfekt.model(self, "stadt_ofen", Vector3(-11, GROUND, BACK + 0.15))
+	m.add(Kit.cyl(0.55, 0.55, 15.0), Transform3D(Basis.IDENTITY, Vector3(-9.6, 43.4, BACK + 1.25)), Color(0.94, 0.54, 0.31), Teig.METALL) # Ofenrohr bis zur Decke
+	var heat := OmniLight3D.new()
+	heat.position = Vector3(-11, GROUND + 2.6, BACK + 4.6)
+	heat.light_color = Color(1.0, 0.55, 0.25)
+	heat.light_energy = 2.4
+	heat.omni_range = 8.0
+	add_child(heat)
 	Teig.show(self, m.mesh())
-	for i in 4:
-		_prop(["muffin", "loeffelbiskuit", "toertchen", "muffin"][i], Vector3(-4.6 + i * 2.0, 37.3, BACK + 1.2), 1.5, i)
 	# Kuckucksuhr meldet die Flut
-	var house := Teig.Masse.new()
-	house.add(Teig.brick(Vector3(2.8, 3.0, 1.2), 0.1), Transform3D(Basis.IDENTITY, Vector3(-12, 46, BACK + 0.8)), Teig.COCOA, Teig.KEKS)
-	for side: float in [-1.0, 1.0]:
-		house.add(Teig.brick(Vector3(2.6, 0.4, 1.8), 0.1), Transform3D(Basis(Vector3.BACK, side * -0.7), Vector3(-12 + side * 0.9, 47.9, BACK + 0.9)), Color(1.0, 0.6, 0.7), Teig.GUSS)
-	house.add(Kit.pillow(0.85, 0.2, 0.08), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-12, 45.7, BACK + 1.45)), Teig.CREAM, Teig.GUSS)
-	Teig.show(self, house.mesh())
+	Konfekt.model(self, "stadt_uhr", Vector3(-12.6, 45.9, BACK + 0.15))
 	_cuckoo = Node3D.new()
-	_cuckoo.position = Vector3(-12, 47.1, BACK + 0.6)
+	_cuckoo.position = Vector3(-12.6, 47.0, BACK + 0.6)
 	add_child(_cuckoo)
 	Teig.part(_cuckoo, Kit.sphere(0.42), Color(1, 0.85, 0.25), Teig.GUMMI)
 	Teig.part(_cuckoo, Kit.cyl(0.0, 0.16, 0.45), Color(1, 0.45, 0.1), Teig.ZUCKER, Vector3(0, -0.05, 0.5)).rotation.x = PI / 2
@@ -433,13 +544,16 @@ class Kruemelwand extends Node3D:
 	func _ready() -> void:
 		add_to_group("hittable")
 		add_to_group("pulse")
-		var m := Teig.Masse.new()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 3
-		for i in 26:
-			var turn := Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * 3.0)
-			m.add(Kit.pillow(0.5, 1.0, 0.25), Transform3D(turn * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.4)), Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-1.2, 1.6), rng.randf_range(-3.2, 3.4))), [Color(0.98, 0.86, 0.62), Color(0.9, 0.7, 0.45), Color(1, 0.8, 0.8)][i % 3], Teig.BISKUIT)
-		Teig.show(self, m.mesh())
+		var spots: Array[Transform3D] = [] # lose geschichtete Tortenstücke, dazwischen Krümel
+		for row in 3:
+			for k in 6:
+				var turn := Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), PI / 2 * (rng.randi() % 4) + rng.randf_range(-0.4, 0.4), rng.randf_range(-0.3, 0.3)))
+				spots.append(Transform3D(turn.scaled(Vector3.ONE * rng.randf_range(0.95, 1.2)), Vector3(rng.randf_range(-0.15, 0.15), -1.05 + row * 1.12, -3.0 + k * 1.25 + 0.5 * (row % 2) - 0.2)))
+		for i in 30:
+			spots.append(Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU).scaled(Vector3.ONE * rng.randf_range(0.16, 0.4)), Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(-1.55, -1.3) if i % 3 else rng.randf_range(-0.5, 1.6), rng.randf_range(-3.2, 3.4))))
+		Konfekt.scatter(self, "stadt_brocken", spots)
 		var body := StaticBody3D.new()
 		body.collision_layer = Walkable.LAYER_SOLID
 		_shape = CollisionShape3D.new()
@@ -473,8 +587,6 @@ func _store() -> void:
 	_dish(LID.x, GROUND, m)
 	for i in 13:
 		m.add(Teig.brick(Vector3(0.9, 0.22, 0.3), 0.3), Transform3D(Basis.IDENTITY, Vector3(10.8 + i * 1.55, TIDE.y, BACK + 0.35)), Color(0.35, 0.75, 1.0), Teig.LICHT)
-	for i in 7: # Zuckersäcke
-		m.add(Kit.sphere(1.0), Transform3D(Basis.from_scale(Vector3(1.1, 0.85, 0.9)), Vector3(12 + (i % 4) * 1.9 + 0.8 * (i / 4), GROUND + 0.7 + 1.35 * (i / 4), BACK + 1.6)), Color(0.93, 0.85, 0.72), Teig.BAISER)
 	for step: Array in STEPS:
 		m.add(Teig.brick(Vector3(step[1] - step[0], 0.5, 6.8), 0.12), Transform3D(Basis.IDENTITY, Vector3((step[0] + step[1]) / 2, step[2] - 0.25, Z)), Teig.WAFER, Teig.WAFFEL)
 		add_child(HausTeile.Boden.new(Vector3((step[0] + step[1]) / 2, step[2], Z), Vector3(step[1] - step[0], 0.5, 7.0)))
@@ -544,16 +656,23 @@ func _tower() -> void:
 	var deep := 8.4
 	var walls := [[31.0, 32.0, 54.0, 80.0], [45.0, 46.2, 44.0, 80.0]]
 	for w: Array in walls:
-		m.add(Teig.brick(Vector3(w[1] - w[0], w[3] - w[2], deep), 0.1), Transform3D(Basis.IDENTITY, Vector3((w[0] + w[1]) / 2, (w[2] + w[3]) / 2, Z)), glass, Teig.GUMMI, 0.35)
 		wall(Vector3((w[0] + w[1]) / 2, (w[2] + w[3]) / 2, Z), Vector3(w[1] - w[0], w[3] - w[2], deep), 0.0, Walkable.LAYER_SOLID)
 	for side: float in [-1.0, 1.0]: # Schultern und Hals
 		for i in 8:
 			var a := i / 7.0
 			var x := lerpf(6.9, 2.7, smoothstep(0.0, 1.0, a))
 			var y := 80.0 + 6.0 * a
-			m.add(Teig.brick(Vector3(1.3, 1.35, deep), 0.1), Transform3D(Basis(Vector3.BACK, side * 0.6 * sin(a * PI)), Vector3(mid + side * x, y, Z)), glass, Teig.GUMMI, 0.35)
 			wall(Vector3(mid + side * (x + 0.3), y, Z), Vector3(1.7, 1.2, deep), 0.0, Walkable.LAYER_SOLID)
-		m.add(Teig.brick(Vector3(1.1, 5.5, deep * 0.7), 0.1), Transform3D(Basis.IDENTITY, Vector3(mid + side * 2.6, 88.5, Z)), glass, Teig.GUMMI, 0.35)
+		var line := PackedVector3Array() # Wand, Schulter und Hals aus einem Guss
+		var shine := PackedVector3Array()
+		for i in 61:
+			var y := lerpf(54.0 if side < 0.0 else 44.0, 74.0, i / 20.0) if i < 20 else lerpf(74.0, 91.0, (i - 20) / 40.0)
+			var at := Vector3(mid + side * lerpf(7.05, 2.75, smoothstep(79.0, 86.5, y)), y, Z)
+			line.append(at)
+			if y > 58.0 and y < 86.0:
+				shine.append(at + Vector3(side * -0.1, 0, deep / 2 + 0.02))
+		HausTeile.band(m, line, 1.15, deep, glass, Teig.GUMMI, 0.35, 0.35)
+		m.add(Kit.tube(shine, 0.11, 6), Transform3D.IDENTITY, Color(0.86, 1.0, 0.92), Teig.GUSS) # Glanzkante
 		m.add(Teig.brick(Vector3(1.6, 1.0, deep * 0.8), 0.3), Transform3D(Basis.IDENTITY, Vector3(mid + side * 2.7, 91, Z)), Color(1.0, 0.8, 0.35), Teig.METALL)
 		wall(Vector3(mid + side * 2.7, 88.5, Z), Vector3(1.1, 6.0, deep), 0.0, Walkable.LAYER_SOLID)
 	for y: float in [53.5, 74.0]: # Lager der Zahnräder: schließen den Spalt zur Wand
@@ -565,9 +684,8 @@ func _tower() -> void:
 	for i in 5: # stehende Uhrwerke als Zierde
 		var at := Vector3(TOWER.x + 2.0 + (i * 4.7) - 9.0 * int(i > 2), 50.0 + i * 7.0, BACK + 0.5)
 		var r := 1.5 + 0.6 * (i % 3)
-		p.add(Kit.pillow(r, 0.4, 0.12), Transform3D(Basis(Vector3.RIGHT, PI / 2), at), Color(0.75, 0.55, 0.3), Teig.KEKS)
-		for k in 10:
-			p.add(Kit.sphere(0.32), Transform3D(Basis.IDENTITY, at + Vector3(cos(TAU * k / 10), sin(TAU * k / 10), 0) * r), Color(0.7, 0.48, 0.25), Teig.KEKS)
+		var wheel := Konfekt.model(self, "stadt_zahnrad", at + Vector3.BACK * 0.15, {"scale": r * 1.15})
+		_wheels.append(wheel)
 	Teig.show(self, p.mesh())
 	gate = HausTeile.Rollo.new(5.5)
 	gate.position = Vector3(31.6, ATTIC, Z)
@@ -637,6 +755,9 @@ func _physics_process(delta: float) -> void:
 		store.position.y = tide(clock - 1.2)
 		if was < TIDE.y - 1.0 and bakery.position.y >= TIDE.y - 1.0 and _room == 1:
 			_call_cuckoo()
+	if _room == 4 and not level.is_solid():
+		for i in _wheels.size():
+			_wheels[i].rotation.z += delta * (0.5 if i % 2 else -0.4)
 	for i in 2:
 		_hands[i].rotation.z = -TAU * clock / PERIOD * (1.0 if i == 0 else 1.0 / 12.0)
 	if level.here != nr or p.dead:

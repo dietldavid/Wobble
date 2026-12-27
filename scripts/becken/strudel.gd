@@ -126,24 +126,15 @@ func _cone() -> void:
 
 ## Bärchen in Donutringen und der Zylinder des Barons treiben mit.
 func _company() -> void:
-	_swim = MultiMesh.new()
-	_swim.transform_format = MultiMesh.TRANSFORM_3D
-	_swim.use_colors = true
-	_swim.mesh = Publikum.bear()
-	_swim.instance_count = 16
+	_swim = Publikum.herd(16)
 	_rings = MultiMesh.new()
 	_rings.transform_format = MultiMesh.TRANSFORM_3D
 	_rings.mesh = Konfekt.mesh("donut")
 	_rings.instance_count = 16
-	for i in 16:
-		_swim.set_instance_color(i, Publikum.TONES[i % 5])
 	for k in 2:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = _swim if k == 0 else _rings
-		if k == 0:
-			mi.material_override = Publikum.skin()
-		else:
-			Konfekt.look(mi, {"glow": 0.2})
+		Konfekt.look(mi, {"glow": 0.2 if k else 0.12})
 		mi.custom_aabb = AABB(O + Vector3(-60, DEEP - 20, -60), Vector3(120, HIGH - DEEP + 40, 120))
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(mi)

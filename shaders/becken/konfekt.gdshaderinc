@@ -17,7 +17,7 @@ const vec4 OBERFLAECHE[16] = {
 //                              Kacheln/m Relief Farbe in Poren  helle Kanten
 const vec4 RELIEF[16] = {
 	vec4(0.60, 0.10, 0.05, 0.10), vec4(0.80, 0.12, 0.04, 0.08), vec4(0.85, 0.75, 0.30, 0.25), vec4(0.55, 0.20, 0.14, 0.10),
-	vec4(0.70, 0.75, 0.85, 0.16), vec4(0.65, 0.65, 0.60, 0.28), vec4(0.60, 0.40, 0.45, 0.30), vec4(0.55, 0.12, 0.12, 0.30),
+	vec4(0.70, 0.70, 0.62, 0.16), vec4(0.65, 0.65, 0.60, 0.28), vec4(0.60, 0.40, 0.45, 0.30), vec4(0.55, 0.12, 0.12, 0.30),
 	vec4(0.50, 0.05, 0.00, 0.60), vec4(0.45, 0.14, 0.04, 0.25), vec4(0.70, 0.12, 0.15, 0.35), vec4(0.40, 0.04, 0.00, 0.12),
 	vec4(0.60, 0.55, 0.30, 0.10), vec4(0.80, 0.42, 0.35, 0.22), vec4(0.70, 0.20, 0.15, 0.10), vec4(0.50, 0.05, 0.00, 0.00)};
 //                              weicher Schatten, Durchleuchten, Glitzer, frei
@@ -29,7 +29,7 @@ const vec4 LICHT[16] = {
 // Farbfaktor in den Vertiefungen
 const vec3 TIEF[16] = {
 	vec3(0.92, 0.86, 0.88), vec3(0.85, 0.75, 0.75), vec3(0.80, 0.66, 0.70), vec3(0.96, 0.86, 0.76),
-	vec3(0.62, 0.40, 0.22), vec3(0.52, 0.30, 0.15), vec3(0.62, 0.36, 0.16), vec3(0.75, 0.66, 0.60),
+	vec3(0.70, 0.48, 0.28), vec3(0.52, 0.30, 0.15), vec3(0.62, 0.36, 0.16), vec3(0.75, 0.66, 0.60),
 	vec3(0.85, 0.75, 0.75), vec3(0.80, 0.62, 0.50), vec3(0.55, 0.42, 0.28), vec3(0.90, 0.90, 0.95),
 	vec3(0.76, 0.60, 0.42), vec3(0.86, 0.74, 0.68), vec3(0.72, 0.62, 0.66), vec3(1.0)};
 
@@ -218,13 +218,13 @@ void fragment() {
 	if (nah > 0.0) {
 		vec4 a = textureGrad(struktur, vec3(p[ma.y], p[ma.z], float(s)), vec2(dx[ma.y], dx[ma.z]), vec2(dy[ma.y], dy[ma.z]));
 		vec4 b = textureGrad(struktur, vec3(p[me.y], p[me.z], float(s)), vec2(dx[me.y], dx[me.z]), vec2(dy[me.y], dy[me.z]));
-		if (s >= 4 && s <= 6) { // Gebackenes auf großen Flächen: eine zweite, gedrehte und gröbere Lage bricht die Wiederholung auf
-			const mat2 DREH = mat2(vec2(0.33, 0.27), vec2(-0.27, 0.33));
+		if (s == 4 || s == 5) { // Gebackenes auf großen Flächen: eine zweite, gedrehte Lage bricht die Wiederholung auf. Etwa gleich groß, sonst wird es matschig
+			const mat2 DREH = mat2(vec2(0.62, 0.55), vec2(-0.55, 0.62));
 			vec4 c = textureGrad(struktur, vec3(DREH * vec2(p[ma.y], p[ma.z]) + 0.37, float(s)), DREH * vec2(dx[ma.y], dx[ma.z]), DREH * vec2(dy[ma.y], dy[ma.z]));
+			c.rg = (c.rg * 2.0 - 1.0) * DREH * 0.6 + 0.5; // Steigung zurückdrehen
 			float t = sin(ort.x * 0.83 + sin(ort.y * 0.9 + ort.z * 0.37) * 1.7) + sin(ort.z * 0.71 + sin(ort.x * 0.53 - ort.y * 0.61) * 1.9);
-			t = clamp(0.5 + t * 0.55 + (c.b - a.b) * 0.8, 0.0, 1.0);
+			t = smoothstep(0.25, 0.75, 0.5 + t * 0.5 + (c.b - a.b) * 0.7);
 			a = mix(a, c, t);
-			b = mix(b, vec4(0.5, 0.5, c.b, c.a), t * 0.7);
 		}
 		vec2 w = clamp((vec2(an[ma.x], an[me.x]) - 0.5773) / 0.4227, 0.0, 1.0);
 		w = pow(w, vec2(0.7)) + vec2(1e-4, 0.0);
@@ -252,9 +252,11 @@ void fragment() {
 #endif
 	float fleck = sin(ort.x * 1.3 + sin(ort.z * 1.7) * 1.2) * sin(ort.y * 1.5 + sin(ort.x * 0.9 + ort.z * 0.6) * 1.4);
 	col *= 1.0 + fleck * (s >= 4 && s <= 6 ? 0.1 : 0.045);
-	col *= mix(vec3(1.0), mix(TIEF[s], vec3(1.05), smoothstep(0.05, 0.7, hoch)), re.z);
+	float bunt = s == 4 ? 1.0 - smoothstep(0.2, 0.5, (farbe.g - farbe.b) / max(farbe.g, 0.01)) : 0.0; // gefärbter Biskuit: Poren im eigenen Ton, braune sähen wie Granit aus
+	vec3 pore = mix(TIEF[s], vec3(0.74, 0.66, 0.72), bunt);
+	col *= mix(vec3(1.0), mix(pore, vec3(1.05), smoothstep(0.05, 0.7, hoch)), re.z);
 	if (s >= 4 && s <= 6) { // Gebackenes: ungleichmäßig gebräunt
-		col *= mix(vec3(0.80, 0.62, 0.45), vec3(1.08, 1.07, 1.05), smoothstep(0.15, 0.7, zusatz));
+		col *= mix(mix(vec3(0.80, 0.62, 0.45), vec3(0.92, 0.88, 0.92), bunt), vec3(1.08, 1.07, 1.05), smoothstep(0.15, 0.7, zusatz));
 	}
 	float kante = s == 8 ? smoothstep(0.35, 0.8, form.y) : smoothstep(0.1, 0.65, form.y);
 	float rille = smoothstep(0.0, -0.55, form.y);
@@ -309,7 +311,15 @@ void fragment() {
 			col *= mix(1.0, 0.72, nass);
 			rau = mix(rau, 0.12, nass * 0.8);
 		}
+#ifdef RIFF // große Wände in Becken und Schlucht: Lichtlinien auch auf der Seite, die von der Sonne abgewandt ist, und jede Kante hat eine helle Flanke
+		float unter = smoothstep(-0.2, 1.2, -ueber) * wasser_klar;
+		float flanke = 0.5 + 0.5 * dot(nw, vec3(0.66, 0.62, 0.42));
+		leucht += col * kaustik(welt, sonne_richtung) * max(dot(nw, sonne_richtung), 0.85) * mix(0.4, 1.0, ao);
+		leucht += col * (flanke * flanke * 0.75 * exp(ueber * 0.06) + 0.08) * unter * mix(0.3, 1.0, ao) * (s == 3 ? 0.35 : 0.85); // Sahne ist schon hell genug
+		col *= mix(1.0, 0.62 + 0.5 * flanke, unter);
+#else
 		leucht += col * kaustik(welt, nw) * mix(0.4, 1.0, ao);
+#endif
 	}
 
 	vec3 streu = pow(vec3(max(ao, 0.03)), vec3(1.0) - clamp(col, 0.0, 1.0) * 0.55); // Ritzen dunkeln farbig ab statt grau

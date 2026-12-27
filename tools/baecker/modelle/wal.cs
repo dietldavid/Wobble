@@ -127,8 +127,10 @@ static class Wal
 	static Model Stufe()
 	{
 		var platte = Extrude(Radial(a => 1.5f + 0.14f * Sin(a * 3 + 1) + 0.08f * Sin(a * 7), 100), 0.6f, 0.2f).Stretch(1.12f, 1, 1).Up(-0.3f).Bump(p => p.Y < -0.12f ? 0.12f * Fbm(p * 1.6f) : 0.015f * Noise(p * 3)).Paint(h => Kruste.Mix("#FFC4DA", Smooth(-0.1f, -0.6f, h.P.Y) * 0.8f));
-		var zapfen = Each(7, i => Crystal(0.3f + 0.14f * Hash(i, 1), 0.5f + 0.4f * Hash(i, 2), i + 3).Aim(V(Sin(i * 2.4f) * 0.5f, -1, Cos(i * 2.4f) * 0.4f)).Move(Sin(i * 2.4f) * 0.95f, -0.45f, Cos(i * 2.4f) * 0.8f).Paint(Farbe.KandisWeiss.Mix("#FFB0CE", 0.35f)));
-		return new(platte | zapfen) { Tris = 1500, Ground = false, Collide = Collide.None };
+		// Guss läuft vorn in runden Nasen herunter, oben liegt ein Kranz aus grobem Zucker
+		var nasen = Each(9, i => { float a = -0.35f + i * (Pi + 0.7f) / 8, l = 0.35f + 0.75f * Hash(i, 2), r = 0.2f + 0.07f * Hash(i, 1); var p = V(Cos(a) * 1.5f, -0.32f, -Sin(a) * 1.34f); return Cap(p, p + V(0, -l, 0), r * 0.85f, r); }).Paint(h => Kruste.Mix("#FFC4DA", Smooth(-0.3f, -1.1f, h.P.Y) * 0.8f));
+		var korn = Each(26, i => { float a = i * 2.4f, r = 1.28f + 0.16f * Hash(i, 3); return Box(0.13f, 0.13f, 0.13f, 0.02f).Turn(90 * Hash(i, 4), 90 * Hash(i, 5), 0).Move(Cos(a) * r * 1.1f, -0.015f, Sin(a) * r); }).Paint(Farbe.KandisWeiss);
+		return new(platte.Add(nasen, 0.18f) | korn) { Tris = 2600, Ground = false, Collide = Collide.None };
 	}
 
 	/// <summary>Wasserpilz über dem Blasloch, Höhe 6 m.</summary>

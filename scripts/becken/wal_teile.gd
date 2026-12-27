@@ -35,7 +35,7 @@ class Perle extends Node3D:
 		at = pos
 
 	func _ready() -> void:
-		_skin = Konfekt.model(self, "perle", Vector3.ZERO, {"scale": Teig.fit("perle", 1.9), "glow": 0.5})
+		_skin = Konfekt.model(self, "bauch_perle", Vector3.ZERO, {"scale": Teig.fit("bauch_perle", 1.9), "glow": 0.5})
 		_glow = StandardMaterial3D.new()
 		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -67,7 +67,7 @@ class Perle extends Node3D:
 		var k := lit * lit
 		_glow.albedo_color = Color(0.3, 0.95, 1.1) * (0.26 + 0.08 * sin(Waves.time * 3.0 + number) + 1.2 * k)
 		_halo.scale = Vector3.ONE * (1.0 + 0.7 * k)
-		_skin.scale = Vector3.ONE * Teig.fit("perle", 1.9) * (1.0 + 0.35 * k * sin(Waves.time * 30.0))
+		_skin.scale = Vector3.ONE * Teig.fit("bauch_perle", 1.9) * (1.0 + 0.35 * k * sin(Waves.time * 30.0))
 		if _flat > 0.0:
 			_skin.scale *= Vector3(1.25, 0.3, 1.25)
 			_glow.albedo_color *= 0.15
@@ -328,13 +328,19 @@ class Klappe extends Node3D:
 			hinge.rotation.z = a
 			add_child(hinge)
 			var m := Teig.Masse.new()
-			for side: int in [0, 1]:
-				m.sheet(10, 10, func(i: int, j: int) -> Vector3:
-					var f := i / 10.0 # 0 Rand, 1 Mitte
-					var w := (j / 10.0 - 0.5) * TAU / 6.0 * 1.04
+			for side: int in [0, 1]: # gepolsterter Lappen mit Rippen, zur Mitte hin heller, am Rand eine dicke Lippe
+				var swell := func(i: int, j: int) -> float:
+					var f := i / 20.0
+					var g := j / 9.0 - 1.0
+					return (0.95 * sin(PI * clampf(0.12 + f * 0.88, 0, 1)) + 0.14) * sqrt(maxf(1.0 - pow(absf(g), 4.0), 0.02)) * (0.8 + 0.2 * absf(cos(g * PI * 1.5)) + 0.1 * sin(f * 21.0))
+				m.sheet(20, 18, func(i: int, j: int) -> Vector3:
+					var f := i / 20.0 # 0 Rand, 1 Mitte
+					var w := (j / 18.0 - 0.5) * TAU / 6.0 * 1.05
 					var r := radius * (1.0 - f)
-					var thick := (0.75 * sin(PI * clampf(0.12 + f * 0.88, 0, 1)) + 0.12) * sqrt(maxf(1.0 - pow(absf(j / 5.0 - 1.0), 4.0), 0.02))
-					return Vector3(r * cos(w) - radius, r * sin(w), (thick if side == 0 else -thick) + 0.5 * f), Color(0.95, 0.28, 0.5).lerp(Color(0.75, 0.12, 0.5), n % 2), Teig.GUMMI, Callable(), side == 0)
+					var thick: float = swell.call(i, j)
+					return Vector3(r * cos(w) - radius, r * sin(w), (thick if side == 0 else -thick) + 0.5 * f), Color.WHITE, Teig.GUMMI, func(_i: int, j: int) -> float: return 0.55 + 0.45 * sqrt(maxf(1.0 - pow(absf(j / 9.0 - 1.0), 4.0), 0.0)), side == 0, func(i: int, j: int) -> Color:
+					var g := absf(j / 9.0 - 1.0)
+					return Color(0.98, 0.32, 0.54).lerp(Color(0.86, 0.2, 0.56), n % 2).lerp(Color(1.0, 0.76, 0.8), smoothstep(0.45, 1.0, i / 20.0) * 0.75).lerp(Color(1.0, 0.62, 0.72), 0.6 * smoothstep(0.75, 0.95, g)))
 			Teig.show(hinge, m.mesh(), Vector3.ZERO, {"fade": 5.0})
 			_petals.append(hinge)
 		for i in lights:
@@ -375,7 +381,7 @@ class Klappe extends Node3D:
 		_k += _speed * delta
 		for i in _petals.size():
 			var jig := 0.07 * _twitch * sin(Waves.time * 38.0 + i * 2.0) + 0.02 * sin(Waves.time * 1.6 + i)
-			_petals[i].basis = Basis(Vector3.BACK, TAU * i / 6.0) * Basis(Vector3.UP, -(_k * 1.75 + jig + 0.12 * _share * (1.0 - _k)))
+			_petals[i].basis = Basis(Vector3.BACK, TAU * i / 6.0) * Basis(Vector3.UP, -(_k * 2.0 + jig + 0.12 * _share * (1.0 - _k)))
 		for i in _bulbs.size():
 			var on := _share > (i + 0.5) / _bulbs.size()
 			_bulbs[i].set_instance_shader_parameter("tint", CYAN if on else Color(0.3, 0.12, 0.3))

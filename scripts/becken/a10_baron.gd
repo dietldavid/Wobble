@@ -58,11 +58,25 @@ func _pot() -> void:
 		prof.append_array([Vector2(r, y - 0.7), Vector2(r + 0.12, y - 0.25), Vector2(r + 0.6, y), Vector2(r + 1.2, y + 0.01), Vector2(next - 0.3, y), Vector2(next, y + 0.02)])
 	var form := Kit.lathe(prof, 120)
 	var m := Teig.Masse.new()
-	m.add(form, Transform3D.IDENTITY, Color(0.98, 0.78, 0.6), Teig.BISKUIT)
+	m.add(form, Transform3D.IDENTITY, Color(1.0, 0.85, 0.58), Teig.BISKUIT)
 	for i in TIERS.size(): # Sahnekante auf jedem Rang
 		var r: float = TIERS[i][0]
 		var y: float = TIERS[i][1]
-		m.add(Kit.lathe([Vector2(r - 0.45, y - 1.0), Vector2(r - 0.65, y - 0.4), Vector2(r - 0.4, y + 0.15), Vector2(r + 0.3, y + 0.32), Vector2(r + 0.95, y + 0.05)] as Array[Vector2], 144, Vector2(60, 0.004)), Transform3D.IDENTITY, [Color(1, 0.5, 0.65), Teig.CREAM, Color(0.6, 0.85, 0.95), Teig.CREAM][i], Teig.GUSS if i % 2 == 0 else Teig.SAHNE)
+		var tone: Color = [Color(1, 0.5, 0.65), Teig.CREAM, Color(0.6, 0.85, 0.95), Teig.CREAM][i]
+		var n := int(r * TAU / 2.2) # so viele Nasen oder Muscheln passen rundum
+		if i % 2 == 0: # Zuckerguss, der in runden Nasen herabläuft
+			m.sheet(8, n * 7, func(k: int, j: int) -> Vector3:
+				var a := TAU * j / (n * 7)
+				var drop := 0.35 + 1.7 * Tortenwand.nose(j / 7.0, 1.0, i + 1.0)
+				var row: Array = [[1.1, 0.04], [0.4, 0.33], [-0.2, 0.28], [-0.55, -0.05], [-0.62, -0.1 - drop * 0.5], [-0.74, -0.1 - drop * 0.9], [-0.62, -0.15 - drop], [-0.3, -0.25 - drop], [0.0, -0.1 - drop]][k]
+				return Vector3(cos(a) * (r + float(row[0])), y + float(row[1]), sin(a) * (r + float(row[0]))), tone, Teig.GUSS, func(k: int, _j: int) -> float: return [1.0, 1.0, 1.0, 1.0, 1.0, 0.95, 0.75, 0.5, 0.4][k])
+		else: # gespritzte Sahnemuscheln
+			m.sheet(8, n * 8, func(k: int, j: int) -> Vector3:
+				var a := TAU * j / (n * 8)
+				var shell := sqrt(absf(sin(PI * j / 8.0)))
+				var w := PI * (1.12 * k / 8.0 - 0.12)
+				var big := 0.62 + 0.3 * shell
+				return Vector3(cos(a) * (r + 0.1 - sin(w) * big), y - 0.28 + cos(w) * big * 0.8, sin(a) * (r + 0.1 - sin(w) * big)), tone, Teig.SAHNE, func(_k: int, j: int) -> float: return 0.6 + 0.4 * sqrt(absf(sin(PI * j / 8.0))))
 	var line := prof.slice(5)
 	m.sheet(6, line.size() - 1, func(i: int, j: int) -> Vector3: # roter Teppich vom Wall herunter
 		var a: float = PI / 2 - (i / 3.0 - 1.0) * 3.4 / line[j].x
@@ -91,9 +105,27 @@ func _pot() -> void:
 		var list: Array[Transform3D] = []
 		list.assign(lists[kind])
 		Konfekt.scatter(self, kind, list)
+	var baked := {"stadt_erdbeere": [], "stadt_keks": [], "stadt_macaron": []} # in die Stufen eingebacken, bündig
+	for t in TIERS.size() - 1:
+		var r: float = TIERS[t + 1][0]
+		var n := int(r * 0.62)
+		for i in n:
+			var a := TAU * (i + 0.5) / n
+			if absf(angle_difference(a, PI / 2)) < 0.11:
+				continue
+			var out := Vector3(cos(a), 0, sin(a))
+			var kind: String = ["stadt_erdbeere", "stadt_keks", "stadt_macaron"][(i + t) % 3]
+			var face := Basis(Vector3.UP.cross(-out), Vector3.UP, -out)
+			if kind != "stadt_erdbeere":
+				face = face * Basis(Vector3.RIGHT, PI / 2)
+			baked[kind].append(Transform3D(face.scaled(Vector3.ONE * Teig.fit(kind, 1.9)), C + out * (r + (0.12 if kind != "stadt_macaron" else 0.35)) + Vector3.UP * (float(TIERS[t + 1][1]) - 2.75)))
+	for kind: String in baked:
+		var list: Array[Transform3D] = []
+		list.assign(baked[kind])
+		Konfekt.scatter(self, kind, list, {"tints": [Color("#ff8fb0"), Color("#8fd8c8"), Color("#ffd36b"), Color("#b58cff")] if kind == "stadt_macaron" else []})
 	_glitter()
 	for i in 6: # bunte Lampions über den Rängen
-		var a := TAU * (i + 0.5) / 6.0
+		var a := TAU * i / 6.0 # keiner steht in der Einflugschneise, dort verdeckte er die Kamera
 		var at := C + Vector3(cos(a) * 50.0, 17.0, sin(a) * 50.0)
 		var tone: Color = [Color(1, 0.55, 0.3), Color(1, 0.35, 0.6), Color(0.4, 0.8, 1.0)][i % 3]
 		Teig.part(self, Kit.lathe([Vector2(0, 1.7), Vector2(1.1, 1.5), Vector2(1.8, 0.6), Vector2(1.8, -0.6), Vector2(1.1, -1.5), Vector2(0, -1.7)] as Array[Vector2], 24, Vector2(8, 0.04)), tone, Teig.LICHT, at, {"glow": 1.4, "shadow": false})
@@ -119,8 +151,10 @@ func _glitter() -> void:
 	Teig.show(self, pearls.mesh(), C, {"glow": 1.5, "shadow": false})
 	var flags := Teig.Masse.new()
 	for m in 6:
-		var a := TAU * (m + 0.5) / 6.0
-		var b := TAU * (m + 1.5) / 6.0
+		var a := TAU * m / 6.0
+		var b := TAU * (m + 1) / 6.0
+		if m == 1: # über dem Eingang bleibt die Sicht frei
+			continue
 		for i in 22:
 			var f := (i + 0.5) / 22.0
 			var at := Vector3(cos(a), 0, sin(a)).lerp(Vector3(cos(b), 0, sin(b)), f) * 50.0 + Vector3.UP * (18.5 - 4.0 * 4.0 * f * (1.0 - f))
@@ -353,14 +387,14 @@ func _party() -> void:
 	for i in 26:
 		var a := TAU * i / 26.0
 		m.add(Kit.swirl(0.9, 1.3), Transform3D(Basis.IDENTITY, Vector3(cos(a) * 14.4, -0.1, sin(a) * 14.4)), Teig.CREAM, Teig.SAHNE)
-	for i in 6: # Lichterkette
-		var a := TAU * i / 6.0 + 0.5
+	for i in 5: # Lichterkette im Bogen hinten herum, vorn steht die Kamera
+		var a := 3.6 + i * 0.76
 		m.add(Kit.cane(7.5, 0.25, 0.0, Color(1, 0.3, 0.4), Teig.CREAM), Transform3D(Basis.IDENTITY, Vector3(cos(a) * 13.0, 0, sin(a) * 13.0)), Color(0, 0, 0, 0), Teig.ZUCKER)
 	Teig.show(_isle, m.mesh())
 	var bulbs := Teig.Masse.new()
-	for i in 6:
-		var a := TAU * i / 6.0 + 0.5
-		var b := TAU * (i + 1) / 6.0 + 0.5
+	for i in 4:
+		var a := 3.6 + i * 0.76
+		var b := a + 0.76
 		for k in 9:
 			var f := (k + 0.5) / 9.0
 			var at := Vector3(cos(a), 0, sin(a)).lerp(Vector3(cos(b), 0, sin(b)), f) * 13.0 + Vector3.UP * (7.4 - 1.6 * 4.0 * f * (1.0 - f))

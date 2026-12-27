@@ -41,19 +41,43 @@ func _ring() -> void:
 	var gap := 0.17
 	var layers := [[0.0, 20.0, Color(0.55, 0.08, 0.16), Teig.BISKUIT], [0.0, 39.2, Teig.CREAM, Teig.SAHNE], [0.0, 40.0, Color(0.85, 0.12, 0.22), Teig.GUSS], [0.0, 41.3, Color(1.0, 0.8, 0.35), Teig.METALL], [0.5, 41.6, Color(0.85, 0.12, 0.22), Teig.GUSS],
 		[2.2, 41.6, Teig.CREAM, Teig.SAHNE], [2.2, 43.0, Color(0.85, 0.12, 0.22), Teig.GUSS], [4.4, 43.0, Teig.CREAM, Teig.SAHNE], [4.4, 44.4, Color(0.85, 0.12, 0.22), Teig.GUSS], [6.8, 44.4, Color(1.0, 0.8, 0.35), Teig.METALL], [7.2, 45.0, Color(0.7, 0.1, 0.18), Teig.GUSS], [7.6, 44.0, Color(0.55, 0.08, 0.16), Teig.BISKUIT], [8.4, 20.0]]
-	var n := 84
+	var n := 252
 	var m := Teig.Masse.new()
 	for i in layers.size() - 1:
-		m.sheet(1, n, func(k: int, j: int) -> Vector3:
+		var cream: bool = layers[i][3] == Teig.SAHNE
+		var rows := 4 if cream else 1
+		m.sheet(rows, n, func(k: int, j: int) -> Vector3:
 			var a := DOOR + gap + (TAU - 2.0 * gap) * j / n
-			var l: Array = layers[i + k]
-			var r: float = R + 0.6 + l[0] + (0.18 * sin(a * 40.0) if layers[i][3] == Teig.SAHNE else 0.0)
-			return C + Vector3(cos(a) * r, l[1] - C.y, sin(a) * r), layers[i][2], layers[i][3], Callable(), true)
+			var f := float(k) / rows
+			var l0: Array = layers[i]
+			var l1: Array = layers[i + 1]
+			var r: float = R + 0.6 + lerpf(l0[0], l1[0], f)
+			if cream: # gespritzte Sahne: rund und gerippt
+				r -= sin(f * PI) * (0.16 + 0.12 * absf(sin(j * PI / 4.0)))
+			return C + Vector3(cos(a) * r, lerpf(l0[1], l1[1], f) - C.y, sin(a) * r), layers[i][2], layers[i][3], func(k: int, j: int) -> float: return (0.6 + 0.4 * absf(sin(j * PI / 4.0))) if cream and k > 0 and k < 4 else 1.0, true)
+	for step: Array in [[2.2, 43.0], [4.4, 44.4]]: # roter Guss läuft über jede Stufe
+		m.sheet(6, n * 2, func(k: int, j: int) -> Vector3:
+			var a := DOOR + gap + (TAU - 2.0 * gap) * j / (n * 2)
+			var drop := 0.12 + 0.75 * Tortenwand.nose(a * (R + float(step[0])), 1.3, float(step[0]))
+			var row: Array = [[0.9, 0.03], [0.3, 0.1], [-0.02, 0.02], [-0.24, -0.16], [-0.3, -0.2 - drop * 0.6], [-0.32, -0.2 - drop], [-0.05, -0.26 - drop]][k]
+			var r: float = R + 0.6 + float(step[0]) + float(row[0])
+			return C + Vector3(cos(a) * r, float(step[1]) + float(row[1]) - C.y, sin(a) * r), Color(0.88, 0.14, 0.24), Teig.GUSS, func(k: int, _j: int) -> float: return 0.6 if k == 6 else 1.0)
+	var badges: Array[Transform3D] = [] # Butterkekse zieren die Bande
+	for i in 40:
+		var a := DOOR + gap + 0.08 + (TAU - 2.0 * gap - 0.16) * i / 39.0
+		var out := Vector3(cos(a), 0, sin(a))
+		badges.append(Transform3D(Basis(Vector3.UP.cross(-out), Vector3.UP, -out) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3.ONE * Teig.fit("stadt_keks", 1.05)), C + out * (R + 0.62) + Vector3.UP * (40.66 - C.y)))
+	Konfekt.scatter(fern, "stadt_keks", badges, {"far": 120.0})
 	for side: float in [-1.0, 1.0]: # Stirnseiten am Eingang: Pfosten mit Goldkugeln
 		var a := DOOR + side * gap
 		for k in 4:
 			var at := C + Vector3(cos(a), 0, sin(a)) * (R + 1.2 + k * 2.2)
-			m.add(Teig.brick(Vector3(2.3, 25.0 + k * 1.4, 1.2), 0.3), Transform3D(Basis(Vector3.UP, -a), at + Vector3.UP * (-10.8 + k * 0.7)), Color(0.85, 0.12, 0.22), Teig.GUSS)
+			var high := 1.7 + k * 1.4 # über dem Meer: geschichtet wie ein Tortenstück, darunter ein glatter Sockel
+			m.add(Teig.brick(Vector3(2.3, 16.0, 1.2), 0.3), Transform3D(Basis(Vector3.UP, -a), at + Vector3.UP * -10.0), Color(0.55, 0.08, 0.16), Teig.BISKUIT)
+			for q in 6:
+				var part := (high + 2.0) / 6.0
+				m.add(Teig.brick(Vector3(2.36 if q % 2 else 2.24, part * (0.8 if q % 2 else 1.1), 1.34 if q % 2 else 1.2), 0.24), Transform3D(Basis(Vector3.UP, -a), at + Vector3.UP * (-2.0 + part * (q + 0.5))), Teig.CREAM if q % 2 else Color(0.88, 0.16, 0.26), Teig.SAHNE if q % 2 else Teig.BISKUIT)
+			Konfekt.model(self, "sahne_tupfen", at + Vector3.UP * (high - 0.05), {"scale": Teig.fit("sahne_tupfen", 1.9), "turn": k * 1.1})
 		var post := C + Vector3(cos(a), 0, sin(a)) * (R + 8.6)
 		m.add(Kit.cane(9.0, 0.6, 0.0, Color(1, 0.2, 0.3), Teig.CREAM), Transform3D(Basis.IDENTITY, post - Vector3.UP * 1.5), Color(0, 0, 0, 0), Teig.ZUCKER)
 		m.add(Kit.sphere(1.1), Transform3D(Basis.IDENTITY, post + Vector3.UP * 8.0), Color(1.0, 0.78, 0.3), Teig.METALL)
@@ -172,17 +196,6 @@ func _floor() -> void:
 
 ## Gummibärchen auf den Rängen.
 func _audience() -> void:
-	var m := Teig.Masse.new()
-	m.add(Kit.sphere(0.42), Transform3D(Basis.from_scale(Vector3(1, 1.15, 0.85)), Vector3(0, 0.45, 0)), Color.WHITE, Teig.GUMMI, 0.9)
-	m.add(Kit.sphere(0.34), Transform3D(Basis.IDENTITY, Vector3(0, 1.08, 0)), Color.WHITE, Teig.GUMMI, 0.9)
-	for side: float in [-1.0, 1.0]:
-		m.add(Kit.sphere(0.13), Transform3D(Basis.IDENTITY, Vector3(side * 0.24, 1.38, 0)), Color.WHITE, Teig.GUMMI, 0.9)
-		m.add(Kit.sphere(0.15), Transform3D(Basis.from_scale(Vector3(1, 1.7, 1)), Vector3(side * 0.42, 0.75, 0.05)), Color.WHITE, Teig.GUMMI, 0.9)
-		m.add(Kit.sphere(0.06), Transform3D(Basis.IDENTITY, Vector3(side * 0.13, 1.14, 0.3)), Color(0.05, 0.02, 0.05), Teig.SCHOKO)
-	_crowd = MultiMesh.new()
-	_crowd.transform_format = MultiMesh.TRANSFORM_3D
-	_crowd.use_colors = true
-	_crowd.mesh = m.mesh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6
 	for row in 3:
@@ -193,18 +206,19 @@ func _audience() -> void:
 			if rng.randf() < 0.12:
 				continue
 			_seats.append(Transform3D(Basis(Vector3.UP, -a - PI / 2).scaled(Vector3.ONE * rng.randf_range(0.9, 1.25)), C + Vector3(cos(a) * r, 1.6 + row * 1.4, sin(a) * r)))
-	_crowd.instance_count = _seats.size()
-	for i in _seats.size():
-		_crowd.set_instance_transform(i, _seats[i])
-		_crowd.set_instance_color(i, [Color(1, 0.25, 0.3), Color(1, 0.75, 0.15), Color(0.35, 0.85, 0.35), Color(1, 0.5, 0.15), Color(0.95, 0.95, 0.85)][rng.randi() % 5])
+	_crowd = Publikum.herd(_seats.size())
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = _crowd
 	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.material_override = Kit.mat(Color.WHITE, 0.12, 0.9)
-	(mmi.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
-	(mmi.material_override as StandardMaterial3D).vertex_color_is_srgb = true
+	Konfekt.look(mmi, {"glow": 0.12, "shadow": false})
 	add_child(mmi)
+	var pads: Array[Transform3D] = [] # jeder sitzt auf seinem Macaron
+	for s in _seats:
+		pads.append(Transform3D(s.basis.orthonormalized().scaled(Vector3.ONE * Teig.fit("stadt_macaron", 1.5)), s.origin - Vector3.UP * 0.1))
+	Konfekt.scatter(self, "stadt_macaron", pads, {"tints": [Color("#ff8fb0"), Color("#ffe6c8"), Color("#ffd36b"), Color("#8fd8c8")], "far": 120.0})
+	for i in _seats.size():
+		_seats[i].origin.y += 0.32
+		_crowd.set_instance_transform(i, _seats[i])
 
 
 func _gong() -> void:

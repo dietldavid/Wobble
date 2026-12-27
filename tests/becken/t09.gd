@@ -207,3 +207,16 @@ func lugen() -> void:
 	await t._shot("b09_baron_3")
 	await t._wait(1.6)
 	ok("und ist weg, wenn man oben ist", a._flee > 1.7 and not a._baron.visible, a._flee)
+
+
+func spots() -> Array:
+	return [
+		{"name": "k_floss", "at": Vector3(-24, 41, -1937), "yaw": -0.6, "solid": false, "pitch": -0.35},
+		{"name": "k_wall", "at": Vector3(14, 40.4, -1950), "yaw": -0.2, "solid": true, "pitch": 0.2},
+		{"name": "k_oben", "at": Vector3(2, 66.3, -1968), "yaw": 1.2, "solid": true, "pitch": -0.15},
+	]
+
+
+## Die Kulisse aus der Nähe: Bilder b09_k_*.
+func nah() -> void:
+	await super.views()

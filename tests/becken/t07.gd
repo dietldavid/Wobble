@@ -15,6 +15,9 @@ func spots() -> Array:
 		{"name": "kammer4", "at": Vector3(X, 40.3, -129), "yaw": 0.0, "solid": true, "pitch": -0.2},
 		{"name": "falte", "at": Vector3(X, 40.3, -152), "yaw": 0.0, "solid": true, "pitch": -0.1},
 		{"name": "herz", "at": Vector3(X, 46.4, -177), "yaw": 0.0, "solid": true, "pitch": -0.2},
+		{"name": "k_rutsche", "cam": Vector3(X + 8.6, 76, 45), "look": Vector3(X - 3, 67, 32), "near": Vector3(X, 40.3, -13), "solid": true},
+		{"name": "k_wand", "at": Vector3(X - 6, 40.3, -26), "yaw": 1.1, "solid": true, "pitch": -0.05},
+		{"name": "k_hoch", "cam": Vector3(X, 66, -181), "look": Vector3(X, 56, -196), "near": Vector3(X, 46.4, -178), "solid": true},
 		{"name": "herz_oben", "cam": Vector3(X + 7, 60, -178), "look": Vector3(X, 47, -192), "near": Vector3(X, 46.4, -178), "solid": true},
 	]
 

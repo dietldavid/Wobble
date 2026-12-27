@@ -357,3 +357,16 @@ func strudelmenue() -> void:
 	await t._wait(0.5)
 	ok("Fahrt läuft weiter", f.on and p.ride == f, "%s, bei %.0f" % [p.global_position, f.s])
 	await surf()
+
+
+func spots() -> Array:
+	return [
+		{"name": "k_rand", "at": Vector3(18, 41, -2027), "yaw": -0.9, "solid": true, "pitch": 0.05},
+		{"name": "k_ankunft", "at": Vector3(0, 66.3, -1983), "yaw": 0.0, "solid": true},
+		{"name": "k_stufe", "at": Vector3(9, 52.2, -2003), "yaw": -1.2, "solid": true, "pitch": -0.1},
+	]
+
+
+## Ränge und Kanten aus der Nähe: Bilder b10_k_*.
+func nah() -> void:
+	await super.views()

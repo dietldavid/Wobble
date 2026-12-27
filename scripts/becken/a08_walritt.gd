@@ -160,18 +160,10 @@ func _show_fish(t: float) -> void:
 func _birds() -> void:
 	for i in 5:
 		var g := Node3D.new()
-		var m := Teig.Masse.new()
-		m.add(Kit.sphere(0.7), Transform3D(Basis.from_scale(Vector3(0.75, 0.7, 1.25)), Vector3.ZERO), Color(1, 0.97, 0.95), Teig.SAHNE)
-		m.add(Kit.sphere(0.42), Transform3D(Basis.IDENTITY, Vector3(0, 0.35, -0.85)), Color(1, 0.97, 0.95), Teig.SAHNE)
-		m.add(Kit.cyl(0.0, 0.14, 0.5), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.3, -1.42)), Color(1, 0.55, 0.15), Teig.GUSS)
+		Konfekt.model(g, "ritt_moewe")
 		for side: float in [-1.0, 1.0]:
-			m.add(Kit.sphere(0.07), Transform3D(Basis.IDENTITY, Vector3(side * 0.2, 0.48, -1.17)), Color(0.08, 0.03, 0.1), Teig.GUSS)
-		Teig.show(g, m.mesh())
-		for side: float in [-1.0, 1.0]:
-			var w := Teig.Masse.new()
-			w.add(Kit.sphere(1.0), Transform3D(Basis.from_scale(Vector3(1.15, 0.13, 0.5)), Vector3(side * 1.1, 0, 0)), Color(1, 0.97, 0.95), Teig.SAHNE)
-			w.add(Kit.sphere(0.5), Transform3D(Basis.from_scale(Vector3(1.0, 0.24, 0.8)), Vector3(side * 2.1, 0, 0.1)), Color(0.55, 0.4, 0.75), Teig.SAHNE)
-			var wing := Teig.show(g, w.mesh(), Vector3(side * 0.3, 0.15, 0))
+			var wing := Konfekt.model(g, "ritt_fluegel", Vector3(side * 0.3, 0.15, 0))
+			wing.scale.x = side
 			wing.name = "R" if side > 0 else "L"
 		g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(g)
@@ -306,19 +298,25 @@ func _bridge(t: float) -> void:
 	holder.transform = Transform3D(turned(t), spot(t))
 	add_child(holder)
 	var m := Teig.Masse.new()
+	var cream: Array[Transform3D] = []
 	for i in 11:
 		var x := (i - 5) * 4.6
 		var y := 6.6 - 0.09 * (i - 5) * (i - 5)
 		m.add(Teig.brick(Vector3(4.3, 1.1, 6.4), 0.4), Transform3D(Basis(Vector3.BACK, -(i - 5) * 0.036), Vector3(x, y, 0)), Color(0.93, 0.7, 0.42) if i % 2 else Color(0.5, 0.28, 0.16), Teig.KEKS)
-		m.add(Kit.sphere(1.0), Transform3D(Basis.from_scale(Vector3(1.0, 0.8, 1.0)), Vector3(x, y + 0.9, -2.4)), Teig.CREAM, Teig.SAHNE)
-		m.add(Kit.sphere(1.0), Transform3D(Basis.from_scale(Vector3(1.0, 0.8, 1.0)), Vector3(x, y + 0.9, 2.4)), Teig.CREAM, Teig.SAHNE)
-		var drip := 1.2 + 1.3 * absf(sin(i * 2.3)) # Zuckerguss tropft herunter
-		m.add(Kit.sphere(0.55), Transform3D(Basis.from_scale(Vector3(1.0, drip * 1.6, 1.0)), Vector3(x + 1.1, y - 0.7, 3.1)), Color(1, 0.5, 0.65), Teig.GUSS)
+		for side: float in [-2.4, 2.4]:
+			cream.append(Transform3D(Basis(Vector3.BACK, -(i - 5) * 0.036).scaled(Vector3.ONE * Teig.fit("sahne_tupfen", 2.3)), Vector3(x, y + 0.5, side)))
+	for face: float in [-1.0, 1.0]: # Zuckerguss läuft vorn und hinten über den Steg
+		m.sheet(7, 220, func(i: int, j: int) -> Vector3:
+			var x := (j / 110.0 - 1.0) * 25.2
+			var drop := 0.45 + 2.0 * Tortenwand.nose(x + 60.0, 2.1, face)
+			var row: Array = [[2.0, 0.62], [2.9, 0.62], [3.3, 0.45], [3.42, 0.0], [3.46, 0.1 - drop * 0.7], [3.42, 0.0 - drop], [3.1, -0.1 - drop], [2.8, 0.1 - drop]][i]
+			return Vector3(x, 6.6 - 0.09 * pow(x / 4.6, 2.0) + float(row[1]), face * float(row[0])), Color(1, 0.5, 0.65), Teig.GUSS, func(i: int, _j: int) -> float: return 0.6 if i > 5 else 1.0, face < 0.0)
 	for side: float in [-1.0, 1.0]:
 		m.add(Kit.cane(13.0, 0.9, 0.0, Color(1, 0.25, 0.35), Teig.CREAM), Transform3D(Basis.IDENTITY, Vector3(side * 17.5, -8, 0)), Color(0, 0, 0, 0), Teig.ZUCKER)
-	Teig.show(holder, m.mesh())
+	Teig.show(holder, m.mesh(), Vector3.ZERO, {"fade": 17.0}) # die Kamera fährt auf Höhe des Stegs hindurch
+	Konfekt.scatter(holder, "sahne_tupfen", cream, {"fade": 17.0})
 	for i in 4:
-		Konfekt.model(holder, "kirsche", Vector3((i - 1.5) * 9.0, 7.6, 0), {"scale": Teig.fit("kirsche", 2.4)})
+		Konfekt.model(holder, "kirsche", Vector3((i - 1.5) * 9.0, 7.6, 0), {"scale": Teig.fit("kirsche", 2.4), "fade": 17.0})
 	_block(t, 0.0, 30.0, 4.5, 8.5)
 
 
@@ -340,17 +338,18 @@ func _boat(t: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		for k in 9: # Bullaugen aus Bonbons
 			m.add(Kit.sphere(0.36), Transform3D(Basis.from_scale(Vector3(0.5, 1, 1)), Vector3(side * 2.55 * sqrt(1.0 - pow(absf((k - 4) / 5.0), 3.0)), 0.9 + 0.05 * (k - 4) * (k - 4), (k - 4) * 1.75)), [Color(1, 0.3, 0.4), Color(1, 0.8, 0.2), Color(0.3, 0.8, 0.9)][k % 3], Teig.GUMMI)
+	for side: float in [-1.0, 1.0]: # Sahne auf der Reling
+		var rail := PackedVector3Array()
+		for j in 61:
+			var v := j / 30.0 - 1.0
+			rail.append(Vector3(side * (2.8 * sqrt(maxf(1.0 - pow(absf(v), 3.0), 0.0)) + 0.02), 2.05 + 1.5 * v * v + 0.12 * absf(sin(j * PI / 3.0)), v * 10.0))
+		m.add(Kit.tube(rail, 0.36, 10), Transform3D.IDENTITY, Teig.CREAM, Teig.SAHNE)
 	Teig.show(_ship, m.mesh())
+	for end: float in [-1.0, 1.0]:
+		Konfekt.model(_ship, "kirsche", Vector3(0, 3.6, end * 9.9), {"scale": Teig.fit("kirsche", 1.8)})
 	var crew := [Color(1, 0.25, 0.3), Color(1, 0.75, 0.15), Color(0.35, 0.85, 0.35), Color(1, 0.5, 0.15), Color(0.95, 0.95, 0.9), Color(0.7, 0.4, 1.0)]
 	for i in 6:
-		var b := Teig.Masse.new()
-		b.add(Kit.sphere(0.5), Transform3D(Basis.from_scale(Vector3(1, 1.2, 0.85)), Vector3(0, 0.5, 0)), crew[i], Teig.GUMMI, 0.9)
-		b.add(Kit.sphere(0.4), Transform3D(Basis.IDENTITY, Vector3(0, 1.25, 0)), crew[i], Teig.GUMMI, 0.9)
-		for side: float in [-1.0, 1.0]:
-			b.add(Kit.sphere(0.15), Transform3D(Basis.IDENTITY, Vector3(side * 0.28, 1.58, 0)), crew[i], Teig.GUMMI, 0.9)
-			b.add(Kit.sphere(0.17), Transform3D(Basis.from_scale(Vector3(1, 2.2, 1)), Vector3(side * 0.55, 1.25, 0)), crew[i], Teig.GUMMI, 0.9)
-			b.add(Kit.sphere(0.06), Transform3D(Basis.IDENTITY, Vector3(side * 0.15, 1.3, 0.36)), Color(0.05, 0.02, 0.05), Teig.SCHOKO)
-		var bear := Teig.show(_ship, b.mesh(), Vector3(0.7 * (1 if i % 2 else -1), 1.9, (i - 2.5) * 2.5), {"glow": 0.3})
+		var bear := Konfekt.model(_ship, "stadt_baer", Vector3(0.7 * (1 if i % 2 else -1), 1.9, (i - 2.5) * 2.5), {"glow": 0.3, "tint": crew[i], "scale": 1.25, "turn": PI * 0.5 + 0.3 * sin(i * 2.0)})
 		bear.name = "Bär%d" % i
 	_block(t, 0.0, 9.0, -3.0, 3.2)
 
@@ -359,19 +358,23 @@ func _boat(t: float) -> void:
 func _grotto(t: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 44
-	var lists := {"koralle_ast": [], "koralle_faecher": [], "koralle_roehre": [], "kandis_gross": []}
+	var lists := {"koralle_ast": [], "koralle_faecher": [], "koralle_roehre": [], "ritt_kandis": []}
 	for i in 40:
 		var side := -1.0 if i % 2 else 1.0
 		var at := t - 1.7 + i * 0.085
 		var kind: String = ["koralle_ast", "koralle_faecher", "koralle_roehre"][i % 3]
 		var x := lane(at) + side * rng.randf_range(9.0, 15.0)
 		lists[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * Teig.fit(kind, rng.randf_range(6.0, 11.0))), spot(at, x, -15.0 + rng.randf_range(0.0, 3.0))))
-	for i in 7:
-		lists["kandis_gross"].append(Transform3D(Basis(Vector3.UP, i * 2.0).scaled(Vector3.ONE * Teig.fit("kandis_gross", rng.randf_range(7.0, 10.0))), spot(t, (i - 3) * 7.5 + lane(t), -1.2 + 0.4 * sin(i * 3.0))))
+	for i in 7: # große Brocken in einer Reihe, dazwischen kleinere, die Spitzen unter Wasser zeigen nach unten
+		var big := rng.randf_range(7.0, 10.0)
+		var x := (i - 3) * 7.5 + lane(t)
+		lists["ritt_kandis"].append(Transform3D(Basis(Vector3.UP, i * 2.0).scaled(Vector3.ONE * Teig.fit("ritt_kandis", big)), spot(t, x, -1.2 + 0.4 * sin(i * 3.0))))
+		lists["ritt_kandis"].append(Transform3D(Basis(Vector3.UP, i * 1.3 + 0.5).scaled(Vector3.ONE * Teig.fit("ritt_kandis", big * 0.55)), spot(t + 0.09 * (1 if i % 2 else -1), x + 3.8, -0.7)))
+		lists["ritt_kandis"].append(Transform3D((Basis(Vector3.UP, i * 2.6) * Basis(Vector3.RIGHT, PI + 0.15 * sin(i * 2.0))).scaled(Vector3.ONE * Teig.fit("ritt_kandis", big * 0.6)), spot(t, x + 1.5, -0.6)))
 	for kind: String in lists:
 		var list: Array[Transform3D] = []
 		list.assign(lists[kind])
-		Konfekt.scatter(self, kind, list, {"tints": [Color(1, 0.55, 0.4), Color(1, 0.45, 0.75), Color(0.5, 0.75, 1.0), Color(1, 0.85, 0.4)] if kind != "kandis_gross" else [Color(1, 0.7, 0.55), Color(1, 0.5, 0.6)], "glow": 0.9 if kind != "kandis_gross" else 0.4})
+		Konfekt.scatter(self, kind, list, {"tints": [Color(1, 0.55, 0.4), Color(1, 0.45, 0.75), Color(0.5, 0.75, 1.0), Color(1, 0.85, 0.4)] if kind != "ritt_kandis" else [Color("#ffb04a"), Color("#ff7fa8"), Color("#ffd9a8"), Color("#d79bff")], "glow": 0.9 if kind != "ritt_kandis" else 0.35})
 	_block(t, 0.0, 30.0, -1.2, 4.5)
 
 
