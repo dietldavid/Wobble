@@ -17,8 +17,8 @@ vec3 drops(vec2 uv, float cells, float slide) { // xy = Versatz, z = Glanz
 		vec2 c = floor(g) + vec2(float(i % 3), float(i / 3)) - 1.0;
 		vec2 h = hash2(c + roll);
 		vec2 h2 = hash2(c + roll + 17.0);
-		float gone = smoothstep(h2.x * 2.0, h2.x * 2.0 + 0.5, age);
-		float r = mix(0.07, 0.36, h2.y * h2.y * h2.y) * (1.0 - gone) * step(0.66, h.x);
+		float gone = smoothstep(h2.x * 1.1, h2.x * 1.1 + 0.4, age);
+		float r = mix(0.07, 0.36, h2.y * h2.y * h2.y) * (1.0 - gone) * step(0.85, h.x);
 		vec2 d = g - (c + 0.2 + 0.6 * h);
 		d.y -= slide * age * age * h2.y * cells * 0.03;
 		d.y *= d.y < 0.0 ? 0.62 : 1.0;

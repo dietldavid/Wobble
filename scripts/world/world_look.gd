@@ -2,6 +2,23 @@ class_name WorldLook
 extends Node3D
 ## Himmel, Licht, Nebel und Meer eines Levels. Die Farben stehen als Palette in PALETTES.
 
+## Tageslicht wie im Puddingbecken: gemalter Himmel, tiefe Seitensonne, kühler Schatten. Gilt für die Paletten, die hier stehen.
+## top, mid, low = Himmel von oben zum Dunst · shade = Wolkenschatten · evening = Wolken im Abendlicht · fill, ambient = Schattenlicht
+const REGIE := {
+	"wiese": {"top": Color(0.03, 0.3, 0.88), "mid": Color(0.26, 0.62, 0.99), "low": Color(0.86, 0.93, 1.0), "shade": Color(0.7, 0.7, 0.96), "evening": 0.0,
+		"sun": Color(1.0, 0.91, 0.74), "sun_angle": Vector3(-34, -62, 0), "energy": 1.9, "fill": Color(0.8, 0.76, 1.0), "ambient": 0.46},
+	"pudding": {"top": Color(0.05, 0.24, 0.8), "mid": Color(0.34, 0.56, 0.95), "low": Color(0.98, 0.88, 0.8), "shade": Color(0.7, 0.62, 0.9), "evening": 0.15,
+		"sun": Color(1.0, 0.86, 0.64), "sun_angle": Vector3(-32, 58, 0), "energy": 1.9, "fill": Color(0.78, 0.76, 1.0), "ambient": 0.46},
+	"sirup": {"top": Color(0.1, 0.12, 0.5), "mid": Color(0.56, 0.36, 0.7), "low": Color(1.0, 0.7, 0.54), "shade": Color(0.6, 0.38, 0.68), "evening": 0.55,
+		"sun": Color(1.0, 0.76, 0.5), "sun_angle": Vector3(-27, -58, 0), "energy": 1.95, "fill": Color(0.74, 0.72, 1.0), "ambient": 0.46},
+	"backstube": {"top": Color(0.04, 0.3, 0.86), "mid": Color(0.3, 0.62, 0.97), "low": Color(0.95, 0.92, 0.92), "shade": Color(0.72, 0.68, 0.94), "evening": 0.05,
+		"sun": Color(1.0, 0.89, 0.7), "sun_angle": Vector3(-34, 52, 0), "energy": 1.9, "fill": Color(0.82, 0.76, 1.0), "ambient": 0.46},
+	"boss": {"top": Color(0.05, 0.06, 0.36), "mid": Color(0.36, 0.24, 0.66), "low": Color(0.95, 0.58, 0.62), "shade": Color(0.46, 0.3, 0.66), "evening": 0.75,
+		"sun": Color(1.0, 0.76, 0.58), "sun_angle": Vector3(-28, 52, 0), "energy": 1.85, "fill": Color(0.72, 0.72, 1.0), "ambient": 0.48},
+	"himmel": {"top": Color(0.03, 0.26, 0.84), "mid": Color(0.24, 0.58, 0.98), "low": Color(0.84, 0.93, 1.0), "shade": Color(0.7, 0.72, 0.97), "evening": 0.0,
+		"sun": Color(1.0, 0.93, 0.8), "sun_angle": Vector3(-36, -55, 0), "energy": 1.8, "fill": Color(0.78, 0.78, 1.0), "ambient": 0.48},
+}
+
 const PALETTES := {
 	"wiese": {
 		"top": Color(0.12, 0.45, 0.98), "horizon": Color(1.0, 0.83, 0.8), "cloud": Color(1, 0.96, 0.97), "shade": Color(1.0, 0.68, 0.8),
@@ -85,7 +102,10 @@ var _far: ShaderMaterial ## das Meer hinter allem
 
 
 func _init(palette_name: String) -> void:
-	palette = PALETTES[palette_name]
+	palette = PALETTES[palette_name].duplicate()
+	if REGIE.has(palette_name):
+		palette.merge(REGIE[palette_name], true)
+		palette.horizon = palette.low
 
 
 func _ready() -> void:
@@ -147,9 +167,33 @@ func _ready() -> void:
 	# endet neun Meter vor der Kamera an einer geraden Kante; bei 20 (Vorgabe) verrutscht er bei großen Dreiecken.
 	sun.directional_shadow_pancake_size = 60.0
 	add_child(sun)
+	if palette.has("mid"):
+		_daylight()
 	add_far_sea()
 	apply_quality()
 	add_child(preload("res://scripts/world/schaerfe.gd").new()) # Sicherheitsnetz für die Bildrate
+
+
+## Himmel, Tonwerte und Dunst wie im Puddingbecken.
+func _daylight() -> void:
+	_sky.shader = preload("res://shaders/becken/himmel.gdshader")
+	var values := {"h_clouds": preload("res://models/becken/welt_wolken.res"), "h_top": palette.top, "h_mid": palette.mid, "h_low": palette.low, "h_sun": palette.sun,
+		"h_shade": palette.shade, "h_dir": sun.basis.z, "h_glow": 0.55, "h_evening": palette.evening}
+	for key: String in values:
+		_sky.set_shader_parameter(key, values[key])
+	env.sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC
+	env.ambient_light_sky_contribution = 0.4
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.03
+	env.glow_intensity = 0.42
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.2
+	env.ssao_radius = 1.1
+	env.ssao_intensity = 2.4
+	env.fog_depth_end = 520.0
+	env.fog_density = 0.8
 
 
 ## Das Meer hinter allem.

@@ -56,7 +56,7 @@ class Door extends Node3D:
 		elif not _name and target != "boss" and Game.is_done(target):
 			var d: Dictionary = Game.level_data(target)
 			extra = "Taler %d/%d  ·  Konditoren %d/5" % [d.coins, d.total, (d.konditoren as Array).size()]
-		_write(sign_text, 92, 4.85, Ui.GOLD if open else Color(0.85, 0.8, 0.85))
+		_write(sign_text, 92, 4.85, Color.WHITE if open else Color(1, 1, 1, 0.6))
 		if extra:
 			var small := Label3D.new()
 			small.text = extra
@@ -65,8 +65,8 @@ class Door extends Node3D:
 	func _write(l: Label3D, size: int, y: float, color: Color) -> void:
 		l.font = Ui.font()
 		l.font_size = size
-		l.outline_size = int(size / 4.0)
-		l.outline_modulate = Ui.DARK
+		l.outline_size = int(size / 7.0)
+		l.outline_modulate = Color(Ui.DARK, 0.55)
 		l.modulate = color
 		l.pixel_size = 0.0075
 		l.position = Vector3(0, y, 0)

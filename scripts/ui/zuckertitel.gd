@@ -1,15 +1,16 @@
 class_name Zuckertitel
 extends Control
-## Großer Schriftzug, dessen Buchstaben einzeln hereinspringen, mit Schleife darunter und Streuseln.
+## Großer Schriftzug: ruhig, weiß, ohne Rand. Zieht sich beim Erscheinen zusammen, darunter eine feine Zeile zwischen
+## zwei Strichen. Ohne Unterzeile (Level geschafft) fliegen Streusel dazu.
 
-const GLASUR := preload("res://shaders/ui/guss_text.gdshader")
 const STREUSEL: Array[Color] = [Color(1, 0.35, 0.55), Color(0.4, 0.85, 1.0), Color(1, 0.85, 0.3), Color(0.55, 0.9, 0.45), Color(0.8, 0.55, 1.0)]
 
-var _letters: Array[Label] = []
-var _band: Control
 var _text := ""
 var _under := ""
 var _tall := 96
+var _big: Label
+var _small: Label
+var _open := 0.0 ## Länge der Striche, 0 … 1
 
 
 func _init(big: String, small := "", tall := 96) -> void:
@@ -19,46 +20,48 @@ func _init(big: String, small := "", tall := 96) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-static func glaze(l: Label, tall: float) -> void:
-	var m := ShaderMaterial.new()
-	m.shader = GLASUR
-	m.set_shader_parameter("hoehe", tall * 1.35)
-	l.material = m
-
-
 func _ready() -> void:
-	var font := Ui.bold()
-	var wide := font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _tall).x
-	for i in _text.length():
-		if _text[i] == " ":
-			continue
-		var l := Ui.label(self, _tall, Ui.GOLD, _text[i])
-		l.add_theme_font_override("font", font)
-		l.add_theme_constant_override("outline_size", int(_tall * 0.3))
-		glaze(l, _tall)
-		var middle := (i + 0.5) / _text.length() - 0.5
-		l.position = Vector2(font.get_string_size(_text.left(i), HORIZONTAL_ALIGNMENT_LEFT, -1, _tall).x - wide / 2, -_tall * 0.7 + 26.0 * middle * middle * 4.0)
-		l.rotation = middle * 0.14 + (0.03 if i % 2 else -0.03)
-		l.reset_size()
-		l.pivot_offset = l.size * Vector2(0.5, 0.8)
-		_letters.append(l)
-		var home := l.position
-		var turn := l.rotation
-		l.scale = Vector2.ZERO
-		l.position.y = home.y - 130.0
-		l.rotation = turn + (0.7 if i % 2 else -0.7)
-		var t := create_tween().set_parallel()
-		var wait := 0.045 * i
-		t.tween_property(l, "scale", Vector2.ONE, 0.5).set_delay(wait).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		t.tween_property(l, "position:y", home.y, 0.55).set_delay(wait).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		t.tween_property(l, "rotation", turn, 0.6).set_delay(wait).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	modulate.a = 0.0
+	_big = _line(_text, _tall, Ui.bold(), Color.WHITE)
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "modulate:a", 1.0, 0.45)
+	t.tween_method(func(k: float) -> void: _space(_big, lerpf(0.22, 0.02, k) * _tall, -_tall * 0.7), 0.0, 1.0, 1.1)
 	if _under:
-		_band = Schleife.new(_under)
-		_band.position = Vector2(0, _tall * 0.86 + 20.0)
-		add_child(_band)
-		_band.scale = Vector2(0.0, 1.0)
-		create_tween().tween_property(_band, "scale", Vector2.ONE, 0.45).set_delay(0.05 * _text.length() + 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_sprinkle(wide)
+		_small = _line(_under.to_upper(), int(_tall * 0.25), Ui.font(), Color(1, 1, 1, 0.92))
+		_space(_small, _tall * 0.05, _tall * 0.62)
+		_small.modulate.a = 0.0
+		t.tween_property(_small, "modulate:a", 1.0, 0.5).set_delay(0.45)
+		t.tween_method(func(k: float) -> void:
+			_open = k
+			queue_redraw(), 0.0, 1.0, 0.8).set_delay(0.35)
+	else:
+		_sprinkle(Ui.bold().get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _tall).x)
+
+
+func _line(text: String, tall: int, of: Font, tone: Color) -> Label:
+	var l := Ui.label(self, tall, tone, text)
+	var f := (of as FontVariation).duplicate() as FontVariation
+	l.add_theme_font_override("font", f)
+	return l
+
+
+## Buchstabenabstand setzen und mittig ausrichten.
+func _space(l: Label, gap: float, y: float) -> void:
+	(l.get_theme_font("font") as FontVariation).spacing_glyph = roundi(gap)
+	l.reset_size()
+	l.position = Vector2(-l.size.x / 2.0 + gap / 2.0, y)
+
+
+func _draw() -> void:
+	if _under: # weicher dunkler Schein, damit die Schrift auf jedem Hintergrund steht
+		var room := Vector2(_tall * 11.0, _tall * 4.2)
+		draw_texture_rect(_shade(), Rect2(-room / 2.0 + Vector2(0, _tall * 0.15), room), false)
+	if _small == null or _open <= 0.0:
+		return
+	var y := _small.position.y + _small.size.y * 0.52
+	for side: float in [-1.0, 1.0]:
+		var from := side * (_small.size.x / 2.0 + 18.0)
+		draw_line(Vector2(from, y), Vector2(from + side * 90.0 * _open, y), Color(1, 1, 1, 0.75), 2.5, true)
 
 
 func _sprinkle(wide: float) -> void:
@@ -88,6 +91,23 @@ func _sprinkle(wide: float) -> void:
 		s.emitting = true
 
 
+static var _soft: GradientTexture2D
+
+static func _shade() -> Texture2D:
+	if _soft == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		g.colors = PackedColorArray([Color(0.08, 0.03, 0.14, 0.5), Color(0.08, 0.03, 0.14, 0.32), Color(0.08, 0.03, 0.14, 0.0)])
+		_soft = GradientTexture2D.new()
+		_soft.gradient = g
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.width = 256
+		_soft.height = 128
+	return _soft
+
+
 static var _bit: ImageTexture
 
 ## Kleines rundes Zuckerstäbchen.
@@ -97,47 +117,12 @@ static func _streusel() -> Texture2D:
 		for y in 10:
 			for x in 28:
 				var d := Vector2(maxf(absf(x - 13.5) - 9.0, 0.0), y - 4.5).length()
-				img.set_pixel(x, y, Color(1, 1, 1, clampf(5.0 - d, 0.0, 1.0)).darkened(0.25 if y > 6 else 0.0))
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(5.0 - d, 0.0, 1.0)))
 		_bit = ImageTexture.create_from_image(img)
 	return _bit
 
 
-## Buchstaben fallen nacheinander weg.
 func leave() -> void:
-	var t := create_tween().set_parallel()
-	for i in _letters.size():
-		t.tween_property(_letters[i], "scale", Vector2.ZERO, 0.22).set_delay(0.018 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	if _band:
-		t.tween_property(_band, "scale", Vector2(0.0, 1.0), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	t.chain().tween_callback(queue_free)
-
-
-## Banderole mit gefalteten Enden.
-class Schleife extends Control:
-	var _words := ""
-	var _wide := 0.0
-
-	func _init(text: String) -> void:
-		_words = text
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_wide = Ui.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
-
-	func _draw() -> void:
-		var w := _wide / 2 + 38.0
-		for side: float in [-1.0, 1.0]:
-			var tail := PackedVector2Array([Vector2(side * (w - 26), 2), Vector2(side * (w + 44), 2), Vector2(side * (w + 24), 27), Vector2(side * (w + 44), 52), Vector2(side * (w - 26), 52)])
-			_shape(tail, Color(0.72, 0.1, 0.32))
-			draw_colored_polygon(PackedVector2Array([Vector2(side * (w - 2), 42), Vector2(side * (w - 26), 42), Vector2(side * (w - 26), 54)]), Color(0.35, 0.02, 0.15))
-		_shape(PackedVector2Array([Vector2(-w, -8), Vector2(w, -8), Vector2(w, 42), Vector2(-w, 42)]), Color(0.95, 0.24, 0.48))
-		draw_line(Vector2(-w + 5, -2), Vector2(w - 5, -2), Color(1, 0.75, 0.83, 0.9), 2.5, true)
-		draw_line(Vector2(-w + 5, 36), Vector2(w - 5, 36), Color(1, 0.75, 0.83, 0.9), 2.5, true)
-		var font := Ui.font()
-		var at := Vector2(-_wide / 2, 17 + font.get_ascent(32) - font.get_height(32) * 0.5)
-		draw_string_outline(font, at, _words, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 8, Color(0.5, 0.03, 0.2))
-		draw_string(font, at, _words, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
-
-	func _shape(points: PackedVector2Array, tone: Color) -> void:
-		draw_colored_polygon(points, tone)
-		var ring := points.duplicate()
-		ring.append(points[0])
-		draw_polyline(ring, Ui.DARK, 4.0, true)
+	var t := create_tween()
+	t.tween_property(self, "modulate:a", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(queue_free)

@@ -1,13 +1,11 @@
 shader_type canvas_item;
-// Zuckersymbole der Anzeige, alle gerechnet: 0 Fruchtgummi-Herz, 1 Taler, 2 Konditorenmütze, 3 Glas mit Zuckerrausch.
+// Symbole der Anzeige, flach und ohne Rand, alle gerechnet: 0 Fruchtgummi-Herz, 1 Taler, 2 Konditorenmütze, 3 Glas mit Zuckerrausch.
 uniform int art = 0;
 uniform float voll = 1.0; // Herz/Mütze: 0 fehlt … 1 da; Glas: Füllstand
 uniform vec4 ton : source_color = vec4(1.0, 0.16, 0.38, 1.0);
 uniform float blitz = 0.0; // kurzes Aufleuchten
 uniform float dreh = 0.0; // Taler: Drehwinkel
 
-const vec3 RAND = vec3(0.3, 0.03, 0.14);
-const vec2 LICHT = vec2(-0.5, 0.86);
 
 float herz(vec2 p) {
 	p = p * 0.68 + vec2(0.0, 0.57);
@@ -63,8 +61,6 @@ vec4 misch(vec4 u, vec3 f, float a) { // f mit Deckung a über u
 	return vec4((f * a + u.rgb * u.a * (1.0 - a)) / max(o, 0.001), o);
 }
 
-float korn(vec2 p) { return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5); }
-
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.24;
 	p.y = -p.y;
@@ -77,8 +73,7 @@ void fragment() {
 		float ganz = min(leib, deckel);
 		c = misch(c, ton.rgb, smoothstep(0.36, 0.0, ganz) * 0.55 * blitz);
 		c = misch(c, vec3(0.1, 0.0, 0.05), smoothstep(0.2, 0.0, ganz + 0.02) * 0.25);
-		c = misch(c, RAND, 1.0 - smoothstep(0.09 - w, 0.09 + w, ganz));
-		c = misch(c, vec3(0.42, 0.12, 0.26), 1.0 - smoothstep(-w, w, leib));
+		c = misch(c, vec3(0.12, 0.07, 0.17), 0.6 * (1.0 - smoothstep(-w, w, leib)));
 		float pegel = mix(-0.86, 0.36, voll) + 0.035 * sin(p.x * 6.0 + TIME * 3.2) * smoothstep(0.0, 0.1, voll) * smoothstep(1.02, 0.95, voll);
 		float drin = leib + 0.07;
 		float honig = (1.0 - smoothstep(-w, w, drin)) * (1.0 - smoothstep(-w, w, p.y - pegel)) * step(0.004, voll);
@@ -93,47 +88,25 @@ void fragment() {
 		c = misch(c, gold + blitz * 0.25, honig);
 		c = misch(c, vec3(1.0), 0.75 * (1.0 - smoothstep(-w, w, kasten(p - vec2(-0.4, -0.12), vec2(0.05, 0.4), 0.05)))); // Glanz im Glas
 		c = misch(c, vec3(1.0), 0.45 * (1.0 - smoothstep(-w, w, abs(leib + 0.035) - 0.02)));
-		float karo = step(0.0, sin(p.x * 21.0)) * 0.5 + step(0.0, sin(p.y * 21.0)) * 0.5;
-		c = misch(c, RAND, 1.0 - smoothstep(0.08 - w, 0.08 + w, deckel));
-		c = misch(c, mix(vec3(1.0, 0.96, 0.92), vec3(0.95, 0.2, 0.36), karo) * (0.82 + 0.25 * smoothstep(0.45, 0.78, p.y)), 1.0 - smoothstep(-w, w, deckel));
+		c = misch(c, vec3(1.0, 0.97, 0.94), 1.0 - smoothstep(-w, w, deckel));
 		COLOR *= c;
 	} else {
 		float d = form(p);
-		vec2 e = vec2(0.03, 0.0);
-		vec2 g = normalize(vec2(form(p + e.xy) - d, form(p + e.yx) - d) + 0.0001);
-		c = misch(c, vec3(0.1, 0.0, 0.05), smoothstep(0.24, 0.0, form(p + vec2(0.0, 0.06))) * 0.28);
-		c = misch(c, RAND, 1.0 - smoothstep(0.1 - w, 0.1 + w, d));
-		c = misch(c, vec3(0.44, 0.12, 0.27), 1.0 - smoothstep(-w, w, d)); // leere Mulde
-		c = misch(c, vec3(0.3, 0.03, 0.14), smoothstep(-0.16, 0.0, d) * (1.0 - smoothstep(-w, w, d)) * max(dot(g, LICHT), 0.0) * 0.8);
+		c = misch(c, vec3(0.08, 0.02, 0.12), smoothstep(0.3, -0.05, form(p + vec2(0.0, 0.05))) * 0.3);
+		c = misch(c, vec3(0.12, 0.07, 0.17), 0.5 * (1.0 - smoothstep(-w, w, d))); // leere Mulde
 		float klein = (1.0 - voll) * 0.62; // verschwindet nach innen
 		float in_d = d + klein;
 		float da = (1.0 - smoothstep(-w, w, in_d)) * step(0.02, voll);
-		float tief = clamp(-in_d / 0.34, 0.0, 1.0);
-		float hell = dot(g, LICHT) * (1.0 - tief);
 		vec3 f;
-		if (art == 0) { // Gummi: Licht fällt oben links hinein und leuchtet unten rechts heraus
-			f = mix(ton.rgb * 0.72, ton.rgb, smoothstep(0.0, 0.7, tief));
-			f += vec3(1.0, 0.45, 0.4) * max(-hell, 0.0) * 0.55 + vec3(1.0, 0.7, 0.75) * max(hell, 0.0) * 0.35;
-			f = mix(f, vec3(1.0, 0.85, 0.9), step(0.93, korn(p * 17.0)) * 0.35);
-			vec2 s = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * (p - vec2(-0.37, 0.4));
-			f = mix(f, vec3(1.0), 0.92 * (1.0 - smoothstep(-0.02, 0.02, length(s / vec2(1.75, 1.0)) - 0.12)));
-			f = mix(f, vec3(1.0), 0.75 * (1.0 - smoothstep(-0.02, 0.02, length(p - vec2(-0.6, 0.14)) - 0.05)));
+		if (art == 0) {
+			f = ton.rgb * mix(0.9, 1.08, smoothstep(-0.8, 0.8, p.y));
 		} else if (art == 1) {
-			float r = length(p);
-			f = mix(vec3(1.0, 0.56, 0.05), vec3(1.0, 0.86, 0.25), smoothstep(-0.7, 0.7, p.y));
-			f = mix(f, vec3(0.86, 0.4, 0.02), smoothstep(0.05, 0.02, abs(r - 0.58)) * 0.8);
-			f += max(dot(g, LICHT), 0.0) * smoothstep(0.58, 0.64, r) * 0.35;
-			float st = stern(p, 0.42);
-			f = mix(f, vec3(0.8, 0.36, 0.02), 1.0 - smoothstep(-0.02, 0.05, stern(p + vec2(-0.03, 0.05), 0.42)));
-			f = mix(f, vec3(1.0, 0.95, 0.6), 1.0 - smoothstep(-w, w, st));
+			f = mix(vec3(1.0, 0.7, 0.16), vec3(1.0, 0.86, 0.36), smoothstep(-0.7, 0.7, p.y));
+			f = mix(f, vec3(1.0, 0.98, 0.9), 1.0 - smoothstep(-w, w, stern(p, 0.46)));
 			f = mix(f, vec3(1.0), smoothstep(0.12, 0.0, abs(p.x + p.y * 0.5 - 2.6 * sin(dreh))) * 0.7);
 		} else {
-			f = mix(vec3(0.82, 0.74, 0.86), vec3(1.0, 0.98, 0.95), clamp(0.6 + 0.6 * hell + 0.3 * tief, 0.0, 1.0));
-			f = mix(f, vec3(0.75, 0.62, 0.76), smoothstep(0.035, 0.0, abs(p.x - 0.17)) * step(p.y, 0.1) * 0.6);
-			f = mix(f, vec3(0.75, 0.62, 0.76), smoothstep(0.035, 0.0, abs(p.x + 0.17)) * step(p.y, 0.1) * 0.6);
-			float band = kasten(p - vec2(0.0, -0.52), vec2(0.5, 0.17), 0.1);
-			f = mix(f, RAND, 0.5 * (1.0 - smoothstep(-w, w, band - 0.03)));
-			f = mix(f, ton.rgb * (0.85 + 0.35 * smoothstep(-0.7, -0.35, p.y)), 1.0 - smoothstep(-w, w, band));
+			f = vec3(1.0, 0.98, 0.96);
+			f = mix(f, ton.rgb, 1.0 - smoothstep(-w, w, kasten(p - vec2(0.0, -0.52), vec2(0.5, 0.17), 0.1)));
 		}
 		c = misch(c, f, da);
 		c = misch(c, vec3(1.0), (1.0 - smoothstep(-w, w, d)) * blitz * 0.85);

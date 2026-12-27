@@ -80,10 +80,10 @@ const FALL_PAUSE := 0.4 ## Zeit in der Schokolade, bevor Klecks zurückkommt
 const SEA_Y := -5.0
 
 # --- Kamera ---
-const CAM_DISTANCE := 9.5
-const CAM_FOV := 62.0
+const CAM_DISTANCE := 8.0
+const CAM_FOV := 54.0
 const CAM_BLEND := 0.9 ## Sekunden für den Wechsel zwischen zwei Ansichten
-const CAM_PITCH := -0.42
+const CAM_PITCH := -0.24
 const CAM_MOUSE := 0.0032
 const CAM_STICK := 3.0
 

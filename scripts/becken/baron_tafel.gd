@@ -47,9 +47,8 @@ func _ready() -> void:
 		pic.size = Vector2(300, 300)
 		add_child(pic)
 		_cells.append(pic)
-		var l := Ui.label(self, 19, Rezept.INK)
+		var l := Ui.label(self, 19, Color.WHITE)
 		l.add_theme_font_override("font", Ui.bold())
-		l.add_theme_constant_override("outline_size", 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.position = Vector2(18 + i * (CELL + GAP) - 12, CELL + 20)
@@ -90,20 +89,15 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var sheet := StyleBoxFlat.new()
-	sheet.bg_color = Rezept.PAPER
-	sheet.border_color = Color(1.0, 0.5, 0.65)
-	sheet.set_border_width_all(6)
-	sheet.set_corner_radius_all(26)
-	draw_style_box(sheet, Rect2(Vector2.ZERO, size))
+	draw_style_box(Ui.box(Ui.GLASS, 24), Rect2(Vector2.ZERO, size))
 	for i in 3:
 		var box := Rect2(18 + i * (CELL + GAP), 16, CELL, CELL)
 		if _bright[i] > 0.0:
 			var beat := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
-			draw_rect(box.grow(9.0), Color(1.0, 0.36, 0.2, _bright[i] * beat))
+			draw_rect(box.grow(6.0), Color(Ui.GOLD, _bright[i] * beat))
 		if i < 2:
 			var c := Vector2(box.end.x + GAP / 2.0, box.get_center().y)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -11), c + Vector2(10, 0), c + Vector2(-7, 11)]), Rezept.INK)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -11), c + Vector2(10, 0), c + Vector2(-7, 11)]), Color(1, 1, 1, 0.8))
 
 
 ## Ein Bild wie auf den Rezeptkarten, dazu Baron, Stacheln, Perlen.

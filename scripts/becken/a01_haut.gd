@@ -82,7 +82,7 @@ func _title() -> void:
 	var stage := Node3D.new()
 	stage.position = Vector3(0, 90, 1)
 	add_child(stage)
-	var plain := Schrift.word(stage, "Puddingbecken", 2.5, Color(1, 0.35, 0.5), {"glow": 0.35, "rough": 0.1, "coat": 1.0}, 0.15)
+	var plain := Schrift.word(stage, "Puddingbecken", 2.5, Color(0.94, 0.14, 0.32), {"glow": 0.28, "rough": 0.16, "coat": 1.0}, 0.15)
 	for i in plain.size():
 		var w := Spielerei.Wackel.new()
 		w.position = stage.position + plain[i].position
@@ -97,7 +97,6 @@ func _title() -> void:
 		var wide := plain[i].mesh.get_aabb().size.x + 0.22
 		Teig.part(w.skin, Teig.brick(Vector3(wide, 0.9, 1.0), 0.2), Teig.WAFER, Teig.WAFFEL, Vector3(0, 0.1, 0))
 		Teig.part(w.skin, Teig.brick(Vector3(wide + 0.08, 0.2, 1.1), 0.09), Teig.CREAM, Teig.SAHNE, Vector3(0, 0.52, 0))
-		plain[i].set_instance_shader_parameter("tint", [Color(1, 0.33, 0.5), Color(1, 0.62, 0.12), Color(0.2, 0.75, 0.7), Color(0.62, 0.42, 1)][i % 4])
 		add_child(w)
 		_letters.append(w)
 	stage.queue_free()

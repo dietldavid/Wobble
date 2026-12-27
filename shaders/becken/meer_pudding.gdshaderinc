@@ -1,9 +1,9 @@
 // Stoff der Puddinghaut: Farbe, Relief und Glanz an einer Stelle (Meter). Benutzt vom Meer, der Bahn und den Zimmerwänden.
 uniform sampler2D t_cream : filter_linear_mipmap_anisotropic, repeat_enable; // Schlieren, Spiegel, Lage, Fäden
 uniform sampler2D t_skin : filter_linear_mipmap_anisotropic, repeat_enable; // Steigung der Falten, Höhe, Bläschen
-uniform vec3 skin : source_color = vec3(1.0, 0.75, 0.3);
+uniform vec3 skin : source_color = vec3(1.0, 0.66, 0.22);
 uniform vec3 fold : source_color = vec3(0.95, 0.5, 0.12);
-uniform vec3 milk : source_color = vec3(1.0, 0.92, 0.77);
+uniform vec3 milk : source_color = vec3(1.0, 0.87, 0.64);
 uniform vec3 caramel : source_color = vec3(0.62, 0.2, 0.02);
 uniform vec3 berry : source_color = vec3(0.8, 0.02, 0.13);
 
@@ -43,7 +43,7 @@ Pudding pudding(vec2 p, float wrinkle, float far) {
 	float deep_pool = smoothstep(0.81, 0.9, mid.g);
 	cream *= 1.0 - o.pool;
 	o.col = mix(skin, fold, clamp((0.55 - s.b) * 0.5 * wrinkle + (0.5 - big.b) * 0.7 + (0.5 - near.b) * 0.35, 0.0, 0.55));
-	o.col = mix(o.col, milk, cream * 0.84);
+	o.col = mix(o.col, milk, cream * 0.6);
 	vec3 syrup = big.b > 0.53 ? berry : caramel;
 	o.col = mix(o.col, mix(syrup * 1.35, syrup, deep_pool), o.pool);
 	// Im Sirup ziehen helle Schlieren, am Ufer schimmert er durch, nah sieht man Kernchen

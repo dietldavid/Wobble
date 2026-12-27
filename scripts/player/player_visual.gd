@@ -381,7 +381,7 @@ func _node(parent: Node3D, pos: Vector3) -> Node3D:
 
 
 func _build() -> void:
-	var lack := {"rough": 0.2, "coat": 1.0}
+	var lack := {"rough": 0.2, "coat": 1.0, "kante": 0.9}
 	var white := Color.WHITE
 	var steel := Kit.mat(Color(0.8, 0.82, 0.86), 0.18, 0.0, 1.0)
 	var body := _node(_flip, Vector3.DOWN * HIP)

@@ -21,7 +21,7 @@ func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root = ColorRect.new()
-	_root.color = Color(0.25, 0.02, 0.12, 0.6)
+	_root.color = Color(0.1, 0.05, 0.15, 0.62)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
 	_list = Ui.menu(_root, "Pause")

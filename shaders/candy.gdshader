@@ -9,6 +9,7 @@ instance uniform float coat = 0.8;
 instance uniform float sugar_amount = 0.0;
 instance uniform float glow = 0.0; // durchscheinend, z. B. Fruchtgummi
 instance uniform float flash = 0.0; // Treffer
+instance uniform float kante = 0.0; // helles Kantenlicht von oben, löst Figuren vom Hintergrund
 instance uniform vec2 sway = vec2(0.0); // Auslenkung der Spitze in Metern (lokal)
 instance uniform float tall = 2.0;
 instance uniform float on_wave = 0.0; // reitet auf den Wellen der Insel
@@ -47,6 +48,10 @@ void fragment() {
 	RIM_TINT = 0.6;
 	BACKLIGHT = col * glow;
 	EMISSION = col * (edge * 0.12 + glow * (0.12 + edge * 0.5)) + vec3(flash);
+	if (kante > 0.0) {
+		float oben = smoothstep(-0.35, 0.75, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+		EMISSION += vec3(1.0, 0.95, 0.86) * kante * oben * pow(1.0 - facing, 2.6);
+	}
 	if (sugar_amount > 0.0) {
 		EMISSION += vec3(1.0, 0.97, 0.9) * sugar(at * 1.6, wv, length(VERTEX)) * sugar_amount;
 	}

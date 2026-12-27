@@ -51,11 +51,9 @@ func _build_menu() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_root)
-	var tones: Array[Color] = [Color(1, 0.35, 0.5), Color(1, 0.62, 0.15), Color(1, 0.88, 0.25), Color(0.5, 0.9, 0.35), Color(0.35, 0.75, 1), Color(0.75, 0.5, 1)]
 	for i in 6:
-		var l := Ui.label(_root, 150, tones[i], "WOBBLE"[i])
+		var l := Ui.label(_root, 132, Ui.CREAM, "WOBBLE"[i])
 		l.add_theme_font_override("font", Ui.bold())
-		l.add_theme_constant_override("outline_size", 40)
 		_letters.append(l)
 	var side := MarginContainer.new()
 	side.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
@@ -127,14 +125,13 @@ func _process(delta: float) -> void:
 	cam.look_at(Vector3(1.6, 2.4, 0))
 	var total_width := 0.0
 	for l in _letters:
-		total_width += l.size.x - 8.0
-	var x := (_root.size.x - total_width) * 0.5
+		total_width += l.size.x + 2.0
+	var x := _root.size.x - 110.0 - 210.0 - total_width * 0.5 # mittig über dem Menü
 	for i in _letters.size():
 		var l := _letters[i]
 		l.pivot_offset = l.size / 2
-		var beat := sin(_time * 3.0 - i * 0.7)
-		l.position = Vector2(x, 34 + beat * 12.0)
-		x += l.size.x - 8.0
-		l.rotation = sin(_time * 2.0 - i * 0.7) * 0.06
-		l.scale = Vector2(1.0 - beat * 0.05, 1.0 + beat * 0.07)
+		var beat := maxf(sin(_time * 1.6 - i * 0.55), 0.0) ** 6.0 # eine Welle läuft durch, dann ist Ruhe
+		l.position = Vector2(x, _root.size.y * 0.5 - 250.0 - beat * 16.0)
+		x += l.size.x + 2.0
+		l.scale = Vector2(1.0 - beat * 0.04, 1.0 + beat * 0.08)
 	_menu.visible = _menu.visible and not _options.visible

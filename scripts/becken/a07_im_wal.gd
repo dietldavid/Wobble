@@ -194,7 +194,7 @@ func _girth(z: float) -> Vector3:
 func _tone(a: float, z: float) -> Color:
 	var up := 0.5 - 0.5 * cos(a)
 	var blot := 0.5 + 0.5 * sin(a * 5.0 + z * 0.35) * sin(z * 0.5 - a * 3.0)
-	return Color(0.5, 0.12, 0.56).lerp(Color(0.96, 0.26, 0.5), smoothstep(0.1, 0.8, up)).lerp(Color(0.72, 0.16, 0.6), blot * 0.55)
+	return Color(0.42, 0.12, 0.42).lerp(Color(0.9, 0.36, 0.48), smoothstep(0.1, 0.8, up)).lerp(Color(0.62, 0.17, 0.48), blot * 0.55)
 
 
 ## Gesteppte Schleimhaut: 1 mitten im Polster, 0 in der Naht. u und v in Polstern gezählt.
@@ -221,7 +221,7 @@ func _tunnel() -> void:
 		var a := TAU * i / 144.0
 		var at := _hull(z, a)
 		return at + (at - Vector3(X, _girth(z).x, z)).normalized() * 0.55 * (1.0 - _pad(i / 8.0, z / 2.6)) + Vector3(0, 0.2 * sin(z * 0.9 + a * 7.0), 0), Color.WHITE, Teig.GUMMI, func(i: int, j: int) -> float: return 0.68 + 0.32 * _pad(i / 8.0, j * -0.5 / 2.6), false, func(i: int, j: int) -> Color: return _tone(TAU * i / 144.0, j * -0.5).lerp(Color(1.0, 0.62, 0.74), 0.22 * _pad(i / 8.0, j * -0.5 / 2.6)))
-	Teig.show(self, fine.mesh()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED # drinnen scheint keine Sonne
+	Teig.show(self, fine.mesh()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # die Haut lässt das Licht durch, die Rippen werfen Schatten
 	var arcs := Teig.Masse.new()
 	for k in 21: # Rippen
 		var z := -4.0 - k * 8.0
@@ -232,7 +232,7 @@ func _tunnel() -> void:
 			var on := _hull(z, TAU * i / 48.0)
 			arc.append(on.lerp(Vector3(X, _girth(z).x, z), 0.01))
 		arcs.add(Kit.tube(arc, 0.8, 10, true), Transform3D.IDENTITY, Color(1.0, 0.42, 0.62), Teig.GUMMI, 0.9)
-	Teig.show(self, arcs.mesh(), Vector3.ZERO, {"glow": 0.25, "shadow": false})
+	Teig.show(self, arcs.mesh(), Vector3.ZERO, {"glow": 0.12})
 	var body := StaticBody3D.new()
 	body.collision_layer = Walkable.LAYER_SOLID | Walkable.LAYER_CAMERA
 	body.collision_mask = 0
@@ -401,7 +401,7 @@ func _shaft_walls() -> void:
 		var x := sin(w) * 7.75
 		lip.append(Vector3(X + x, 48.5 + cos(w) * 7.75, HEART.z + sqrt(SHAFT_R * SHAFT_R - x * x) - 0.1))
 	m.add(Kit.tube(lip, 0.95, 12), Transform3D.IDENTITY, Color(1.0, 0.42, 0.62), Teig.GUMMI, 0.9)
-	Teig.show(self, m.mesh()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	Teig.show(self, m.mesh()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in 20:
 		var a := gap + 0.12 + (TAU - 2 * gap - 0.24) * i / 19.0
 		wall(Vector3(HEART.x + sin(a) * (SHAFT_R + 0.7), 64, HEART.z + cos(a) * (SHAFT_R + 0.7)), Vector3(5.2, 60, 2), a)

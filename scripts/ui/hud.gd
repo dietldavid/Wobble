@@ -64,32 +64,31 @@ func _ready() -> void:
 	for i in 3:
 		var row := Control.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.position = Vector2(34, [24, 92, 152][i])
+		row.position = Vector2(40, [32, 88, 138][i])
 		add_child(row)
 		_rows.append(row)
 	_make_hearts()
 	_coins = Control.new()
 	_coins.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows[1].add_child(_coins)
-	_coin = Symbol.new(Symbol.TALER, 54.0)
+	_coin = Symbol.new(Symbol.TALER, 42.0)
 	_coins.add_child(_coin)
-	_coin_label = Ui.label(_coins, 46, Ui.GOLD)
+	_coin_label = Ui.label(_coins, 36, Color.WHITE)
 	_coin_label.add_theme_font_override("font", Ui.bold())
-	_coin_label.position = Vector2(64, -3)
-	_coin_all = Ui.label(_coins, 26, Color(1, 0.93, 0.85))
+	_coin_label.position = Vector2(52, -2)
+	_coin_all = Ui.label(_coins, 22, Color(1, 1, 1, 0.75))
 	_coins.visible = total > 0
 	_coins_seen = _player.coins
 	_coins_shown = _player.coins
 	for i in konditor_count:
-		var hat := Symbol.new(Symbol.HAUBE, 44.0, Pickups.Konditor.TONES[i % 5], 0.0)
-		hat.position = Vector2(i * 46, 0)
+		var hat := Symbol.new(Symbol.HAUBE, 36.0, Pickups.Konditor.TONES[i % 5], 0.0)
+		hat.position = Vector2(i * 40, 0)
 		_rows[2].add_child(hat)
 		_chefs.append(hat)
 	_heart_seen = _player.hearts
 	_build_rush()
-	_message = Ui.label(self, 64, Ui.GOLD)
+	_message = Ui.label(self, 52, Color.WHITE)
 	_message.add_theme_font_override("font", Ui.bold())
-	Zuckertitel.glaze(_message, 64)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_message.offset_top = 130
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -125,8 +124,8 @@ func _make_hearts() -> void:
 		h.queue_free()
 	_hearts.clear()
 	for i in _player.max_hearts:
-		var h := Symbol.new(Symbol.HERZ, 62.0, Color(1.0, 0.16, 0.38), 1.0 if i < _player.hearts else 0.0)
-		h.position = Vector2(i * 62 - 4, 0)
+		var h := Symbol.new(Symbol.HERZ, 48.0, Color(1.0, 0.27, 0.42), 1.0 if i < _player.hearts else 0.0)
+		h.position = Vector2(i * 52 - 3, 0)
 		_rows[0].add_child(h)
 		_hearts.append(h)
 
@@ -174,7 +173,7 @@ func got(kind: String) -> void:
 			continue
 		var chip := PanelContainer.new()
 		var tone: Color = Balance.ZUTATEN[z].color
-		var look := Ui.box(tone, 18, 5 if z == kind else 3, Color.WHITE if z == kind else Ui.DARK)
+		var look := Ui.box(tone if z == kind else Color(tone, 0.6), 18)
 		look.content_margin_top = 2
 		look.content_margin_bottom = 2
 		chip.add_theme_stylebox_override("panel", look)
@@ -210,10 +209,10 @@ func _exit_tree() -> void:
 		current = null
 
 
-## Sprechblase in Sahnefarbe am unteren Rand.
+## Dunkle, durchscheinende Tafel am unteren Rand.
 func _bubble(bottom: float) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Ui.box(Ui.CREAM, 28, 4, Ui.PINK))
+	p.add_theme_stylebox_override("panel", Ui.box(Ui.GLASS, 26))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(p)
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -224,10 +223,10 @@ func _bubble(bottom: float) -> PanelContainer:
 	return p
 
 
-## Dunkle Schrift ohne Rand, für helle Blasen.
+## Helle Schrift ohne Schatten, für die Tafeln.
 static func _ink(parent: Node, size: int, text := "") -> Label:
-	var l := Ui.label(parent, size, Ui.DARK, text)
-	l.add_theme_constant_override("outline_size", 0)
+	var l := Ui.label(parent, size, Color.WHITE, text)
+	l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return l
 
@@ -273,7 +272,7 @@ func _count(delta: float) -> void:
 	if text != _coin_label.text:
 		_coin_label.text = text
 	_coin_all.text = "/ %d" % total
-	_coin_all.position = Vector2(74 + Ui.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x, 17)
+	_coin_all.position = Vector2(60 + Ui.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x, 13)
 
 
 func found_konditor(i: int) -> void:
@@ -347,7 +346,7 @@ func _settle(delta: float) -> void:
 		on = on and not _cinema
 		var row := _rows[i]
 		row.modulate.a = move_toward(row.modulate.a, 1.0 if on else 0.0, delta * (6.0 if on else 3.0))
-		row.position.x = lerpf(row.position.x, 34.0 if on else -60.0, 1.0 - exp(-(12.0 if on else 5.0) * delta))
+		row.position.x = lerpf(row.position.x, 40.0 if on else -60.0, 1.0 - exp(-(12.0 if on else 5.0) * delta))
 
 
 ## Szene: Anzeige ausblenden, schmale Balken oben und unten.
@@ -416,7 +415,7 @@ func show_title(big: String, small: String) -> void:
 	_title = Zuckertitel.new(big, small, 112)
 	add_child(_title)
 	_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_title.offset_top = -150
+	_title.offset_top = -250
 	get_tree().create_timer(2.9).timeout.connect(_title.leave)
 
 
@@ -460,7 +459,7 @@ func show_result(level: String, coins: int, all: int, chefs: int, chef_total: in
 	if all > 0 and coins >= all:
 		t.tween_callback(func() -> void:
 			coin.pop(1.7, 1.0)
-			sum.add_theme_color_override("font_color", Color(0.85, 0.42, 0.0)))
+			sum.add_theme_color_override("font_color", Ui.GOLD))
 	var here: Array = found if found.size() >= chefs else range(chefs)
 	for i in hats.size():
 		if i in here:
@@ -528,7 +527,7 @@ class Blase extends PanelContainer:
 	var grow := 0.0
 
 	func _init() -> void:
-		var look := Ui.box(Ui.CREAM, 26, 4, Ui.PINK)
+		var look := Ui.box(Ui.GLASS, 22)
 		look.content_margin_left = 18
 		look.content_margin_right = 18
 		add_theme_stylebox_override("panel", look)
@@ -542,13 +541,12 @@ class Blase extends PanelContainer:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		add_child(row)
-		row.add_child(Tastenbild.new(action, how, 52.0))
+		row.add_child(Tastenbild.new(action, how, 46.0))
 		if how != "tap":
-			Hud._ink(row, 30, "halten" if how == "hold" else "loslassen!")
+			Hud._ink(row, 26, "halten" if how == "hold" else "loslassen!")
 		reset_size()
 		pivot_offset = Vector2(0, size.y)
 
 	func _draw() -> void: # Spitze nach links unten
 		var h := size.y
-		draw_colored_polygon(PackedVector2Array([Vector2(10, h - 30), Vector2(36, h - 3), Vector2(-20, h + 12)]), Ui.PINK)
-		draw_colored_polygon(PackedVector2Array([Vector2(13, h - 32), Vector2(38, h - 7), Vector2(-9, h + 6)]), Ui.CREAM)
+		draw_colored_polygon(PackedVector2Array([Vector2(16, h), Vector2(40, h), Vector2(6, h + 16)]), Ui.GLASS)

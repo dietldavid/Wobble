@@ -6,6 +6,8 @@ extends Camera3D
 var target: Player
 var yaw := 0.0
 var pitch := Tuning.CAM_PITCH
+var reach := Tuning.CAM_DISTANCE
+var lens := Tuning.CAM_FOV
 var sensitivity := 1.0
 var invert_y := false
 
@@ -29,7 +31,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_to_group("follow_camera")
 	read_options()
-	fov = Tuning.CAM_FOV
+	fov = lens
 	near = 0.1
 	_probe.radius = 0.35
 	target.wave_jumped.connect(func(_h: float) -> void: _kick = 1.0)
@@ -149,7 +151,7 @@ func _view(delta: float) -> void:
 	# Hoch in der Luft: weiter weg und etwas steiler, damit man die Landung sieht.
 	var ground := target.ground_y if target.over_ground else Tuning.SEA_Y
 	var high := smoothstep(2.5, 9.0, at.y - ground) if not target.grounded else 0.0
-	var want := (6.0 if _party else Tuning.CAM_DISTANCE) + high * 2.5 + (0.8 if target.surfing else 0.0) + (2.0 if target.sliding else 0.0)
+	var want := (6.0 if _party else reach) + high * 2.5 + (0.8 if target.surfing else 0.0) + (2.0 if target.sliding else 0.0)
 	var tilt := clampf(pitch - high * 0.16, -1.3, 0.15)
 	# Steht eine Wand direkt im Rücken, steigt die Kamera über Klecks auf.
 	var back := Basis.from_euler(Vector3(tilt, yaw, 0)) * Vector3.BACK
@@ -174,7 +176,7 @@ func _view(delta: float) -> void:
 
 	_kick = move_toward(_kick, 0.0, delta * 1.3)
 	var wide := ease(_kick, 0.6) * 11.0 + (5.0 if target.surfing or target.chasing else 0.0) + (9.0 if target.sliding else 0.0)
-	fov = lerpf(fov, Tuning.CAM_FOV + wide, 1.0 - exp(-9.0 * delta))
+	fov = lerpf(fov, lens + wide, 1.0 - exp(-9.0 * delta))
 	_shake(delta)
 
 

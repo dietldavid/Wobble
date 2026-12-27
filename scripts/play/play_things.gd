@@ -2,13 +2,13 @@ class_name PlayThings
 ## Bausteine für Spielplatz und Arenen: Schilder, Knöpfe, Backtisch, rissige Zuckerwand.
 
 
-static func sign_at(parent: Node3D, text: String, pos: Vector3, size := 80, color := Ui.GOLD) -> Label3D:
+static func sign_at(parent: Node3D, text: String, pos: Vector3, size := 80, color := Color.WHITE) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.font = Ui.font()
 	l.font_size = size
-	l.outline_size = int(size / 4.0)
-	l.outline_modulate = Ui.DARK
+	l.outline_size = int(size / 7.0)
+	l.outline_modulate = Color(Ui.DARK, 0.55)
 	l.modulate = color
 	l.pixel_size = 0.0075
 	l.position = pos

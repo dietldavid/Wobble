@@ -4,7 +4,7 @@ extends Control
 ## how: "" ruht, "tap" tippen, "hold" halten (der Balken füllt sich mit), "release" loslassen.
 
 const TIDE := {"A": Color(0.25, 0.75, 0.35), "B": Color(0.95, 0.25, 0.3), "X": Color(0.2, 0.55, 0.95), "Y": Color(1.0, 0.75, 0.1)}
-const SIDE := Color(0.86, 0.68, 0.7)
+const SIDE := Color(0.66, 0.62, 0.74)
 
 var action := ""
 var how := ""
@@ -70,7 +70,7 @@ func _draw() -> void:
 	var up := font.get_ascent(fs) - font.get_height(fs) * 0.5
 	if _word.contains("Maus"):
 		var r := Rect2(0, 0, w, tall)
-		draw_style_box(Ui.box(Ui.CREAM, int(w * 0.48), 4), r)
+		draw_style_box(Ui.box(Ui.CREAM, int(w * 0.48)), r)
 		var left := _word.begins_with("linke")
 		if left or _word.begins_with("rechte"):
 			var half := Rect2(5 if left else w / 2 + 1, 5 + 2.0 * down, w / 2 - 6, tall * 0.4)
@@ -85,7 +85,6 @@ func _draw() -> void:
 	elif TIDE.has(_word) or _word.contains("Stick"):
 		var c := Vector2(w / 2, tall / 2)
 		var tone: Color = TIDE.get(_word, Color(0.45, 0.35, 0.45))
-		draw_circle(c + Vector2(0, 3), tall * 0.5, Ui.DARK, true, -1.0, true)
 		draw_circle(c + Vector2(0, 2), tall * 0.43, tone.darkened(0.35), true, -1.0, true)
 		draw_circle(c + Vector2(0, -3 + 4 * down), tall * 0.42, tone, true, -1.0, true)
 		if TIDE.has(_word):
@@ -94,13 +93,12 @@ func _draw() -> void:
 		else:
 			draw_circle(c + Vector2(4.0 * sin(_t * 5.0), -3), tall * 0.22, Ui.CREAM, true, -1.0, true)
 	else:
-		draw_style_box(Ui.box(Ui.DARK, int(tall * 0.28), 0), Rect2(0, 0 + y * 0.5, w, tall - y * 0.5))
 		draw_style_box(Ui.box(SIDE, int(tall * 0.24), 0), Rect2(3, 3 + y, w - 6, tall - 6 - y))
 		draw_style_box(Ui.box(Ui.CREAM.darkened(0.06 * down), int(tall * 0.22), 0), Rect2(3, 3 + y, w - 6, tall - 6 - lift))
 		var wide := font.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(font, Vector2((w - wide) / 2, 3 + y + (tall - 6 - lift) / 2 + up), _word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.DARK)
 	if how == "hold":
 		var bar := Rect2(2, tall + 4, w - 4, 8)
-		draw_style_box(Ui.box(Ui.DARK, 4, 0), bar)
+		draw_style_box(Ui.box(Color(1, 1, 1, 0.25), 4, 0), bar)
 		if k > 0.02:
-			draw_style_box(Ui.box(Ui.PINK if k < 1.0 else Ui.GOLD, 3, 0), Rect2(bar.position + Vector2(2, 2), Vector2(maxf((bar.size.x - 4) * k, 5.0), 4)))
+			draw_style_box(Ui.box(Ui.PINK if k < 1.0 else Ui.GOLD, 3, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * k, 8.0), 8)))
