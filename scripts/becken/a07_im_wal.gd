@@ -611,6 +611,11 @@ func _help() -> void:
 	var row := rows[i]
 	if row.idle < 9.0 or row.finished:
 		return
+	var foe := row.in_the_way() # erst muss der Magenbitter weg, vorher hilft kein Stampfen
+	if foe:
+		if level.is_solid() and (foe.global_position - player().global_position).length() < 8.0:
+			level.show_key("whirl", "tap")
+		return
 	if level.is_solid():
 		if row.linked():
 			var near := INF

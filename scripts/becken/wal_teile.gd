@@ -167,6 +167,15 @@ class Kette extends Node3D:
 				broken += 1
 		return broken <= (1 if closed else 0) # im Ring darf eine Verbindung fehlen, die Welle kommt von beiden Seiten
 
+	## Der erste Magenbitter, der zwischen zwei Perlen sitzt und die Welle verschluckt.
+	func in_the_way() -> Bitter:
+		for m in bitters:
+			if is_instance_valid(m) and not m.is_queued_for_deletion():
+				for i in links():
+					if m.sits_between(pearls[i].at, other(i).at):
+						return m
+		return null
+
 	func count() -> int:
 		return _times.size()
 

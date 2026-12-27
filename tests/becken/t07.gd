@@ -200,7 +200,23 @@ func ahnungslos() -> void:
 	var from := Waves.time
 	var huge := [false]
 	row.done.connect(func() -> void: huge[0] = true)
-	while not huge[0] and Waves.time - from < 58.0:
+	while not huge[0] and Waves.time - from < 80.0:
+		if p.global_position.x < 1000.0: # verloren: Im Spiel ginge es am Eingang des Raums weiter
+			p.place(STARTS[i])
+			await t._wait(0.4)
+		if b.hud._key_time > 0.0 and rng.randf() < 0.6: # wer das Tastenbild sieht, probiert es meistens
+			if b.hud._key_now.begins_with("whirl"):
+				var foe: Node3D = row.in_the_way()
+				if foe:
+					await walk_to_near(foe.global_position, 1.5, 2.0)
+				await press("whirl", 0.05)
+				continue
+			if b.hud._key_now.ends_with("tap"):
+				await press("stomp", 0.05)
+			else:
+				await hold_tip()
+			await t._wait(1.0)
+			continue
 		match rng.randi() % 5:
 			0, 1: # die Perlen fallen auf
 				var q := row.pearls[rng.randi() % row.pearls.size()]
