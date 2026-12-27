@@ -41,8 +41,8 @@ static func fill(s: Abschnitt) -> void:
 			for time: float in [6.0, 21.0, 27.6, 34.6, 47.6, 54.2]:
 				var spots: Array[Vector3] = []
 				for k in 3:
-					spots.append(ride.track.at(ride.place_at(time + 0.12 * k), float(s.call("lane", time + 0.12 * k)) + [-2.6, 0.0, 2.6][k]))
-				_pins(s, spots, func() -> Vector4: return _spot(ride.track.at(ride.place_at(ride.t) + 6.0, ride.x), 5.0 if ride.on and absf(ride.h) < 2.5 else 0.0), low.get.bind("solid"), 1.5)
+					spots.append(ride.track.at(ride.place_at(time + 0.12 * k), float(s.call("lane", time + 0.12 * k)) + [-4.2, 0.0, 4.2][k]))
+				_pins(s, spots, func() -> Vector4: return _spot(ride.track.at(ride.place_at(ride.t) + 6.0, ride.x), 6.5 if ride.on and absf(ride.h) < 2.5 else 0.0), low.get.bind("solid"), 2.6)
 		9: # zwischen Floß und Wasserkrone
 			_rowdys(s, low, Vector3(-15, 0, -1939), 6.0, [Vector3(-14, 0, -1936), Vector3(-13, 0, -1942)])
 

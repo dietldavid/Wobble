@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 			visible = true
 			reset_physics_interpolation()
 		return
-	position.y = _place.y - 0.5 + (0.0 if solid.call() else 0.14 * sin(Waves.time * 3.0 + _place.x))
+	position.y = _place.y - 0.5 * scale.y + (0.0 if solid.call() else 0.14 * sin(Waves.time * 3.0 + _place.x))
 	body.rotation.z = sin(Waves.time * (16.0 if solid.call() else 4.0) + _place.z) * 0.1
 	_face(p.global_position - global_position, delta, 4.0)
 	var by: Vector4 = hitter.call()
@@ -62,7 +62,7 @@ func _bowl(p: Player, from: Vector3) -> void:
 	gone = BACK
 	_dir = (_away(from) + p.velocity.normalized() * 0.8).normalized()
 	_fling = 17.0
-	_vy = 13.0
+	_vy = 13.0 * minf(scale.y, 1.6)
 	_spin = Vector3(9.0, 4.0, 7.0)
 	Sfx.at("bonk", from, randf_range(1.1, 1.4), -2.0)
 	Sfx.at("boing", from, 1.3, -5.0)
