@@ -308,9 +308,30 @@ func _physics_process(delta: float) -> void:
 		return
 	wave += 1
 	if wave < ROUNDS.size():
+		if p.hearts < p.max_hearts and Balance.level < Balance.MASTER:
+			_throw_heart(p)
 		_rest = 1.6
 		return
 	_win()
+
+
+## Ein Bärchen von den Rängen wirft Klecks zwischen zwei Runden ein Herz zu.
+func _throw_heart(p: Player) -> void:
+	var heart := Pickups.Heart.new()
+	heart.scale = Vector3.ONE * 1.5
+	add_child(heart)
+	heart.set_physics_process(false) # im Flug noch nicht zu greifen
+	var out := ((p.global_position - C) * Vector3(1, 0, 1)).normalized()
+	var from := C + (out if out != Vector3.ZERO else Vector3.BACK) * (R + 2.5) + Vector3.UP * 3.5
+	heart.global_position = from
+	heart.reset_physics_interpolation()
+	_joy = 1.0
+	Sfx.at("whistle", from, 1.3, -8.0)
+	var fly := heart.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	fly.tween_method(func(k: float) -> void:
+		heart.global_position = from.lerp(p.global_position + Vector3.UP * 0.8, k) + Vector3.UP * 14.0 * k * (1.0 - k)
+		heart.rotation.y += 0.12, 0.0, 1.0, 0.9)
+	fly.tween_callback(heart.set_physics_process.bind(true))
 
 
 func _win() -> void:

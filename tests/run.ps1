@@ -13,7 +13,7 @@ $rooms = 'raum_kugel-fahrt', 'raum_kugel-kugel', 'raum_glocke-tauchen', 'raum_la
 $pudding = @(foreach ($g in 0, 1, 2) { foreach ($t in 'oben', 'stadt', 'kuchen', 'wal', 'ziel') { "b00-$t-$g" }; foreach ($n in '01', '03', '04', '07', '08', '09') { "b$n-weg-$g" }; "b05-teil-4-$g"; "b06-klug-$g"; "b10-klug-$g" }) +
     @('b01-kegel', 'b01-loeffel', 'b01-wild-1', 'b02-weg-1', 'b02-hoehle', 'b02-strom', 'b02-wild-1', 'b03-fenster', 'b03-nest', 'b03-krabbe', 'b03-wild-1', 'b04-blind-1', 'b04-stur', 'b04-rast', 'b05-teil-0-1', 'b05-teil-1-1', 'b05-teil-2-1', 'b05-versteck', 'b05-klavier', 'b05-stur', 'b05-wild-1', 'b06-stur-1', 'b06-wild-1', 'b07-stur', 'b07-wild-1', 'b08-blind', 'b08-wild-1', 'b09-versteck', 'b09-frueh', 'b09-wild-1', 'b10-stur-1', 'b10-strudel', 'b10-insel', 'b10-wild-1', 'b10-wild-2') +
     @(foreach ($n in 1, 2) { "b01-ahnungslos-$n"; "b02-ahnungslos-$n"; foreach ($r in 1..5) { "b03-ahnungslos-$n-$r" }; foreach ($r in 0, 1, 2, 4) { "b05-ahnungslos-$n-$r" }; foreach ($r in 0..4) { "b07-ahnungslos-$n-$r" } })
-$ptempo = @(foreach ($n in 1..10) { 'b{0:00}-tempo' -f $n })
+$ptempo = @(foreach ($n in 1..7) { 'b{0:00}-tempo' -f $n }) + @('b04-lauf-1', 'b08-lauf-1', 'b09-lauf-1', 'b10-lauf-1')
 if ($Groups.Count -eq 1 -and $Groups[0] -eq 'pudding') { $Groups = @('lint') + $pudding + $ptempo }
 $visual = 'formel', 'bilder-1', 'bilder-2', 'ansicht-1-0', 'ansicht-1-1', 'ansicht-2-0', 'ansicht-2-1', 'ansicht-3-0', 'ansicht-3-1', 'ansicht-4', 'ansicht-5', 'ansicht-6', 'ansicht-7', 'spielplatz-views', 'raum_kugel-views', 'raum_glocke-views', 'raum_lasso-views', 'raum_wind-views', 'raum_lampe-views', 'raum_sahne-views', 'raum_arena-views', 'raum_becken-views', 'raum_kipp-views', 'raum_hafen-views', 'raum_hafen-zustand-bild', 'raum_kipp-wogenformel'   # brauchen ein Fenster
 if (-not $Groups) { $Groups = @('lint', 'klang') + $logic + $rooms + $pudding + $visual + @('fps', 'tempo-1', 'tempo-2', 'tempo-3', 'tempo-4', 'tempo-5', 'raum_kugel-tempo', 'raum_glocke-tempo', 'raum_lasso-tempo', 'raum_wind-tempo', 'raum_lampe-tempo', 'raum_sahne-tempo', 'raum_arena-tempo', 'raum_becken-tempo', 'raum_kipp-tempo', 'raum_hafen-tempo') + $ptempo }
@@ -23,7 +23,7 @@ function Test-Window($n) { ($visual -contains $n) -or ($n -like '*-views') -or (
 function Start-Group($name) {
     $a = @('--path', "`"$root`"", '--log-file', "`"$logs\$name.godot.log`"")
     if ($name -in 'lint', 'klang') { $a += '--headless', '--script', "tests/$name.gd" }
-    elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*' -or $name -like '*-tempo') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
+    elseif ($name -eq 'fps' -or $name -like 'tempo-*' -or $name -like 'profil-*' -or $name -like '*-tempo' -or $name -like '*-lauf-*') { $a += '--disable-vsync', '--resolution', '1920x1080', '--position', '0,0', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($name -like 'ansicht-*' -or $name -like '*-views' -or $name -like '*-bild') { $a += '--disable-vsync', '--fixed-fps', '30', '--resolution', '1280x720', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     elseif ($visual -contains $name) { $a += '--disable-vsync', '--fixed-fps', '60', '--resolution', '1600x900', '--position', '4000,4000', '--audio-driver', 'Dummy', '--', '--test', "--group=$name" }
     else { $a += '--headless', '--fixed-fps', $(if ($name -eq 'anzeige') { '100' } else { '120' }), '--', '--test', "--group=$name", "--limit=$($(if ($name -like 'b00-*') { 150 } else { 85 }))" }
@@ -67,7 +67,7 @@ function Invoke-Groups($names, $slots, $windows) {
 
 $failed = 0
 # Bildraten einzeln messen, sonst stoeren die anderen Prozesse die Messung.
-$timed = @($Groups | Where-Object { $_ -eq "fps" -or $_ -like "tempo-*" -or $_ -like "profil-*" -or $_ -like "*-tempo" })
+$timed = @($Groups | Where-Object { $_ -eq "fps" -or $_ -like "tempo-*" -or $_ -like "profil-*" -or $_ -like "*-tempo" -or $_ -like "*-lauf-*" })
 $parallel = @($Groups | Where-Object { $timed -notcontains $_ })
 if ($parallel) { Invoke-Groups $parallel ([Math]::Max(4, [Environment]::ProcessorCount - 4)) 4 }
 if ($timed) { Invoke-Groups $timed 1 1 }

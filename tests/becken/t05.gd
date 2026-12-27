@@ -280,6 +280,10 @@ func ahnungslos() -> void:
 	while Waves.time - from < 58.0 and p.global_position.x < goal_x and not s.done:
 		if room == 2 and p.global_position.y > 44.7:
 			break
+		if b.hud._key_time > 0.0 and rng.randf() < 0.6: # wer das Tastenbild sieht, probiert es meistens
+			await hold_tip()
+			tips += 1
+			continue
 		if rng.randf() < 0.3 and b.is_solid() and (room != 0 or s.door.open): # wo es weitergeht, sieht man
 			await side(Vector2(goal_x + 1.0, p.global_position.y), 0.5, 2.0)
 			await hop(1.0, 0.5)

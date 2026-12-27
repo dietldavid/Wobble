@@ -45,6 +45,7 @@ var _cuckoo: Node3D
 var _lamps: Array[Dictionary] = []
 var _room := -1
 var _time := 0.0 ## s im selben Raum, ohne weiterzukommen
+var _firm := 0.0 ## s auf festem Pudding, ohne dass es weitergeht
 var _tune := 0
 var _crumbs: Node3D
 
@@ -684,13 +685,23 @@ func _solved() -> void:
 ## Zeigt nach einer Weile die Taste, und nur wenn sie gerade etwas bringt.
 func _help(p: Player, delta: float) -> void:
 	_time += delta
+	var wait := false # fest, aber so kommt man nicht weiter: erst muss es wieder flüssig werden
+	match _room:
+		0: wait = not door.open
+		1: wait = bakery.position.y < TIDE.y - 2.0
+		2: wait = not lids[0].broken or store.position.y < TIDE.y - 2.0
+		4: wait = tower.position.y < TOWER_TOP - 1.0 and not done
+	_firm = _firm + delta if wait and level.is_solid() else 0.0
+	if _firm > (5.0 if _room == 4 else 9.0):
+		level.show_key("stomp", "hold")
+		return
 	if _time < [7.0, 25.0, 25.0, INF, INF][_room] and not (_room == 4 and tower.position.y > TOWER_TOP - 1.0):
 		return
 	var good := not level.is_solid()
 	match _room:
 		0: good = good and not door.open and (p.form as DiveForm).swimming
 		1: good = good and bakery.position.y > TIDE.y - 2.0
-		2: good = good and not lids[0].broken and store.position.y > TIDE.y - 2.0 and absf(berries[1].position.x - LID.x) < 1.0
+		2: good = good and store.position.y > TIDE.y - 2.0 and (lids[0].broken or absf(berries[1].position.x - LID.x) < 1.0)
 	if good:
 		level.show_key("stomp", "hold")
 

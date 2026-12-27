@@ -168,6 +168,8 @@ func whirled(from: Vector3) -> void:
 			if not rubber or Balance.level == Balance.EASY and not crown:
 				super(from)
 				return
+			if Balance.level == Balance.EASY: # der erste Schlag kostet die Krone
+				_take_hit()
 			mode = HOP
 			_dir = _away(from)
 			_stay_inside()

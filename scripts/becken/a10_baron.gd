@@ -445,6 +445,7 @@ func _invite() -> void:
 	_sulker = Baron.new()
 	_sulker.position = Vector3(9.6, 1.25, -1.2)
 	_sulker.scale = Vector3.ONE * 0.4
+	_sulker.rotation.y = PI / 2 + 0.3 # zur Mitte der Insel
 	_guests.add_child(_sulker)
 	_sulker.puff(-0.5)
 	_sulker.mood("traurig")

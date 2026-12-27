@@ -23,6 +23,7 @@ var _viewed := false
 var _next := 1 ## Nummer der Mauer, die als Nächstes kommt
 var _stuck := 0.0 ## Sekunden ohne Fortschritt
 var _stairs := false ## die Treppe steht gerade
+var _firm := 0.0 ## s auf festem Pudding, ohne weiterzukommen
 var _drop := 2.0 ## bis zur nächsten Riesenorange
 var _pools: Array = [] ## Ort, Radius, Klecks steht darin
 
@@ -351,13 +352,38 @@ func _fits(list: Array, goal: float) -> bool:
 	return goal - at < 2.2
 
 
+## Käme man jetzt mit Festmachen über die nächste Mauer?
+func _ripe(p: Player) -> bool:
+	if sea.solid:
+		return false
+	var wall_: Array = WALLS[_next]
+	var at := p.global_position
+	match _next:
+		1:
+			return at.y > TOP + solo.tall - 1.2 and solo.tall > wall_[2] - 1.9 and Vector2(at.x - solo.global_position.x, at.z - solo.global_position.z).length() < 3.0
+		2:
+			return _fits(steps, wall_[2])
+		3:
+			return train.fish.filter(func(f: Node3D) -> bool: return f.visible).size() > 14
+		4:
+			var edge := Vector3(at.x, 0, wall_[0] + wall_[1] / 2.0 + 0.8)
+			return sea.level(edge) > TOP + wall_[2] - 2.6
+		5:
+			return _fits(organ.pipes, wall_[2])
+	return false
+
+
 ## Steht die Treppe, klingt und blinkt sie golden. Wer lange festhängt, für den bleibt sie länger stehen.
 func _help(p: Player, delta: float) -> void:
 	while _next <= 5 and p.global_position.z < WALLS[_next][0] - WALLS[_next][1] / 2.0:
 		_next += 1
 		_stuck = 0.0
+		_firm = 0.0
 		_stairs = false
 	_stuck += delta
+	_firm = _firm + delta if sea.solid and p.global_position.y < TOP + 4.0 else 0.0
+	if _next <= 5 and (_firm > 9.0 or _stuck > 18.0 and _ripe(p)):
+		level.show_key("stomp", "hold")
 	if sea.solid or not (_next == 2 or _next == 5):
 		return
 	var list: Array = steps if _next == 2 else organ.pipes

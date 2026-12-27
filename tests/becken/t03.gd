@@ -252,6 +252,11 @@ func ahnungslos() -> void:
 	while Waves.time - from < 55.0:
 		if p.grounded and p.global_position.y > TOP + w[2] - 0.5 and p.global_position.z < w[0] + w[1] / 2.0 + 0.5:
 			break
+		if b.hud._key_time > 0.0 and rng.randf() < 0.6: # wer das Tastenbild sieht, probiert es meistens
+			await hold_tip()
+			tries += 1
+			await t._wait(0.6)
+			continue
 		if not b.is_solid():
 			for i in rng.randi_range(1, 3):
 				var goal := Vector3(rng.randf_range(-9, 9), TOP - 1.4, lerpf(from_z, w[0] + w[1] / 2.0 + 2.0, rng.randf_range(0.3, 1.0)))

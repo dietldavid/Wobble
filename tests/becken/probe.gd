@@ -105,6 +105,56 @@ func tempo() -> void:
 	ok("60 FPS bei 1920x1080", slow < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms, Grafikkarte höchstens %.1f ms, innere Auflösung zuletzt %.2f" % [1000.0 / mean, slow, worst, get_viewport().scaling_3d_scale])
 
 
+## Misst die Bildrate, während der Testspieler den Abschnitt wirklich spielt: werk.sh tempo b08-lauf-1
+func lauf() -> void:
+	(load("res://scripts/world/schaerfe.gd") as GDScript).set("on", true)
+	var m := Messung.new()
+	add_child(m)
+	await call("weg" if has_method("weg") else "klug")
+	m.report(self)
+
+
+class Messung extends Node:
+	var times: Array[float] = []
+	var gpu: Array[float] = []
+	var slow: Array[String] = [] ## die langsamsten Sekunden und wo Klecks dabei war
+	var _last := 0
+	var _part: Array[float] = []
+	var _low := 1.0
+	var _view: RID
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		_view = get_viewport().get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(_view, true)
+		_last = Time.get_ticks_usec()
+
+	func _process(_delta: float) -> void:
+		var now := Time.get_ticks_usec()
+		var ms := (now - _last) / 1000.0
+		_last = now
+		times.append(ms)
+		_part.append(ms)
+		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(_view))
+		_low = minf(_low, get_viewport().scaling_3d_scale)
+		if _part.size() < 60:
+			return
+		var worst: float = _part.max()
+		var mean: float = _part.reduce(func(x: float, y: float) -> float: return x + y) / _part.size()
+		if mean > 15.5 or worst > 33.0:
+			var p := Player.current
+			slow.append("    %.0f FPS, längstes Bild %.0f ms, Grafikkarte %.1f ms bei %s" % [1000.0 / mean, worst, gpu[-1], p.global_position.snappedf(1.0) if p else Vector3.ZERO])
+		_part.clear()
+
+	func report(to: BeckenProbe) -> void:
+		times.sort()
+		gpu.sort()
+		var mean: float = times.reduce(func(x: float, y: float) -> float: return x + y) / times.size()
+		for line in slow.slice(0, 14):
+			print(line)
+		to.ok("60 FPS beim Spielen", times[int(times.size() * 0.98)] < 16.7, "im Mittel %.0f FPS, langsamste 2 %% %.1f ms, längstes Bild %.0f ms, Grafikkarte Mitte %.1f und Spitze %.1f ms, kleinste innere Auflösung %.2f" % [1000.0 / mean, times[int(times.size() * 0.98)], times[-1], gpu[gpu.size() / 2], gpu[int(gpu.size() * 0.98)], _low])
+
+
 ## Rechenzeit der Skripte ohne Grafik (werk.sh bot b03-rechnen): je Blick Mittel und Spitze pro Schritt in ms.
 func rechnen() -> void:
 	for s: Dictionary in spots():

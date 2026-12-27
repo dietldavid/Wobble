@@ -49,6 +49,10 @@ var _raft: Node3D
 var _home: Rast
 var _gold: Array[Coin] = [] ## hängen erst in der Luft, wenn die Krone steht
 var _heave := Vector2.ZERO
+var _baron: Baron ## lugt über den Wall
+var _peek := 0.0 ## 0 geduckt … 1 oben
+var _show_for := 0.0
+var _flee := -1.0 ## Sekunden auf der Flucht
 
 
 ## Trittfläche eines erstarrten Spritzers.
@@ -90,6 +94,12 @@ func build() -> void:
 	whale.visible = false
 	_make_crown()
 	_show_leap()
+	_baron = Baron.new()
+	_baron.rotation.y = PI # zum Wasser
+	_baron.scale = Vector3.ONE * 0.75
+	_baron.visible = false
+	_baron.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(_baron)
 	_home = rast(RAFT + Vector3(-3.4, 0, 1.0), RAFT + Vector3(0, 0.2, 0.6), LOOK, Karte.LIQUID)
 	konditor(4, AWAY[2] + Vector3.UP * 0.4)
 	for q: Array in STAIR:
@@ -356,7 +366,10 @@ func _pose_at(what: int, time: float) -> Transform3D:
 
 
 func _physics_process(delta: float) -> void:
-	if not running or not visible:
+	if not visible:
+		return
+	_spy(delta)
+	if not running:
 		return
 	_raft_bob(delta)
 	var solid := level.sea_low.solid
@@ -417,6 +430,7 @@ func _began() -> void:
 			Sfx.at("whistle", NOSE_AT, 0.8, -8.0)
 		FALL:
 			Sfx.at("wal_haa", RING, 1.15, -2.0)
+			_jeer(2.6, 4.0)
 		SWIM:
 			whale.mood("")
 			Sfx.at("splash", RING, 0.5, 6.0)
@@ -541,6 +555,41 @@ class Murmel extends Node3D:
 			p.hurt(global_position)
 
 
+## Der Baron taucht über der Wallkante auf und lacht.
+func _jeer(seconds: float, volume := -4.0) -> void:
+	if _flee >= 0.0:
+		return
+	_show_for = seconds
+	_baron.mood("lachen")
+	Sfx.at("baron_lach", _baron.global_position, 1.0, volume)
+
+
+## Kurz bevor eine Kugel kommt, lugt er hervor; ist Klecks fast oben, nimmt er Reißaus.
+func _spy(delta: float) -> void:
+	var p := player()
+	if _flee < 0.0 and caught and not _busy and p.grounded and p.global_position.y > TOP - 4.0:
+		_flee = 0.0
+		_baron.mood("schreck")
+		_baron.hat_pop()
+		Sfx.at("baron_ohje", _baron.global_position, 1.1, 0.0)
+	if _flee >= 0.0:
+		_flee += delta
+		var k := maxf(_flee - 0.45, 0.0) / 1.3
+		_baron.global_position = Vector3(3.4 + 3.0 * k, TOP + 1.9 + 12.0 * k - 34.0 * k * k, -1967.2 - 24.0 * k)
+		_baron.rotation.x = -5.0 * k
+		_peek = 1.0 if k < 1.0 else 0.0
+	else:
+		_show_for -= delta
+		_peek = lerpf(_peek, 1.0 if _show_for > 0.0 else 0.0, 1.0 - exp(-(9.0 if _show_for > 0.0 else 5.0) * delta))
+		_baron.global_position = Vector3(3.4 * _peek, TOP + 1.9 - 5.6 * (1.0 - _peek) + 0.25 * _peek * absf(sin(Waves.time * 9.0)), -1967.2)
+		_baron.look_to(p.global_position)
+	var there := _peek > 0.03
+	if there != _baron.visible:
+		_baron.visible = there
+		_baron.process_mode = Node.PROCESS_MODE_INHERIT if there else Node.PROCESS_MODE_DISABLED
+		_baron.reset_physics_interpolation()
+
+
 func _roll_balls(delta: float) -> void:
 	if not caught or _busy or done:
 		return
@@ -548,6 +597,9 @@ func _roll_balls(delta: float) -> void:
 	if p.global_position.y < 50.0 or p.global_position.y > TOP - 1.5:
 		return
 	_next_ball -= delta
+	if _next_ball < 0.9 and _show_for <= 0.0 and _flee < 0.0:
+		_show_for = 2.4
+		_baron.mood("hochmut")
 	if _next_ball > 0.0:
 		return
 	_next_ball = [4.4, 3.3, 2.5][Balance.level]
@@ -560,7 +612,7 @@ func _roll_balls(delta: float) -> void:
 		z += 1.0 / SIZE
 	ball.pace = [8.0, 9.5, 11.0][Balance.level]
 	add_child(ball)
-	Sfx.at("baron_lach", Vector3(0, TOP + 3, -1966), 1.0, -6.0)
+	_jeer(1.5)
 
 
 func _clear_balls() -> void:
@@ -645,7 +697,7 @@ func take(ridden: Wal) -> void:
 	hop.begin(p)
 	ridden.mood("neugierig")
 	Sfx.play("jump", 0.9, -4.0)
-	get_tree().create_timer(1.7).timeout.connect(func() -> void: Sfx.at("baron_lach", Vector3(0, TOP + 4, -1966), 0.9, 6.0))
+	get_tree().create_timer(1.7).timeout.connect(func() -> void: _jeer(3.4, 6.0))
 	var dive := create_tween()
 	dive.tween_interval(3.0)
 	dive.tween_method(func(k: float) -> void: ridden.lead(Transform3D(Basis(Vector3.RIGHT, -0.7 * smoothstep(0.0, 0.5, k)), Vector3(0, SEA + 0.7 - 24.0 * k * k, -1928.0 - 9.0 * k))), 0.0, 1.0, 1.4)
@@ -682,6 +734,8 @@ class Sprungbogen extends Fahrt:
 
 func restart() -> void:
 	_clear_balls()
+	_flee = -1.0
+	_baron.rotation.x = 0.0
 	if whale.stiff and not level.sea_low.solid:
 		whale.harden(false)
 	caught = caught and level.sea_low.solid
