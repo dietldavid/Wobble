@@ -274,7 +274,7 @@ func hovering_on(held: bool) -> bool:
 func _jump() -> void:
 	_buffer = 0.0
 	var on_wave := _ride_memory > 0.0
-	_gentle = on_wave
+	_gentle = on_wave or surface != null and surface.jump_factor < 1.0 # Klebriges hält auch den Schub fest
 	var from_dash := dash_left > 0.0 and not on_wave
 	dash_left = 0.0
 	if on_wave:
