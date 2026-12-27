@@ -108,6 +108,7 @@ static func _make_blades() -> ArrayMesh:
 
 
 func _process(delta: float) -> void:
+	visible = _p.visual.visible # blinkt mit, solange Klecks unverwundbar ist
 	if not is_instance_valid(_pack):
 		return
 	var form := _p.form as DiveForm

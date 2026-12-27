@@ -48,7 +48,7 @@ one() { # gruppe, godot-angaben ...
 	local r try place broken file was
 	for try in 1 2 3; do
 		place="$(slot)"
-		$polite timeout "${ZEIT:-95}" "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" >"$log/$g.txt" 2>&1
+		$polite timeout "${ZEIT:-95}" "$G" --path . --log-file "$log/$g.godot.log" "$@" -- --test --group="$g" --limit="$((${ZEIT:-95} - 10))" >"$log/$g.txt" 2>&1
 		r=$?
 		rmdir "$place" 2>/dev/null
 		# Speichert gerade jemand anderes eine halbfertige Datei, kurz warten und noch einmal

@@ -32,3 +32,31 @@ func arena() -> void:
 	b.camera.snap()
 	await t._wait(1.0)
 	await t._shot("b96_4")
+
+
+## Woge im Zimmer und Verschlucken: b96-woge, b96-schluck (werk.sh bild).
+func woge() -> void:
+	b.settle(false)
+	p.place(Vector3(0, 33, -1030))
+	await t._wait(1.0)
+	b.sections[5].bakery.swell(Vector3(-4, 0, -1030), 3.0)
+	for i in 3:
+		await t._wait(0.35)
+		await t._shot("b96_w%d" % i)
+	b.settle(true)
+	await t._wait(0.3)
+	await t._shot("b96_w3")
+
+
+func schluck() -> void:
+	b.settle(true)
+	p.place(b.sections[5].LAND + Vector3.UP)
+	await t._wait(0.5)
+	await walk_to_near(Vector3(36, 40, -1088), 2.0, 9.0)
+	var s: Node = b.sections[7]
+	var going := walk_to_near.bind(Vector3(22, 40, -1112), 2.0, 14.0)
+	going.call()
+	await t._until(func() -> bool: return s.inside, 25.0)
+	for i in 6:
+		await t._shot("b96_s%d" % i)
+		await t._wait(0.12)

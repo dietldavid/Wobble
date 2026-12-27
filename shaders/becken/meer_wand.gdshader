@@ -9,7 +9,7 @@ uniform vec3 skin : source_color = vec3(1.0, 0.72, 0.22);
 uniform vec3 milk : source_color = vec3(1.0, 0.93, 0.8);
 
 void fragment() {
-	float down = base_y - at.y;
+	float down = max(base_y + surface_height(at.xz, state(at.xz)) - at.y, 0.0); // ab der echten Oberfläche, auch in einer Woge
 	vec2 side = vec2(at.x + at.z, at.y);
 	if (state(at.xz) > 0.5) { // Schnitt durch den Pudding: Schichten und Sahneadern
 		float vein = smoothstep(0.32, 0.6, texture(t_cream, side / vec2(19.0, 11.0)).r);

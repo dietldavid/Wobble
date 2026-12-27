@@ -78,6 +78,8 @@ func _process(delta: float) -> void:
 		_from_fov = before_fov
 		_mix = 0.0
 	_view(delta)
+	if _mix < 1.0 and _from.origin.distance_squared_to(global_position) > 14400.0:
+		_mix = 1.0 # anderer Ort (Rutsche, Strudel): harter Schnitt statt Flug durchs Nichts
 	if _mix < 1.0:
 		_mix = minf(_mix + minf(delta, 0.05) / Tuning.CAM_BLEND, 1.0)
 		var k := smoothstep(0.0, 1.0, _mix)

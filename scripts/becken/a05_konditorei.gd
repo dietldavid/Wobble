@@ -287,6 +287,13 @@ func _dish(x: float, y: float, m: Teig.Masse) -> void:
 	m.add(Kit.lathe([Vector2(0.0, 0.05), Vector2(1.0, 0.08), Vector2(1.75, 0.5), Vector2(1.9, 0.55), Vector2(1.85, 0.4), Vector2(1.1, -0.1), Vector2(0.0, -0.1)] as Array[Vector2], 40), Transform3D(Basis.IDENTITY, Vector3(x, y + 0.05, Z)), Color(0.95, 0.97, 1.0), Teig.PORZELLAN)
 
 
+## Rezeptkarte an der Rückwand.
+func _card(at: Vector3, frames: Array) -> void:
+	var card := Rezept.new(frames)
+	card.position = Vector3(at.x, at.y, BACK + 0.45)
+	add_child(card)
+
+
 func _berry(sea: Meer, x: float, y: float, range_x: Vector2, dish: float) -> HausTeile.Beere:
 	var b := HausTeile.Beere.new(sea)
 	b.position = Vector3(x, y + HausTeile.Beere.R, Z)
@@ -301,8 +308,12 @@ func _berry(sea: Meer, x: float, y: float, range_x: Vector2, dish: float) -> Hau
 func _shop() -> void:
 	var m := Teig.Masse.new()
 	_dish(-24.5, GROUND, m)
-	for k in 3: # Regale an der Rückwand
-		var y := 36.2 + k * 2.6
+	_card(Vector3(-33.4, 38.0, 0), [
+		{"level": 0.55, "berry": Vector2(0.62, 0.13), "bell": Vector2(0.62, 0.88), "klecks": Vector2(0.27, 0.32)},
+		{"solid": true, "level": 0.55, "berry": Vector2(0.62, 0.7), "shot": true, "bell": Vector2(0.62, 0.9), "klecks": Vector2(0.24, 0.66)},
+		{"solid": true, "level": 0.55, "bell": Vector2(0.4, 0.9), "door": Vector2(0.86, 0.56), "open": true, "klecks": Vector2(0.2, 0.66), "arrows": [[Vector2(0.38, 0.66), Vector2(0.68, 0.66)]]}])
+	for k in 2: # Regale an der Rückwand
+		var y := 41.0 + k * 2.6
 		m.add(Teig.brick(Vector3(9, 0.35, 1.6), 0.15), Transform3D(Basis.IDENTITY, Vector3(-34.5, y, BACK + 1.0)), Teig.WAFER, Teig.WAFFEL)
 		for i in 5:
 			_prop(["toertchen", "macaron", "donut", "muffin", "kirsche"][(i + k * 2) % 5], Vector3(-38 + i * 1.75, y + 0.25, BACK + 1.1), 1.2, i * 0.8)
@@ -381,6 +392,10 @@ class Karussell extends Node3D:
 
 func _bakery() -> void:
 	var m := Teig.Masse.new()
+	_card(Vector3(-2.8, 33.6, 0), [
+		{"level": 0.25, "klecks": Vector2(0.3, 0.2), "door": Vector2(0.84, 0.66), "arrows": [[Vector2(0.55, 0.36), Vector2(0.55, 0.66)]]},
+		{"level": 0.64, "klecks": Vector2(0.3, 0.52), "door": Vector2(0.84, 0.66)},
+		{"solid": true, "level": 0.64, "klecks": Vector2(0.24, 0.75), "door": Vector2(0.84, 0.66), "open": true, "arrows": [[Vector2(0.42, 0.75), Vector2(0.66, 0.75)]]}])
 	for i in 13: # Flutmarke rundum
 		m.add(Teig.brick(Vector3(0.9, 0.22, 0.3), 0.3), Transform3D(Basis.IDENTITY, Vector3(-15.2 + i * 1.55, TIDE.y, BACK + 0.35)), Color(0.35, 0.75, 1.0), Teig.LICHT)
 	# Ofen
@@ -457,6 +472,10 @@ class Kruemelwand extends Node3D:
 
 func _store() -> void:
 	var m := Teig.Masse.new()
+	_card(Vector3(17.2, 34.6, 0), [
+		{"level": 0.35, "klecks": Vector2(0.16, 0.18), "rings": true, "berry": Vector2(0.55, 0.13), "dish": 0.84, "wall": true},
+		{"level": 0.74, "berry": Vector2(0.55, 0.15), "dish": 0.55, "wall": true, "arrows": [[Vector2(0.2, 0.3), Vector2(0.2, 0.68)]]},
+		{"solid": true, "level": 0.74, "berry": Vector2(0.5, 0.84), "shot": true, "wall": true, "bang": Vector2(0.5, 0.86)}])
 	_dish(LID.x, GROUND, m)
 	for i in 13:
 		m.add(Teig.brick(Vector3(0.9, 0.22, 0.3), 0.3), Transform3D(Basis.IDENTITY, Vector3(10.8 + i * 1.55, TIDE.y, BACK + 0.35)), Color(0.35, 0.75, 1.0), Teig.LICHT)

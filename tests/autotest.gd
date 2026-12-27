@@ -4,13 +4,14 @@ extends Node
 ## Beendet sich immer selbst: Code 0 = ok, 1 = Fehler, 3 = Zeitlimit.
 
 const HZ := 120.0
-const LIMIT := 70.0 ## Sekunden Echtzeit
+const LIMIT := 70.0 ## Sekunden Echtzeit, länger mit --limit=
 const SCENES := {"level1": "level1", "level2": "level2", "level3": "level3", "boss": "boss", "menues": "title", "spielstand": "title",
 	"arten": "test", "ansicht": "title", "tempo-1": "level1", "tempo-2": "level2", "tempo-3": "level3", "tempo-4": "boss", "tempo-5": "hub", "rechenzeit-1": "level1", "rechenzeit-2": "level2", "rechenzeit-3": "level3", "rechenzeit-4": "boss", "profil-1": "level1", "profil-2": "level2", "profil-3": "level3", "profil-4": "boss", "profil-5": "hub"}
 
 var _level: Level
 var _p: Player
 var _failed := 0
+var _limit := LIMIT
 var _group := ""
 var _started := 0
 var _log := ErrorCounter.new()
@@ -34,11 +35,13 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--group="):
 			_group = arg.trim_prefix("--group=")
+		elif arg.begins_with("--limit="):
+			_limit = maxf(arg.trim_prefix("--limit=").to_float(), LIMIT)
 	_run.call_deferred()
 
 
 func _process(_delta: float) -> void:
-	if Time.get_ticks_msec() - _started > LIMIT * 1000.0:
+	if Time.get_ticks_msec() - _started > _limit * 1000.0:
 		print("[FAIL] Zeitlimit in Gruppe ", _group)
 		get_tree().quit(3)
 
