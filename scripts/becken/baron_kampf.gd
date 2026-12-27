@@ -45,6 +45,7 @@ var _crumb := 0.0
 var _solid := false
 var _far := 13.0
 var _look := Vector3.ZERO
+var _tafel: BaronTafel
 
 
 ## Oberseite des Zylinders: hier landet der Stampfer.
@@ -204,17 +205,30 @@ func rest() -> int:
 	return sum
 
 
+## Der erste Angriff einer Phase zeigt nur vor, was kommt: ruhiger, mit Tafel und Tastenbild.
+func fresh() -> bool:
+	return left == full() and rounds == 0
+
+
+## Wer in dieser Phase noch nicht getroffen hat oder zweimal scheitert, bekommt Hilfe.
+func lost() -> bool:
+	return state != SLEEP and state != GONE and (left == full() or rounds >= 2)
+
+
 func quick() -> float:
-	return float(Balance.of("speed")) * (1.0 + 0.12 * (full() - left))
+	return (0.8 if fresh() else float(Balance.of("speed"))) * (1.0 + 0.12 * (full() - left))
 
 
 func warn() -> float:
-	return float(Balance.of("warn"))
+	return maxf(float(Balance.of("warn")), 1.25 if fresh() else 0.0)
 
 
 # --- Ablauf ---
 
 func start() -> void:
+	if _tafel == null:
+		_tafel = BaronTafel.new(self)
+		level.hud.add_child(_tafel)
 	phase = 1
 	left = full()
 	baron.visible = true
@@ -366,7 +380,7 @@ func _physics_process(delta: float) -> void:
 			if k < 0.45:
 				_slam(p, 3.5, 4.4)
 			if time <= 0.0:
-				_go(HOVER, (1.15 if left == full() else 0.9) * warn())
+				_go(HOVER, 2.6 if fresh() else (1.15 if left == full() else 0.9) * warn())
 		HOVER:
 			_pos += _flat(p.global_position - _pos).limit_length(1.0) * 4.5 * quick() * delta
 			_pos.y += sin(Waves.time * 5.0) * delta
@@ -379,7 +393,7 @@ func _physics_process(delta: float) -> void:
 			_slam(p, 3.7, 4.2)
 			if sea.solid and _pos.y < SEA - 3.3:
 				_pos.y = SEA - 3.4
-				_go(STUCK, [6.5, 5.2, 4.2][Balance.level])
+				_go(STUCK, 7.0 if fresh() else [6.5, 5.2, 4.2][Balance.level])
 			elif not sea.solid and _pos.y < SEA - 2.0:
 				_splash(1.8)
 				sea.swell(_pos, 1.8)
@@ -445,7 +459,7 @@ func _physics_process(delta: float) -> void:
 		BIG_REST:
 			_float_big(delta)
 			baron.upright(delta)
-			if chain.idle > 6.0 and rounds > 0:
+			if left == full() or chain.idle > 6.0 and rounds > 0:
 				_help("tap")
 			if time <= 0.0:
 				if not sea.solid:
@@ -816,9 +830,9 @@ func _show_mark(p: Player) -> void:
 		_mark.visible = false
 
 
-## Tastenbild, wenn schon zwei Angriffe ohne Treffer vorbei sind.
+## Tastenbild bis zum ersten Treffer der Phase, später erst wieder nach zwei vergeblichen Angriffen.
 func _help(how: String) -> void:
-	if how.is_empty() or rounds < (2 if phase != 1 else 1) or level.in_scene:
+	if how.is_empty() or not lost() or level.in_scene:
 		return
 	var form := level.player.form as DiveForm
 	if how == "hold" and form and form.armed:
