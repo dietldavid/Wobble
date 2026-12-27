@@ -93,7 +93,10 @@ func _title() -> void:
 		w.pitch = 0.8 + i * 0.06
 		w.stiff = 90.0
 		plain[i].reparent(w.skin, false)
-		plain[i].position = Vector3.ZERO
+		plain[i].position = Vector3(0, 0.62, 0) # auf einem Keks, sonst versinkt der Bauch vom g
+		var wide := plain[i].mesh.get_aabb().size.x + 0.22
+		Teig.part(w.skin, Teig.brick(Vector3(wide, 0.9, 1.0), 0.2), Teig.WAFER, Teig.WAFFEL, Vector3(0, 0.1, 0))
+		Teig.part(w.skin, Teig.brick(Vector3(wide + 0.08, 0.2, 1.1), 0.09), Teig.CREAM, Teig.SAHNE, Vector3(0, 0.52, 0))
 		plain[i].set_instance_shader_parameter("tint", [Color(1, 0.33, 0.5), Color(1, 0.62, 0.12), Color(0.2, 0.75, 0.7), Color(0.62, 0.42, 1)][i % 4])
 		add_child(w)
 		_letters.append(w)
@@ -183,7 +186,7 @@ func _dive_letters() -> void:
 # --- Hüpfblasen und Kegeln ---
 
 func _bubbles() -> void:
-	for spot: Vector3 in [Vector3(4, 90, 5), Vector3(-9, 90, 8), Vector3(1, 90, -6), Vector3(-1.5, 90, -12.5), Vector3(1.5, 90, -19), Vector3(11, 90, -14), Vector3(13, 90, 2)]:
+	for spot: Vector3 in [Vector3(9, 90, 9.5), Vector3(-9, 90, 8), Vector3(1, 90, -6), Vector3(-1.5, 90, -12.5), Vector3(1.5, 90, -19), Vector3(11, 90, -14), Vector3(13, 90, 2)]:
 		var blob := Puddingblase.new(level.sea_high, 2.3)
 		blob.position = spot
 		add_child(blob)

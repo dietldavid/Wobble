@@ -6,15 +6,26 @@ const PINK := Color(1.0, 0.3, 0.5)
 const GOLD := Color(1.0, 0.82, 0.2)
 const CREAM := Color(1.0, 0.95, 0.9)
 
-static var _font: FontVariation
+static var _fonts := {}
 
 
+## Hausschrift, selbst gezeichnet (schrift.gd). Seltene Zeichen kommen aus der Notschrift.
 static func font() -> Font:
-	if _font == null:
-		_font = FontVariation.new()
-		_font.base_font = ThemeDB.fallback_font
-		_font.variation_embolden = 0.9
-	return _font
+	return _load_font("res://fonts/zuckerguss.ttf")
+
+
+## Dieselbe Schrift, dick, für Titel.
+static func bold() -> Font:
+	return _load_font("res://fonts/zuckerguss_dick.ttf")
+
+
+static func _load_font(path: String) -> Font:
+	if not _fonts.has(path):
+		var f := FontVariation.new()
+		f.base_font = load(path)
+		f.fallbacks = [ThemeDB.fallback_font]
+		_fonts[path] = f
+	return _fonts[path]
 
 
 static func label(parent: Node, size: int, color: Color, text := "") -> Label:
@@ -67,10 +78,14 @@ static func button(parent: Node, text: String, action: Callable) -> Button:
 	# Der Fokusrahmen wird über den Text gezeichnet, deshalb wechselt der ganze Knopf die Farbe.
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.focus_entered.connect(func() -> void:
+		b.pivot_offset = b.size / 2.0
+		b.scale = Vector2(1.07, 0.93)
+		b.create_tween().tween_property(b, "scale", Vector2(1.03, 1.03), 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		b.add_theme_stylebox_override("normal", box(PINK, 22, 5, Color.WHITE))
 		b.add_theme_stylebox_override("hover", box(PINK, 22, 5, Color.WHITE))
 		Sfx.play("select", 1.0, -18.0))
 	b.focus_exited.connect(func() -> void:
+		b.scale = Vector2.ONE
 		b.add_theme_stylebox_override("normal", box(CREAM))
 		b.add_theme_stylebox_override("hover", box(Color(1.0, 0.85, 0.88))))
 	b.mouse_entered.connect(b.grab_focus)
@@ -90,7 +105,10 @@ static func menu(parent: Node, title: String) -> VBoxContainer:
 	list.add_theme_constant_override("separation", 12)
 	center.add_child(list)
 	if title:
-		label(list, 68, GOLD, title).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var head := label(list, 84, GOLD, title)
+		head.add_theme_font_override("font", bold())
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Zuckertitel.glaze(head, 84)
 	return list
 
 

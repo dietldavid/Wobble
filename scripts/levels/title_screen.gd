@@ -54,7 +54,8 @@ func _build_menu() -> void:
 	var tones: Array[Color] = [Color(1, 0.35, 0.5), Color(1, 0.62, 0.15), Color(1, 0.88, 0.25), Color(0.5, 0.9, 0.35), Color(0.35, 0.75, 1), Color(0.75, 0.5, 1)]
 	for i in 6:
 		var l := Ui.label(_root, 150, tones[i], "WOBBLE"[i])
-		l.add_theme_constant_override("outline_size", 34)
+		l.add_theme_font_override("font", Ui.bold())
+		l.add_theme_constant_override("outline_size", 40)
 		_letters.append(l)
 	var side := MarginContainer.new()
 	side.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
