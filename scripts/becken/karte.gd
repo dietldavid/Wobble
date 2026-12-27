@@ -31,6 +31,8 @@ const SEAMS := {
 
 ## Nummer des Abschnitts an einer Stelle.
 static func nr_at(pos: Vector3) -> int:
+	if pos.x > 3000.0: # der Strudel liegt weit abseits
+		return 10
 	if pos.x > 1000.0:
 		return 7
 	if Vector2(pos.x - ARENA.x, pos.z - ARENA.z).length() < 27.0:

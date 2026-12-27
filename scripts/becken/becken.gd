@@ -7,7 +7,7 @@ extends Level
 signal tipped(solid: bool)
 
 const FILES := {1: "a01_haut", 2: "a02_einbruch", 3: "a03_fontaenen", 4: "a04_stroemung", 5: "a05_konditorei",
-	6: "a06_krawall", 7: "a07_im_wal", 8: "a08_walritt", 9: "a09_sprung", 10: "a10_blubber"}
+	6: "a06_krawall", 7: "a07_im_wal", 8: "a08_walritt", 9: "a09_sprung", 10: "a10_baron"}
 const NEXT_TO := {1: [2], 2: [1, 3], 3: [2, 4], 4: [3, 5], 5: [4, 6, 7], 6: [5, 7], 7: [5, 6, 8], 8: [7, 9], 9: [8, 10], 10: [9]}
 
 static var only: Array = [] ## Tests: nur diese Abschnitte laden, leer = alle

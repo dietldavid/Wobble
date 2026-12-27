@@ -31,8 +31,15 @@ Pudding pudding(vec2 p, float wrinkle, float far) {
 	cream = max(cream, smoothstep(0.26, 0.5, mid.r));
 	cream = max(cream, smoothstep(0.3, 0.55, near.r) * calm);
 	cream = max(cream, near.a * calm * 0.32 + mid.a * 0.4 * (1.0 - calm));
-	o.pool = smoothstep(0.80, 0.812, mid.g + (near.b - 0.5) * 0.05);
-	float shore = smoothstep(0.785, 0.80, mid.g + (near.b - 0.5) * 0.05) - o.pool;
+	float lake = mid.g + (near.b - 0.5) * 0.05;
+	if (far < 60.0 && lake > 0.74 && lake < 0.86) { // aus der Nähe weichgezeichnet: 256 Stufen allein machen Treppen am Ufer
+		vec2 ufer = TURN_B * p / 113.0 + warp;
+		const float w = 0.0034;
+		float soft = texture(t_cream, ufer + vec2(w, w * 0.4)).g + texture(t_cream, ufer + vec2(-w * 0.4, w)).g + texture(t_cream, ufer - vec2(w, w * 0.4)).g + texture(t_cream, ufer + vec2(w * 0.4, -w)).g;
+		lake = mix((mid.g + soft) * 0.2 + 0.006 * sin(p.x * 1.7 + sin(p.y * 1.3) * 2.0) + 0.005 * sin(p.y * 2.3 + p.x * 0.6), lake, smoothstep(40.0, 60.0, far));
+	}
+	o.pool = smoothstep(0.80, 0.812, lake);
+	float shore = smoothstep(0.785, 0.80, lake) - o.pool;
 	float deep_pool = smoothstep(0.81, 0.9, mid.g);
 	cream *= 1.0 - o.pool;
 	o.col = mix(skin, fold, clamp((0.55 - s.b) * 0.5 * wrinkle + (0.5 - big.b) * 0.7 + (0.5 - near.b) * 0.35, 0.0, 0.55));

@@ -22,6 +22,7 @@ class Perle extends Node3D:
 	var speed := 8.0
 	var _quiet := 0.0
 	var _due := -1.0
+	var _flat := 0.0 ## s, die sie platt gewalzt schweigt
 	var _mine := -1
 	var _skin: MeshInstance3D
 	var _halo: MeshInstance3D
@@ -42,6 +43,12 @@ class Perle extends Node3D:
 		_halo = Kit.part(self, Kit.sphere(1.25), _glow)
 		_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	## Platt gewalzt: hört und klingt eine Weile nicht.
+	func sleep(seconds: float) -> void:
+		_flat = seconds
+		_due = -1.0
+		lit = 0.0
+
 	func place_at(time: float) -> Vector3:
 		return home + (drift.call(time) as Vector3 if drift.is_valid() else Vector3.ZERO)
 
@@ -54,10 +61,16 @@ class Perle extends Node3D:
 		position = at + Vector3.UP * (0.25 if sea.solid else 0.1)
 		lit = move_toward(lit, 0.0, delta * 0.3)
 		_quiet -= delta
+		_flat -= delta
+		if _flat > 0.0:
+			_quiet = maxf(_quiet, 0.05)
 		var k := lit * lit
 		_glow.albedo_color = Color(0.3, 0.95, 1.1) * (0.26 + 0.08 * sin(Waves.time * 3.0 + number) + 1.2 * k)
 		_halo.scale = Vector3.ONE * (1.0 + 0.7 * k)
 		_skin.scale = Vector3.ONE * Teig.fit("perle", 1.9) * (1.0 + 0.35 * k * sin(Waves.time * 30.0))
+		if _flat > 0.0:
+			_skin.scale *= Vector3(1.25, 0.3, 1.25)
+			_glow.albedo_color *= 0.15
 		if not sea.solid:
 			return
 		if _due >= 0.0:

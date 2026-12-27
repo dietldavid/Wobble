@@ -91,6 +91,8 @@ var pace := 18.0
 var hurdles: Array[Hurdle] = []
 var ramps: Array[Vector3] = [] ## Schanzen im festen Zustand: s, Länge, Höhe
 var can_flip := true
+var surf := false ## obenauf gleiten, auch wenn das Meer flüssig ist (Strudel)
+var gentle := false ## Rempler bremsen nur, sie kosten kein Herz
 var view := 1.0 ## 1 = Kamera hinter Klecks, -1 = Kamera fährt voraus und schaut ihm entgegen
 var exit_push := Vector3.ZERO
 var land_y := -INF ## gesetzt: Nach dem Ende fliegt Klecks in einem Bogen bis auf diese Höhe, erst dann ist die Fahrt vorbei
@@ -163,7 +165,7 @@ func finish(p: Player, push := Vector3.ZERO) -> void:
 
 
 func solid() -> bool:
-	return _level.is_solid()
+	return surf or _level.is_solid()
 
 
 ## Höhe der Bahn an einer Stelle: im festen Zustand mit Schanzen.
@@ -361,7 +363,7 @@ func _bump(p: Player) -> void:
 ## Treffer: Tempo weg und ein Herz; auf Gemütlich kostet erst jeder zweite eins.
 func crash(p: Player) -> void:
 	hits += 1
-	if Balance.level == 0 and hits % 2 == 1:
+	if gentle or Balance.level == 0 and hits % 2 == 1:
 		Sfx.play("bonk", 0.9, -3.0)
 		Juice.add_shake(0.3)
 		p.visual.hurt()
