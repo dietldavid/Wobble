@@ -260,7 +260,7 @@ func _donut(t: float, x: float, size: float) -> void:
 	var holder := Node3D.new()
 	holder.transform = Transform3D(turned(t), spot(t, x, h))
 	add_child(holder)
-	Konfekt.model(holder, "donut", Vector3.ZERO, {"scale": Teig.fit("donut", size * 2.6), "turn": Vector3(PI / 2, 0, 0), "glow": 0.3})
+	Konfekt.model(holder, "donut", Vector3.ZERO, {"scale": Teig.fit("donut", size * 2.6), "turn": Vector3(PI / 2, 0, 0), "glow": 0.3, "fade": 16.0})
 	for side: float in [-1.0, 1.0]: # Ballons aus Fruchtgummi tragen ihn
 		for k in 2:
 			var at := Vector3(side * size * (0.75 + 0.25 * k), size * 1.15 + 2.6 + k * 1.2, 0)

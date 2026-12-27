@@ -12,6 +12,7 @@ const TURNS := 3.6
 
 var fluss: Fluss
 var track: Bahn
+var _fall: Bahn
 var coins: Array[Coin] = []
 var _level: Becken
 var _swim: MultiMesh ## Bärchen in Donutringen
@@ -30,6 +31,11 @@ func _init(of: Becken) -> void:
 		var r := lerpf(46.0, 11.0, k ** 0.9)
 		stops.append([O + Vector3(cos(a) * r, lerpf(HIGH, DEEP, k ** 1.15), sin(a) * r), lerpf(6.5, 5.0, k), lerpf(16.0, 30.0, k)])
 	track = Bahn.new(stops, 6.0)
+	for i in 7: # nur fürs Auge: Am Ende stürzt der Strom in den Abfluss
+		var a := (TURNS + 0.055 * (i + 1)) * TAU
+		var r := 11.0 - 0.75 * i
+		stops.append([O + Vector3(cos(a) * r, DEEP - 1.3 * (i + 1) ** 1.9, sin(a) * r), 5.0 - 0.3 * i, 30.0])
+	_fall = Bahn.new(stops, 6.0)
 
 
 func build(home: Abschnitt) -> void:
@@ -42,7 +48,7 @@ func build(home: Abschnitt) -> void:
 	fluss.land_y = -1000.0 # nach dem Ende fällt Klecks weiter in den Abfluss, bis die Blende zu ist
 	add_child(fluss)
 	fluss.arrived.connect(func() -> void: ended.emit())
-	Meer.flow_band(self, track.ribbon(func(k: float, s: float) -> Vector2: return Vector2(k * (track.half(s) + 1.2), 0.55 * k * k * k * k), 10), 24.0, 6.5)
+	Meer.flow_band(self, _fall.ribbon(func(k: float, s: float) -> Vector2: return Vector2(k * (_fall.half(s) + 1.2), 0.55 * k * k * k * k), 10), 24.0, 6.5)
 	_cone()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 10
@@ -94,15 +100,19 @@ func _hurdle(from: Vector3, to: Vector3, node: Node3D) -> void:
 
 ## Trichter aus wirbelnder Limonade hinter der Bahn.
 func _cone() -> void:
-	var skin := Kit.surface(96, 40, func(u: float, v: float) -> Vector3:
+	var skin := Kit.surface(96, 64, func(u: float, v: float) -> Vector3:
 		var a := -u * TAU
-		var r := lerpf(66.0, 15.5, v ** 0.8) + 1.1 * sin(a * 3.0 + v * 22.0)
-		return O + Vector3(cos(a) * r, lerpf(HIGH + 16.0, DEEP - 16.0, v), sin(a) * r))
+		var y := lerpf(HIGH + 16.0, DEEP - 82.0, v)
+		var k := clampf((HIGH + 16.0 - y) / (HIGH - DEEP + 32.0), 0.0, 1.0)
+		var r := lerpf(66.0, 24.0, k ** 0.8) * (1.0 - 0.94 * smoothstep(DEEP - 14.0, DEEP - 82.0, y)) + 1.1 * sin(a * 3.0 + k * 22.0) * smoothstep(1.0, 0.92, v)
+		return O + Vector3(cos(a) * r, y, sin(a) * r))
 	_funnel = MeshInstance3D.new()
 	_funnel.mesh = skin
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/becken/strudel.gdshader")
 	m.set_shader_parameter("mitte", O)
+	m.set_shader_parameter("hoch", HIGH + 16.0)
+	m.set_shader_parameter("lang", HIGH - DEEP + 98.0)
 	_funnel.material_override = m
 	_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_funnel)

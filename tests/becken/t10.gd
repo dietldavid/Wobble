@@ -323,3 +323,16 @@ func finale() -> void:
 	await t._wait(2.0)
 	await t._shot("b10_i1")
 
+
+
+## Bilder vom Ende des Strudels: b10-abfluss.
+func abfluss() -> void:
+	s().met = true
+	s().fight.state = BaronKampf.GONE
+	s().ride_down()
+	var f: Fluss = s().strudel.fluss
+	await t._until(func() -> bool: return f.on, 10.0)
+	f.s = s().strudel.track.length - 62.0
+	for i in 6:
+		await t._wait(0.35)
+		await t._shot("b10_ab%d" % i)

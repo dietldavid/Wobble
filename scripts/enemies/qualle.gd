@@ -70,7 +70,7 @@ func _behave(delta: float, player: Player) -> void:
 			if _time <= 0.0:
 				body.rotation.z = 0.0
 				_switch(State.DRIFT, 0.8)
-	skin.set_instance_shader_parameter("glow", glow)
+	_shine(glow)
 	global_position += _v * delta
 	var zone := ViewZone.at(global_position)
 	if zone:
@@ -86,6 +86,10 @@ func _behave(delta: float, player: Player) -> void:
 				Juice.freeze(0.05)
 				pop()
 				return
+
+
+func _shine(glow: float) -> void:
+	skin.set_instance_shader_parameter("glow", glow)
 
 
 ## Angestoßene Qualle trifft eine andere: beide platzen, eine starke steckt es einmal weg.

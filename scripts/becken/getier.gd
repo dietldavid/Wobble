@@ -50,20 +50,7 @@ class Kugelfisch extends Schwimmer:
 	func _build() -> void:
 		_middle = position
 		add_to_group("pulse")
-		Kit.candy(_look, Kit.sphere(0.55), tone, Vector3.ZERO, {"rough": 0.15, "coat": 1.0})
-		Kit.candy(_look, Kit.sphere(0.46), Color(1, 0.97, 0.9), Vector3(0, -0.14, -0.06), {"rough": 0.3})
-		for x: float in [-1.0, 1.0]:
-			Kit.candy(_look, Kit.sphere(0.13), Color(0.08, 0.03, 0.12), Vector3(x * 0.27, 0.16, -0.44), {"rough": 0.05})
-			var fin := Kit.candy(_look, Kit.sphere(0.2), tone.lightened(0.3), Vector3(x * 0.6, 0, 0.05), {"rough": 0.2})
-			fin.scale = Vector3(1.0, 0.35, 0.8)
-		var tail := Kit.candy(_look, Kit.sphere(0.24), tone.lightened(0.3), Vector3(0, 0.05, 0.62), {"rough": 0.2})
-		tail.scale = Vector3(0.3, 1.0, 0.8)
-		for i in 14:
-			var y := 0.9 - 1.5 * i / 13.0
-			var a := i * 2.4
-			var dir := Vector3(cos(a) * sqrt(1 - y * y), y, absf(sin(a)) * sqrt(1 - y * y)).normalized()
-			var thorn := Kit.candy(_look, Kit.cyl(0.0, 0.05, 0.22), Color(1, 0.95, 0.85), dir * 0.6, {"rough": 0.4})
-			thorn.basis = Basis(Quaternion(Vector3.UP, dir))
+		Konfekt.model(_look, "tier_kugelfisch", Vector3.ZERO, {"tint": tone, "glow": 0.08, "wobble": 0.5, "far": 60.0})
 
 	func pulsed(_from: Vector3, _strength: float) -> void:
 		_scare(1.0)
@@ -124,23 +111,21 @@ class Goldkrabbe extends Schwimmer:
 
 	func _build() -> void:
 		add_to_group("hittable")
-		var gold := {"rough": 0.12, "glow": 0.7, "coat": 1.0}
-		var shell := Kit.candy(_look, Kit.sphere(0.8), Color(1, 0.72, 0.12), Vector3(0, 0.35, 0), gold)
-		shell.scale = Vector3(1.25, 0.62, 0.95)
+		var gold := {"glow": 0.16, "far": 90.0}
+		Konfekt.model(_look, "tier_krabbe", Vector3.ZERO, gold)
 		for x: float in [-1.0, 1.0]:
-			Kit.candy(_look, Kit.cyl(0.06, 0.06, 0.5), Color(1, 0.8, 0.3), Vector3(x * 0.3, 0.95, -0.35), gold)
-			Kit.candy(_look, Kit.sphere(0.17), Color.WHITE, Vector3(x * 0.3, 1.25, -0.35), {"rough": 0.05})
-			Kit.candy(_look, Kit.sphere(0.09), Color(0.08, 0.02, 0.1), Vector3(x * 0.3, 1.27, -0.49), {"rough": 0.05})
+			var side := {"glow": 0.16, "far": 90.0, "scale": Vector3(x, 1, 1)}
 			var claw := Node3D.new()
-			claw.position = Vector3(x * 1.1, 0.5, -0.5)
+			claw.position = Vector3(x * 1.02, 0.42, -0.42)
 			_look.add_child(claw)
-			Kit.candy(claw, Kit.sphere(0.36), Color(1, 0.6, 0.1), Vector3(x * 0.15, 0.1, -0.25), gold).scale = Vector3(0.8, 0.7, 1.2)
+			Konfekt.model(claw, "tier_krabbe_schere", Vector3.ZERO, side)
 			_claws.append(claw)
 			for k in 3:
 				var leg := Node3D.new()
-				leg.position = Vector3(x * 0.8, 0.3, -0.3 + k * 0.4)
+				leg.position = Vector3(x * 0.84, 0.26, -0.18 + k * 0.32)
+				leg.rotation.y = x * (0.35 - k * 0.35)
 				_look.add_child(leg)
-				Kit.candy(leg, Kit.sphere(0.12), Color(1, 0.65, 0.1), Vector3(x * 0.35, -0.1, 0), gold).scale = Vector3(3.2, 0.8, 0.8)
+				Konfekt.model(leg, "tier_krabbe_bein", Vector3.ZERO, side)
 				_legs.append(leg)
 		var shine := Kit.particles(Color(1, 0.9, 0.4), 12, 1.0, 0.1)
 		_look.add_child(shine)
@@ -227,14 +212,7 @@ class Ente extends Schwimmer:
 
 	func _build() -> void:
 		add_to_group("hittable")
-		var skin := {"rough": 0.35}
-		Kit.candy(_look, Kit.sphere(0.75), Color(1, 0.86, 0.25), Vector3(0, 0.55, 0), skin).scale = Vector3(0.9, 0.72, 1.15)
-		Kit.candy(_look, Kit.sphere(0.46), Color(1, 0.86, 0.25), Vector3(0, 1.3, -0.5), skin)
-		Kit.candy(_look, Kit.sphere(0.24), Color(1, 0.5, 0.1), Vector3(0, 1.22, -0.98), skin).scale = Vector3(1.1, 0.45, 1.0)
-		Kit.candy(_look, Kit.sphere(0.25), Color(1, 0.86, 0.25), Vector3(0, 0.85, 0.85), skin).scale = Vector3(0.8, 0.7, 1.0)
-		for x: float in [-1.0, 1.0]:
-			Kit.candy(_look, Kit.sphere(0.08), Color(0.08, 0.03, 0.1), Vector3(x * 0.2, 1.45, -0.87), {"rough": 0.05})
-			Kit.candy(_look, Kit.sphere(0.3), Color(1, 0.78, 0.2), Vector3(x * 0.66, 0.6, 0.1), skin).scale = Vector3(0.4, 0.7, 1.3)
+		Konfekt.model(_look, "tier_ente", Vector3.ZERO, {"scale": 1.15, "far": 110.0})
 
 	func whirled(from: Vector3) -> void:
 		quack(from)
@@ -274,6 +252,22 @@ class Brausequalle extends Qualle:
 	func _init(of: Sea, floor_under: Walkable) -> void:
 		super(floor_under)
 		sea = of
+
+	func _build() -> void:
+		kind = "brause"
+		burst_color = Color(0.4, 0.95, 0.85)
+		touch_radius = 1.0
+		tall = 1.0
+		add_to_group("pulse")
+		skin = Konfekt.model(body, "tier_qualle", Vector3.ZERO, {"glow": 0.25, "wobble": 0.7})
+		for i in 7:
+			var a := TAU * i / 7.0
+			var arm := Konfekt.model(body, "tier_qualle_arm", Vector3(cos(a) * 0.46, 0.12, sin(a) * 0.46), {"glow": 0.2, "shadow": false})
+			arm.rotation.y = a
+			_arms.append(arm)
+
+	func _shine(glow: float) -> void: # der Stoff leuchtet schon bei kleinen Werten
+		skin.set_instance_shader_parameter("glow", clampf(glow * 0.28, 0.0, 1.0))
 
 	func _physics_process(delta: float) -> void:
 		if sea.solid:

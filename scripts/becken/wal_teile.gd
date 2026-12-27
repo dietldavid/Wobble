@@ -305,6 +305,7 @@ class Klappe extends Node3D:
 	var _twitch := 0.0
 	var _k := 0.0 ## 0 zu, 1 auf
 	var _speed := 0.0
+	var _fade := 5.0
 
 	func _ready() -> void:
 		var rim := PackedVector3Array()
@@ -332,7 +333,7 @@ class Klappe extends Node3D:
 			var b := Kit.candy(self, Kit.sphere(0.42), Color(0.3, 0.12, 0.3), Vector3(cos(a) * radius, sin(a) * radius, 0.95), {"glow": 0.1, "rough": 0.1})
 			_bulbs.append(b)
 		_wall = StaticBody3D.new()
-		_wall.collision_layer = Walkable.LAYER_SOLID | Walkable.LAYER_CAMERA
+		_wall.collision_layer = Walkable.LAYER_SOLID # die Kamera darf durch, die Lappen lösen sich dann auf
 		_wall.collision_mask = 0
 		var col := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -358,6 +359,7 @@ class Klappe extends Node3D:
 
 	func _process(delta: float) -> void:
 		_twitch = move_toward(_twitch, 0.0, delta * 1.2)
+		_clear_view(delta)
 		if not open:
 			_share = move_toward(_share, 0.0, delta * 0.12)
 		_speed += ((1.0 if open else 0.0) - _k) * 40.0 * delta - _speed * 5.0 * delta
@@ -369,6 +371,16 @@ class Klappe extends Node3D:
 			var on := _share > (i + 0.5) / _bulbs.size()
 			_bulbs[i].set_instance_shader_parameter("tint", CYAN if on else Color(0.3, 0.12, 0.3))
 			_bulbs[i].set_instance_shader_parameter("glow", 2.5 if on else 0.1)
+
+	## Steht die Klappe zwischen Kamera und Klecks, löst sie sich auf.
+	func _clear_view(delta: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		if cam == null or Player.current == null or cam.global_position.distance_squared_to(global_position) > 1600.0:
+			return
+		var between := signf(to_local(cam.global_position).z) != signf(to_local(Player.current.global_position).z)
+		_fade = lerpf(_fade, 30.0 if between else 5.0, 1.0 - exp(-10.0 * delta))
+		for hinge in _petals:
+			(hinge.get_child(0) as MeshInstance3D).set_instance_shader_parameter("fade", _fade)
 
 
 ## Rutsche durch den Schlund: Klecks saust in einer Röhre, lenkt links und rechts die Wand hinauf und hüpft.

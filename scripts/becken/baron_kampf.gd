@@ -498,6 +498,9 @@ func view(delta: float) -> Transform3D:
 	var tilt := clampf(cam.pitch + minf(high * 0.018, 0.2), -1.25, -0.12)
 	var pos := _look + Basis.from_euler(Vector3(tilt, cam.yaw, 0)) * Vector3.BACK * _far
 	pos.y = maxf(pos.y, SEA + 2.4)
+	var mid := _flat(pos - C)
+	var over := maxf(mid.length() - 33.0, 0.0) # hinter dem Rand: statt hinaus nach oben, sonst verdeckt er Klecks
+	pos += mid.normalized() * -over * 0.55 + Vector3.UP * over * 0.7
 	return Transform3D(Basis.IDENTITY, pos).looking_at(_look, Vector3.UP)
 
 

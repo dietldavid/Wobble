@@ -60,3 +60,25 @@ func schluck() -> void:
 	for i in 6:
 		await t._shot("b96_s%d" % i)
 		await t._wait(0.12)
+
+
+## Tiere aus der Nähe: b96-tiere.
+func tiere() -> void:
+	b.settle(true)
+	var home := Vector3(0, 40.4, -1060)
+	p.place(home + Vector3(0, 1, 9))
+	await t._wait(0.4)
+	var all: Array[Node3D] = [Getier.Kugelfisch.new(b.sea_low, 0.0, Color(1, 0.5, 0.45)), Getier.Goldkrabbe.new(b.sea_low, Rect2(-4, -1062, 8, 4)), Getier.Brausequalle.new(b.sea_low, b.sea_low.skin)]
+	for i in 3:
+		all[i].position = home + Vector3(-5 + i * 5, 0.0, 0)
+		b.add_child(all[i])
+	var duck := Konfekt.model(b, "tier_ente", home + Vector3(-9, 0.2, 1), {"scale": 1.15, "turn": PI * 0.85})
+	await t._wait(0.6)
+	for i in 2:
+		all[i].get_child(0).rotation.y = PI + 0.4
+	b.camera.stage = func(_d: float) -> Transform3D: return Transform3D(Basis.IDENTITY, home + Vector3(-2, 3.4, 9.5)).looking_at(home + Vector3(-1.6, 0.4, 0), Vector3.UP)
+	p.visible = false
+	await t._wait(0.5)
+	await t._shot("b96_tiere")
+	duck.queue_free()
+
