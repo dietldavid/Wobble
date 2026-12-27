@@ -26,6 +26,12 @@ Der vollständige Auftrag steht in `AUFTRAG2.md`.
    - Alle zehn Abschnitte sind gebaut und von Anfang bis Ende verbunden, dazu fünf Mini-Konditoren, goldene Krabbe, Kampfarena, Walritt, Boss und Strudel.
    - Grafik aus eigenen Modellen (`tools/baecker`), eigene Musik je Abschnitt, neue Töne und Klangkulissen (`tools/klang`), alte Töne unverändert.
    - Automatische Spieler laufen das Level in Teilen ohne Versetzen durch (`tests/run.ps1 pudding`).
+   - Erstes Probespiel (27.12.2026): Aufbau gut. Kritik wird der Reihe nach abgearbeitet:
+     1. Haus und Arena standen lose herum, das Haus war zu umgehen: Sie stecken jetzt in einer Tortenwand am Weg, Eingang mit Leuchtschrift. Fertig.
+     2. Grafik stellenweise ungenau: Nacharbeit aller zehn Abschnitte läuft.
+     3. Zu wenig Gegner: Gummibande an acht von zehn Abschnitten, neue Modelle. Fertig.
+     4. Klecks fehlte Leben: tragender Rucksack, Düsenstoß, langer Kreisel, Eigenheiten, Stimme, Halstuch. Fertig.
+     5. Boss unverständlich: Bildtafel je Phase, Tastenbild sofort, ruhiger erster Angriff. Fertig.
    - Danach entscheidet das Probespiel. Erst wenn es gefällt, ersetzt es Level 2.
 
 ## Offen

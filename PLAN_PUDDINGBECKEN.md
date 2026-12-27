@@ -122,6 +122,16 @@ Er verliert die Luft, saust durch die Gegend und reißt den Stöpsel heraus. Das
 ### Überall
 Fünf Mini-Konditoren (oben genannt), eine goldene Krabbe, Bonbongläser, Zutaten, Zuckerrausch. Mindestens zwei Spielereien je Abschnitt, die nichts bringen außer Freude. Schwierigkeitsgrade wirken wie im restlichen Spiel (`balance.gd`): Gemütlich großzügige Zeitfenster, Meisterbäcker knapp.
 
+### Die Gummibande (Gegner)
+Wenige, klare Begegnungen, alle an einer Stelle verteilt: `scripts/becken/bande_orte.gd`. Dazwischen bleibt Ruhe.
+- **Gummi** hüpft auf Klecks zu, **Kanonier** schießt Marmelade im Bogen (Ring zeigt das Ziel, Schneebesen schlägt sie zurück, er flieht vor Nähe), **Rowdy** plumpst im flüssigen Meer in seinen Schwimmreifen und steckt, wenn es fest wird: dann ist er ein Puck.
+- **Strampler** treiben auf der Bobbahn und vor dem Wal, man kegelt sie um. Das kostet nichts.
+- 1: einer allein, dann drei mit Kanonier · 2: zwei Rowdys über der Strömung · 3: Terrasse 1 und 4 · 4 und 8: Strampler · 5: Rowdy im Laden, zwei Quallen · 7: drei Rowdys vor dem Wal · 9: zwei vor der Wasserkrone.
+- Augen, Fäuste und Rufe: `scripts/enemies/bande_leben.gd`. In Szenen greift niemand an.
+
+### Klecks
+Schub (Springen halten) trägt 4,2 m hoch, der Wellensprung bleibt mit rund 7 m klar stärker. Dazu Düsenstoß (rechte Maustaste, Strg, RB) und langer Kreisel (Schneebesen halten). `scripts/becken/lehre.gd` zeigt die Taste erst, wenn sie hilft, und nur bis zum ersten Benutzen. Hindernisse, die den Wellensprung brauchen, müssen höher als 4,9 m sein (Probe `b01-flug-58`).
+
 ---
 
 ## 3. Regie
