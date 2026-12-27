@@ -260,6 +260,23 @@ func run_along(points: Array, near := 1.2, timeout := 8.0) -> bool:
 	return true
 
 
+## Wartet wie ein Spieler: Kommt ein Gegner nahe, schlägt er mit dem Schneebesen zu.
+func wait_alert(cond: Callable, timeout: float) -> bool:
+	var again := 0.0
+	var end: float = Waves.time + timeout
+	while Waves.time < end:
+		if cond.call():
+			return true
+		if Waves.time > again:
+			for e: Node3D in p.get_tree().get_nodes_in_group("enemy"):
+				if e.global_position.distance_to(p.global_position) < 3.0:
+					again = Waves.time + 0.6
+					await press("whirl", 0.05)
+					break
+		await tick()
+	return false
+
+
 ## Hängt er an einer Stufe, springt er wie jeder Spieler (steht im Protokoll).
 func walk_to_near(at: Vector3, near := 1.2, timeout := 8.0) -> bool:
 	var was := p.global_position

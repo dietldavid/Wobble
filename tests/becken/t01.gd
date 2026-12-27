@@ -42,7 +42,7 @@ func weg() -> void:
 		for i in 32:
 			await t._wait(0.5)
 			print("  %.1f s p %s boden %s buckel %s uhr %.1f" % [Waves.time - from, p.global_position, p.grounded, b.sea_high.bumps, b.sections[1]._hump])
-	var over: bool = await t._until(func() -> bool: return p.global_position.z < -60.0 and p.grounded, 18.0)
+	var over: bool = await wait_alert(func() -> bool: return p.global_position.z < -60.0 and p.grounded, 18.0)
 	ok("Buckel wirft über den Zaun", over, "%s nach %.1f s" % [p.global_position, Waves.time - from])
 	await run_along([Vector3(1, 90, -67.6)], 1.0)
 	var high := [0.0]
