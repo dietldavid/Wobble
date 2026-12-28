@@ -17,6 +17,8 @@ func _ready() -> void:
 		Controls.allow_capture = false
 		Game.save_path = "user://test_%d.json" % OS.get_process_id()
 	else:
+		if Game.only_becken: # eigener Spielstand neben dem des ganzen Spiels
+			Game.save_path = "user://puddingbecken.json"
 		Game.load_save()
 		if DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS): # override.cfg gilt den Testläufen, hier spielt jemand
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, false)

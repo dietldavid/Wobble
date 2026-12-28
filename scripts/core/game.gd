@@ -13,6 +13,7 @@ var stage: Node
 var last_level := "" ## aus welchem Level man in die Backstube zurückkehrt
 var fresh_part := -1 ## eben gewonnenes Tortenteil, die Backstube setzt es feierlich ein
 var busy := false
+var only_becken := OS.has_feature("nur_puddingbecken") ## eigene Ausgabe (Exportvorlage "Puddingbecken"): nur Titelbild und dieses Level
 
 var _main_path := "" ## gemerkter Spielstand, solange der Spielplatz läuft
 var _veil: ColorRect
@@ -202,6 +203,8 @@ func apply_options() -> void:
 # --- Szenen ---
 
 func make_scene(id: String) -> Node:
+	if only_becken and id != "title":
+		id = "raum_puddingbecken"
 	use_playground(id == "spielplatz" or id.begins_with("raum_"))
 	match id:
 		"title": return TitleScreen.new()

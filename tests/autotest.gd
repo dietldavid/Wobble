@@ -5,7 +5,7 @@ extends Node
 
 const HZ := 120.0
 const LIMIT := 70.0 ## Sekunden Echtzeit, länger mit --limit=
-const SCENES := {"level1": "level1", "level2": "level2", "level3": "level3", "boss": "boss", "menues": "title", "spielstand": "title",
+const SCENES := {"level1": "level1", "level2": "level2", "level3": "level3", "boss": "boss", "menues": "title", "ausgabe": "title", "spielstand": "title",
 	"arten": "test", "ansicht": "title", "tempo-1": "level1", "tempo-2": "level2", "tempo-3": "level3", "tempo-4": "boss", "tempo-5": "hub", "rechenzeit-1": "level1", "rechenzeit-2": "level2", "rechenzeit-3": "level3", "rechenzeit-4": "boss", "profil-1": "level1", "profil-2": "level2", "profil-3": "level3", "profil-4": "boss", "profil-5": "hub"}
 
 var _level: Level
@@ -78,7 +78,7 @@ func _run() -> void:
 		groups_done = true
 	var groups := {
 		"formel": _test_formula, "level1": _test_level, "level2": _test_level, "level3": _test_level, "boss": _test_boss,
-		"arten": _test_kinds, "verstecke": _test_secrets, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ansicht": _views, "tempo": _level_fps, "profil": _profile, "rechenzeit": _cpu_profile, "musik": _music_heard, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
+		"arten": _test_kinds, "verstecke": _test_secrets, "bausteine": _test_blocks, "spielstand": _test_save, "menues": _test_menus, "ausgabe": _test_only_becken, "ansicht": _views, "tempo": _level_fps, "profil": _profile, "rechenzeit": _cpu_profile, "musik": _music_heard, "bewegung": _test_movement, "wellensprung": _test_wave_jump,
 		"mensch": _test_human, "route": _test_route, "gegner": _test_enemies,
 		"fehler": _test_failure, "zufall": _test_random, "anzeige": _test_display, "kamera": _test_camera, "bilder": _shots, "fps": _fps,
 	}
@@ -1148,6 +1148,33 @@ func _press(action: String, pad := false) -> void:
 func _focus() -> String:
 	var f := get_viewport().gui_get_focus_owner()
 	return (f as Button).text if f is Button else ""
+
+
+## Eigene Ausgabe "Puddingbecken": Titelbild, Level, zurück zum Titelbild, sonst ist nichts erreichbar.
+func _test_only_becken() -> void:
+	Game.only_becken = true
+	Game.data.intro = true # auch mit Fortschritt gibt es nur "Spielen"
+	Game.goto("title")
+	await _until(func() -> bool: return not Game.busy, 10.0)
+	_check("Titelbild bietet nur Spielen", _focus() == "Spielen", _focus())
+	await _press("ui_accept")
+	var there := await _until(func() -> bool: return Game.scene is Becken and not Game.busy, 40.0)
+	_check("Spielen führt ins Puddingbecken", there, Game.scene)
+	await _wait(1.0)
+	await _press("pause")
+	var points: Array[String] = []
+	for b: Node in Game.scene.find_children("*", "Button", true, false):
+		if (b as Button).is_visible_in_tree():
+			points.append((b as Button).text)
+	_check("Pausemenü ohne Backstube und Spielplatz", points == ["Weiter", "Zum Checkpoint", "Optionen", "Zum Titelbild", "Spiel beenden"], points)
+	await _press("ui_cancel")
+	(Game.scene as Level).complete()
+	var back := await _until(func() -> bool: return Game.scene is TitleScreen and not Game.busy, 20.0)
+	_check("nach dem Ziel zurück zum Titelbild", back, Game.scene)
+	for id: String in ["hub", "level1", "level3", "boss", "spielplatz", "raum_arena"]:
+		var node := Game.make_scene(id)
+		_check(id + " ist nicht erreichbar", node is Becken, node)
+		node.free()
 
 
 func _test_menus() -> void:

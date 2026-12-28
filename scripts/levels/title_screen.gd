@@ -65,7 +65,9 @@ func _build_menu() -> void:
 	_menu.alignment = BoxContainer.ALIGNMENT_CENTER
 	_menu.add_theme_constant_override("separation", 14)
 	side.add_child(_menu)
-	if Game.has_progress():
+	if Game.only_becken:
+		Ui.button(_menu, "Spielen", func() -> void: Game.goto("raum_puddingbecken"))
+	elif Game.has_progress():
 		Ui.button(_menu, "Weiterspielen", _go_on)
 		Ui.button(_menu, "Neues Spiel", func() -> void:
 			_menu.visible = false

@@ -27,7 +27,7 @@ var _scene_time := 0.0
 
 func _init() -> void:
 	room = true
-	home = "spielplatz"
+	home = "title" if Game.only_becken else "spielplatz"
 	title = "Puddingbecken"
 	subtitle = "Fest oder flüssig?"
 	song = ""

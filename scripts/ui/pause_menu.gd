@@ -33,7 +33,7 @@ func _ready() -> void:
 	Ui.button(_list, "Optionen", func() -> void:
 		_list.visible = false
 		_options.open())
-	if _in_level:
+	if _in_level and _home != "title":
 		Ui.button(_list, "Zur Backstube" if _home == "hub" else "Zum Spielplatz", func() -> void: _leave(_home))
 	Ui.button(_list, "Zum Titelbild", func() -> void: _leave("title"))
 	Ui.button(_list, "Spiel beenden", func() -> void:
